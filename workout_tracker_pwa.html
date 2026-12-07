@@ -1,0 +1,2045 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="GymLog" />
+  <meta name="theme-color" content="#000000" />
+  <title>GymLog — Трекер тренировок</title>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js for Progress Graphs -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          },
+          colors: {
+            oled: '#000000',
+            card: '#121214',
+            elevated: '#1C1C1E',
+            lime: '#CCFF00',
+            iosBlue: '#0A84FF',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      --sat: env(safe-area-inset-top, 0px);
+      --sab: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      background-color: #000000;
+      color: #FFFFFF;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      overscroll-behavior-y: none;
+      margin: 0;
+      padding: 0;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    .pt-safe {
+      padding-top: max(12px, env(safe-area-inset-top, 12px));
+    }
+
+    .pb-safe {
+      padding-bottom: max(12px, env(safe-area-inset-bottom, 12px));
+    }
+
+    /* Fix iOS Safari native date input overflow */
+    input[type="date"] {
+      -webkit-appearance: none;
+      appearance: none;
+      max-width: 100%;
+      min-width: 0;
+      display: block;
+    }
+
+    /* Horizontal Swipe Carousel with Scroll Snap */
+    .swipe-carousel {
+      display: flex;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scroll-behavior: smooth;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+
+    .swipe-carousel::-webkit-scrollbar {
+      display: none;
+    }
+
+    .swipe-slide {
+      flex: 0 0 100%;
+      width: 100%;
+      height: 100%;
+      scroll-snap-align: center;
+      scroll-snap-stop: always;
+    }
+
+    /* Single-line auto-fit exercise title */
+    .fit-title {
+      white-space: nowrap;
+      overflow: hidden;
+      display: block;
+      width: 100%;
+    }
+
+    /* Auto-expanding textarea for notes */
+    .auto-notes {
+      resize: none;
+      overflow: hidden;
+      line-height: 1.3;
+    }
+
+    /* Hide number input spinners */
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type=number] {
+      -moz-appearance: textfield;
+    }
+  </style>
+</head>
+<body class="bg-oled text-white flex flex-col justify-between select-none">
+
+  <!-- =====================================================================
+       TAB 1: ТРЕНИРОВКА (MAIN SINGLE-SCREEN WORKOUT VIEW)
+  ====================================================================== -->
+  <div id="tab-workout" class="flex-1 flex flex-col h-full overflow-hidden pt-safe px-3">
+    <!-- Top Header: Split Selector + Dev Gear + Timer Badge -->
+    <header class="flex items-center gap-2 py-1.5 shrink-0">
+      <div class="relative flex-1 min-w-0">
+        <label for="split-selector" class="sr-only">Выбор программы</label>
+        <select id="split-selector" onchange="handleSplitChange(this.value)"
+          class="w-full appearance-none bg-card border border-white/10 rounded-xl pl-3 pr-8 py-2 text-sm font-bold text-white truncate focus:outline-none focus:border-lime">
+        </select>
+        <svg class="w-4 h-4 text-gray-400 pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+        </svg>
+      </div>
+
+      <!-- Quick Developer Settings Button (Controlled by toggle in Programs) -->
+      <button id="dev-gear-btn" onclick="openDevModal()" aria-label="Настройки интерфейса"
+        class="hidden w-9 h-9 rounded-xl bg-card border border-white/10 flex items-center justify-center text-gray-400 active:text-lime shrink-0">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+      </button>
+
+      <!-- Interactive Timer Badge (Tap to Start/Pause) -->
+      <button id="timer-badge" onclick="toggleTimer()"
+        class="h-9 px-3 rounded-xl bg-card border border-white/15 flex items-center gap-1.5 font-mono font-extrabold text-sm text-white active:scale-95 transition shrink-0">
+        <span id="timer-dot" class="w-2 h-2 rounded-full bg-gray-500"></span>
+        <span id="timer-display">01:30</span>
+      </button>
+    </header>
+
+    <!-- Timer Presets Bar (Sets time without auto-starting) -->
+    <div id="timer-presets-row" class="grid grid-cols-4 gap-1.5 mb-1.5 shrink-0">
+      <button onclick="selectTimerPreset(60)" data-preset="60"
+        class="timer-preset-btn rounded-lg bg-card border border-white/10 text-xs font-bold text-gray-300 active:scale-95 transition">
+        60с
+      </button>
+      <button onclick="selectTimerPreset(90)" data-preset="90"
+        class="timer-preset-btn rounded-lg bg-card border border-lime/50 text-xs font-bold text-lime active:scale-95 transition">
+        90с
+      </button>
+      <button onclick="selectTimerPreset(120)" data-preset="120"
+        class="timer-preset-btn rounded-lg bg-card border border-white/10 text-xs font-bold text-gray-300 active:scale-95 transition">
+        120с
+      </button>
+      <button onclick="selectTimerPreset(180)" data-preset="180"
+        class="timer-preset-btn rounded-lg bg-card border border-white/10 text-xs font-bold text-gray-300 active:scale-95 transition">
+        180с
+      </button>
+    </div>
+
+    <!-- Exercise Swipe Carousel -->
+    <main id="exercise-carousel" onscroll="handleCarouselScroll()"
+      class="swipe-carousel flex-1 min-h-0 w-full">
+      <!-- Exercise cards populated dynamically -->
+    </main>
+
+    <!-- Slide Dots / Counter Footer -->
+    <div id="carousel-dots" class="flex items-center justify-center gap-1.5 py-1 shrink-0">
+      <!-- Dots populated dynamically -->
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       TAB 2: ГРАФИКИ (WORKING PROGRESS CHARTS)
+  ====================================================================== -->
+  <div id="tab-charts" class="hidden flex-1 flex flex-col h-full overflow-y-auto pt-safe px-4 pb-8">
+    <div class="flex items-center justify-between py-2 mb-2.5 shrink-0">
+      <h1 class="text-xl font-extrabold tracking-tight">Прогресс</h1>
+      <span id="chart-sessions-badge" class="text-xs font-semibold bg-elevated text-lime px-2.5 py-1 rounded-full">0 трен.</span>
+    </div>
+
+    <!-- Exercise Selector -->
+    <div class="relative mb-3 shrink-0">
+      <label for="chart-exercise-select" class="sr-only">Выбор упражнения для графика</label>
+      <select id="chart-exercise-select" onchange="handleChartExerciseChange(this.value)"
+        class="w-full appearance-none bg-card border border-white/10 rounded-xl pl-3.5 pr-9 py-2.5 text-sm font-bold text-white truncate focus:outline-none focus:border-lime">
+      </select>
+      <svg class="w-4 h-4 text-gray-400 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+      </svg>
+    </div>
+
+    <!-- Metric Switcher -->
+    <div class="grid grid-cols-3 gap-1.5 bg-card p-1 rounded-xl border border-white/10 mb-3 shrink-0">
+      <button onclick="setChartMetric('maxWeight')" id="metric-btn-maxWeight"
+        class="chart-metric-btn py-1.5 px-2 rounded-lg text-xs font-bold bg-lime text-black transition">
+        Макс. вес
+      </button>
+      <button onclick="setChartMetric('volume')" id="metric-btn-volume"
+        class="chart-metric-btn py-1.5 px-2 rounded-lg text-xs font-semibold text-gray-400 transition">
+        Тоннаж
+      </button>
+      <button onclick="setChartMetric('oneRM')" id="metric-btn-oneRM"
+        class="chart-metric-btn py-1.5 px-2 rounded-lg text-xs font-semibold text-gray-400 transition">
+        Расч. 1ПМ
+      </button>
+    </div>
+
+    <!-- Key Metrics Cards (PR, Latest, Delta) -->
+    <div class="grid grid-cols-3 gap-2 mb-3 shrink-0">
+      <div class="bg-card border border-white/10 rounded-xl p-2.5">
+        <div class="text-[10px] font-semibold uppercase text-gray-400">Рекорд (PR)</div>
+        <div id="chart-stat-pr" class="text-base font-extrabold font-mono text-lime mt-0.5">—</div>
+        <div id="chart-stat-pr-date" class="text-[10px] text-gray-500 font-mono mt-0.5">—</div>
+      </div>
+      <div class="bg-card border border-white/10 rounded-xl p-2.5">
+        <div class="text-[10px] font-semibold uppercase text-gray-400">Последний</div>
+        <div id="chart-stat-last" class="text-base font-extrabold font-mono text-white mt-0.5">—</div>
+        <div id="chart-stat-last-date" class="text-[10px] text-gray-500 font-mono mt-0.5">—</div>
+      </div>
+      <div class="bg-card border border-white/10 rounded-xl p-2.5">
+        <div class="text-[10px] font-semibold uppercase text-gray-400">Прирост</div>
+        <div id="chart-stat-delta" class="text-base font-extrabold font-mono text-gray-300 mt-0.5">—</div>
+        <div class="text-[10px] text-gray-500 mt-0.5">с 1-й записи</div>
+      </div>
+    </div>
+
+    <!-- Chart Container -->
+    <div class="bg-card border border-white/10 rounded-2xl p-3 mb-4 shrink-0">
+      <div class="relative w-full h-56">
+        <canvas id="progress-chart"></canvas>
+        <div id="chart-empty-state" class="hidden absolute inset-0 flex flex-col items-center justify-center text-center p-4">
+          <p class="text-xs text-gray-400">Недостаточно данных для построения графика</p>
+          <p class="text-[11px] text-gray-500 mt-1">Запишите хотя бы одну тренировку по этому упражнению</p>
+        </div>
+      </div>
+    </div>
+
+    <h3 class="text-xs font-bold uppercase tracking-wider text-gray-400 mb-2 px-1 shrink-0">Все упражнения (рекорды)</h3>
+    <div id="charts-summary-list" class="space-y-2">
+      <!-- Populated dynamically -->
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       TAB 3: ПРОГРАММЫ И НАСТРОЙКИ (SPLITS & EXERCISES MANAGER)
+  ====================================================================== -->
+  <div id="tab-programs" class="hidden flex-1 flex flex-col h-full overflow-y-auto pt-safe px-4 pb-6">
+    <div class="flex items-center justify-between py-2 mb-3">
+      <h1 class="text-xl font-extrabold tracking-tight">Программы</h1>
+      <button onclick="openSplitModal()"
+        class="bg-lime text-black font-bold text-xs px-3 py-2 rounded-xl active:scale-95 transition">
+        + Новый список
+      </button>
+    </div>
+
+    <!-- Splits List -->
+    <div id="programs-list" class="space-y-4 mb-6">
+      <!-- Populated dynamically -->
+    </div>
+
+    <!-- Developer Gear Toggle Switch -->
+    <div class="bg-card border border-white/10 rounded-2xl p-4 mb-4">
+      <label class="flex items-center justify-between gap-3 cursor-pointer">
+        <div class="min-w-0">
+          <h3 class="text-sm font-bold text-white">Шестерёнка настроек UI</h3>
+          <p class="text-xs text-gray-400 mt-0.5">Показывать кнопку тонкой настройки на экране тренировки</p>
+        </div>
+        <div class="relative inline-flex items-center shrink-0">
+          <input type="checkbox" id="toggle-dev-gear" onchange="toggleDevGear(this.checked)" class="sr-only peer" />
+          <div class="w-11 h-6 bg-elevated border border-white/15 rounded-full peer peer-checked:bg-lime transition-colors after:content-[''] after:absolute after:top-[3px] after:left-[3px] after:bg-white peer-checked:after:bg-black after:rounded-full after:h-[18px] after:w-[18px] after:transition-all peer-checked:after:translate-x-5"></div>
+        </div>
+      </label>
+    </div>
+
+    <!-- Backup & Restore Section -->
+    <div class="bg-card border border-white/10 rounded-2xl p-4 space-y-3 mt-auto">
+      <h3 class="text-sm font-bold text-white">Резервная копия данных</h3>
+      <p class="text-xs text-gray-400 leading-relaxed">
+        Сохраните файл базы в приложение «Файлы» на iPhone, чтобы не потерять историю при очистке кэша Safari.
+      </p>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button onclick="exportBackupJSON()"
+          class="py-2.5 px-3 rounded-xl bg-elevated border border-white/10 text-xs font-semibold text-white active:bg-white/10 transition">
+          Скачать JSON
+        </button>
+        <label
+          class="py-2.5 px-3 rounded-xl bg-elevated border border-white/10 text-xs font-semibold text-center text-iosBlue active:bg-white/10 transition cursor-pointer">
+          Загрузить JSON
+          <input type="file" accept=".json,application/json" onchange="importBackupJSON(event)" class="hidden" />
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       BOTTOM NAVIGATION BAR (COMPACT iOS TAB BAR)
+  ====================================================================== -->
+  <nav class="bg-card/95 backdrop-blur-xl border-t border-white/10 pb-safe px-2 shrink-0 z-30">
+    <div id="bottom-nav-inner" class="grid grid-cols-3 h-11 max-w-lg mx-auto">
+      <button onclick="switchTab('workout')" id="nav-workout"
+        class="flex flex-col items-center justify-center gap-0.5 text-lime transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 12h16M7 7v10M17 7v10M4 9v6M20 9v6" />
+        </svg>
+        <span class="text-[10px] font-semibold leading-none">Тренировка</span>
+      </button>
+
+      <button onclick="switchTab('charts')" id="nav-charts"
+        class="flex flex-col items-center justify-center gap-0.5 text-gray-400 transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 17l6-6 4 4 8-8M17 7h4v4" />
+        </svg>
+        <span class="text-[10px] font-medium leading-none">Графики</span>
+      </button>
+
+      <button onclick="switchTab('programs')" id="nav-programs"
+        class="flex flex-col items-center justify-center gap-0.5 text-gray-400 transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10" />
+        </svg>
+        <span class="text-[10px] font-medium leading-none">Программы</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- =====================================================================
+       MODAL: DEVELOPER UI & DATE SETTINGS
+  ====================================================================== -->
+  <div id="dev-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center">
+    <div class="bg-card border-t sm:border border-white/15 w-full max-w-md max-h-[88vh] rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-3.5 border-b border-white/10 shrink-0">
+        <h3 class="text-base font-bold text-white">Настройки разработчика</h3>
+        <button onclick="closeModal('dev-modal')"
+          class="w-8 h-8 rounded-full bg-elevated flex items-center justify-center text-gray-300">✕</button>
+      </div>
+
+      <div class="p-4 space-y-3.5 overflow-y-auto flex-1 text-xs">
+        <!-- Test Date Override -->
+        <div class="bg-elevated/60 p-3 rounded-xl border border-white/5 space-y-1.5 overflow-hidden">
+          <div class="flex items-center justify-between">
+            <label for="dev-test-date" class="font-semibold text-gray-300">Дата записи тренировки</label>
+            <button onclick="resetDevDateToday()" class="text-iosBlue font-semibold">Сегодня</button>
+          </div>
+          <div class="w-full overflow-hidden rounded-lg">
+            <input type="date" id="dev-test-date" onchange="updateDevSetting('testDate', this.value)"
+              class="w-full max-w-full min-w-0 bg-card border border-white/10 rounded-lg px-3 py-2 text-sm text-white font-mono focus:outline-none focus:border-lime" />
+          </div>
+        </div>
+
+        <!-- Title Font Size -->
+        <div class="bg-elevated/60 p-3 rounded-xl border border-white/5 space-y-1">
+          <div class="flex justify-between">
+            <span class="font-semibold text-gray-300">Шрифт названия упражнения</span>
+            <span id="val-titleFontSize" class="font-mono text-lime font-bold">26px</span>
+          </div>
+          <input type="range" id="dev-titleFontSize" min="13" max="32" step="1"
+            oninput="updateDevSetting('titleFontSize', Number(this.value))" class="w-full accent-lime" />
+        </div>
+
+        <!-- Goal Font Size -->
+        <div class="bg-elevated/60 p-3 rounded-xl border border-white/5 space-y-1">
+          <div class="flex justify-between">
+            <span class="font-semibold text-gray-300">Шрифт цели повторений</span>
+            <span id="val-goalFontSize" class="font-mono text-lime font-bold">13px</span>
+          </div>
+          <input type="range" id="dev-goalFontSize" min="9" max="20" step="1"
+            oninput="updateDevSetting('goalFontSize', Number(this.value))" class="w-full accent-lime" />
+        </div>
+
+        <!-- Timer Presets Height -->
+        <div class="bg-elevated/60 p-3 rounded-xl border border-white/5 space-y-1">
+          <div class="flex justify-between">
+            <span class="font-semibold text-gray-300">Высота кнопок таймера</span>
+            <span id="val-timerBtnHeight" class="font-mono text-lime font-bold">40px</span>
+          </div>
+          <input type="range" id="dev-timerBtnHeight" min="20" max="54" step="2"
+            oninput="updateDevSetting('timerBtnHeight', Number(this.value))" class="w-full accent-lime" />
+        </div>
+
+        <!-- Set Input Row Height -->
+        <div class="bg-elevated/60 p-3 rounded-xl border border-white/5 space-y-1">
+          <div class="flex justify-between">
+            <span class="font-semibold text-gray-300">Высота строки веса и повторений</span>
+            <span id="val-inputRowHeight" class="font-mono text-lime font-bold">44px</span>
+          </div>
+          <input type="range" id="dev-inputRowHeight" min="24" max="56" step="2"
+            oninput="updateDevSetting('inputRowHeight', Number(this.value))" class="w-full accent-lime" />
+        </div>
+
+        <!-- Table Row Height -->
+        <div class="bg-elevated/60 p-3 rounded-xl border border-white/5 space-y-1">
+          <div class="flex justify-between">
+            <span class="font-semibold text-gray-300">Высота ряда таблицы</span>
+            <span id="val-tableRowHeight" class="font-mono text-lime font-bold">28px</span>
+          </div>
+          <input type="range" id="dev-tableRowHeight" min="20" max="44" step="2"
+            oninput="updateDevSetting('tableRowHeight', Number(this.value))" class="w-full accent-lime" />
+        </div>
+
+        <!-- Bottom Navigation Bar Height -->
+        <div class="bg-elevated/60 p-3 rounded-xl border border-white/5 space-y-1">
+          <div class="flex justify-between">
+            <span class="font-semibold text-gray-300">Высота нижней панели</span>
+            <span id="val-bottomNavHeight" class="font-mono text-lime font-bold">62px</span>
+          </div>
+          <input type="range" id="dev-bottomNavHeight" min="32" max="80" step="2"
+            oninput="updateDevSetting('bottomNavHeight', Number(this.value))" class="w-full accent-lime" />
+        </div>
+      </div>
+
+      <div class="p-3.5 border-t border-white/10 grid grid-cols-2 gap-2.5 shrink-0">
+        <button onclick="resetDevSettingsDefaults()"
+          class="py-2.5 rounded-xl bg-elevated text-xs font-semibold text-gray-300">Сбросить UI</button>
+        <button onclick="closeModal('dev-modal')"
+          class="py-2.5 rounded-xl bg-lime text-xs font-bold text-black">Готово</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL: FULL HISTORY TABLE
+  ====================================================================== -->
+  <div id="history-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center">
+    <div class="bg-card border-t sm:border border-white/15 w-full max-w-lg max-h-[85vh] rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-3.5 border-b border-white/10 shrink-0">
+        <h3 id="history-modal-title" class="text-base font-bold text-white truncate pr-2">История упражнения</h3>
+        <button onclick="closeModal('history-modal')"
+          class="w-8 h-8 rounded-full bg-elevated flex items-center justify-center text-gray-300 shrink-0">✕</button>
+      </div>
+      <div id="history-modal-table-wrap" class="overflow-auto flex-1 bg-oled pb-12 pb-safe"></div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL: ADD / EDIT EXERCISE
+  ====================================================================== -->
+  <div id="exercise-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center">
+    <div class="bg-card border-t sm:border border-white/15 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 space-y-3.5">
+      <div class="flex items-center justify-between">
+        <h3 id="exercise-modal-heading" class="text-base font-bold text-white">Упражнение</h3>
+        <button onclick="closeModal('exercise-modal')"
+          class="w-8 h-8 rounded-full bg-elevated flex items-center justify-center text-gray-300">✕</button>
+      </div>
+      <input type="hidden" id="edit-ex-split-id" />
+      <input type="hidden" id="edit-ex-id" />
+      <div>
+        <label class="block text-xs font-semibold text-gray-400 mb-1">Название</label>
+        <input type="text" id="edit-ex-name" placeholder="Например: Жим штанги лежа"
+          class="w-full bg-elevated border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-lime" />
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label class="block text-xs font-semibold text-gray-400 mb-1">Кол-во подходов</label>
+          <input type="number" id="edit-ex-sets" min="1" max="10" value="3"
+            class="w-full bg-elevated border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white font-mono focus:outline-none focus:border-lime" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-400 mb-1">Диапазон повторений</label>
+          <input type="text" id="edit-ex-reps" placeholder="8–10"
+            class="w-full bg-elevated border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-lime" />
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-gray-400 mb-1">Заметка</label>
+        <input type="text" id="edit-ex-notes" placeholder="Техника, настройки тренажера..."
+          class="w-full bg-elevated border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-lime" />
+      </div>
+      <button onclick="saveExerciseFromModal()"
+        class="w-full py-3 rounded-xl bg-lime text-black font-extrabold text-sm active:scale-[0.98] transition">
+        Сохранить
+      </button>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL: ADD / RENAME SPLIT
+  ====================================================================== -->
+  <div id="split-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center">
+    <div class="bg-card border-t sm:border border-white/15 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 space-y-3.5">
+      <div class="flex items-center justify-between">
+        <h3 id="split-modal-heading" class="text-base font-bold text-white">Тренировочный список</h3>
+        <button onclick="closeModal('split-modal')"
+          class="w-8 h-8 rounded-full bg-elevated flex items-center justify-center text-gray-300">✕</button>
+      </div>
+      <input type="hidden" id="edit-split-id" />
+      <div>
+        <label class="block text-xs font-semibold text-gray-400 mb-1">Название списка</label>
+        <input type="text" id="edit-split-name" placeholder="Например: День 3: Ноги и Плечи"
+          class="w-full bg-elevated border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-lime" />
+      </div>
+      <button onclick="saveSplitFromModal()"
+        class="w-full py-3 rounded-xl bg-lime text-black font-extrabold text-sm active:scale-[0.98] transition">
+        Сохранить
+      </button>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL: CONFIRMATION DIALOG
+  ====================================================================== -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-card border border-white/15 w-full max-w-sm rounded-2xl p-5 space-y-4">
+      <p id="confirm-modal-text" class="text-sm text-white font-medium leading-relaxed"></p>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button onclick="closeModal('confirm-modal')"
+          class="py-2.5 rounded-xl bg-elevated text-xs font-semibold text-gray-300">Отмена</button>
+        <button id="confirm-modal-yes"
+          class="py-2.5 rounded-xl bg-red-500 text-xs font-bold text-white">Удалить</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       TOAST NOTIFICATION BANNER
+  ====================================================================== -->
+  <div id="toast-banner"
+    class="pointer-events-none fixed top-14 left-1/2 -translate-x-1/2 z-50 bg-elevated/95 border border-lime/40 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg opacity-0 transition-opacity duration-200">
+    Сохранено
+  </div>
+
+  <!-- =====================================================================
+       FLOATING RIR / EFFORT MINI-BAR (ON REPS FOCUS)
+  ====================================================================== -->
+  <div id="effort-popover"
+    class="hidden fixed z-50 bg-elevated/95 backdrop-blur-xl border border-white/15 rounded-2xl p-1.5 shadow-2xl grid grid-cols-4 gap-1 w-[calc(100vw-24px)] max-w-md transition-opacity duration-150">
+    <button type="button" onpointerdown="selectEffortLevel(event, '2rir')"
+      class="py-2 px-1 rounded-xl bg-green-500/15 border border-green-400/30 flex flex-col items-center justify-center gap-0.5 active:scale-95 transition">
+      <span class="w-2 h-2 rounded-full bg-green-400"></span>
+      <span class="text-[10px] font-bold text-green-400 leading-tight">2+ запас</span>
+    </button>
+    <button type="button" onpointerdown="selectEffortLevel(event, '1rir')"
+      class="py-2 px-1 rounded-xl bg-yellow-400/15 border border-yellow-400/30 flex flex-col items-center justify-center gap-0.5 active:scale-95 transition">
+      <span class="w-2 h-2 rounded-full bg-yellow-400"></span>
+      <span class="text-[10px] font-bold text-yellow-400 leading-tight">1 запас</span>
+    </button>
+    <button type="button" onpointerdown="selectEffortLevel(event, '0rir')"
+      class="py-2 px-1 rounded-xl bg-orange-500/15 border border-orange-400/30 flex flex-col items-center justify-center gap-0.5 active:scale-95 transition">
+      <span class="w-2 h-2 rounded-full bg-orange-400"></span>
+      <span class="text-[10px] font-bold text-orange-400 leading-tight">Отказ</span>
+    </button>
+    <button type="button" onpointerdown="selectEffortLevel(event, 'fail')"
+      class="py-2 px-1 rounded-xl bg-red-500/15 border border-red-500/30 flex flex-col items-center justify-center gap-0.5 active:scale-95 transition">
+      <span class="w-2 h-2 rounded-full bg-red-500"></span>
+      <span class="text-[10px] font-bold text-red-500 leading-tight">Недожал</span>
+    </button>
+  </div>
+
+  <!-- =====================================================================
+       APPLICATION JAVASCRIPT
+  ====================================================================== -->
+  <script>
+    const STORAGE_KEY = 'gymlog_pwa_v3';
+
+    // Default Demo Dataset (Chronological order: newest workout at the bottom)
+    function createDemoData() {
+      return {
+        activeSplitId: 'split_push',
+        splits: [
+          {
+            id: 'split_push',
+            name: 'День 1: Грудь и Трицепс',
+            exercises: [
+              {
+                id: 'ex_bench',
+                name: 'Жим штанги лежа',
+                setsCount: 4,
+                repRange: '6–8',
+                notes: 'Сводить лопатки, пауза 1 сек внизу. Мизинцы на рисках.',
+                history: [
+                  { date: '2026-11-12', sets: [{ w: 80, r: 7, m: '1rir' }, { w: 80, r: 6, m: '0rir' }, { w: 77.5, r: 8, m: '1rir' }, { w: 75, r: 8, m: '2rir' }] },
+                  { date: '2026-11-19', sets: [{ w: 80, r: 8, m: '2rir' }, { w: 80, r: 8, m: '1rir' }, { w: 80, r: 8, m: '0rir' }, { w: 77.5, r: 8, m: '1rir' }] },
+                  { date: '2026-11-26', sets: [{ w: 82.5, r: 8, m: '1rir' }, { w: 82.5, r: 8, m: '1rir' }, { w: 82.5, r: 7, m: '0rir' }, { w: 80, r: 8, m: '1rir' }] },
+                  { date: '2026-12-03', sets: [{ w: 85, r: 8, m: '1rir' }, { w: 85, r: 7, m: '0rir' }, { w: 85, r: 6, m: 'fail' }, { w: 80, r: 8, m: '1rir' }] }
+                ],
+                draftSets: []
+              },
+              {
+                id: 'ex_incline_db',
+                name: 'Жим гантелей на наклонной скамье (30°)',
+                setsCount: 3,
+                repRange: '8–10',
+                notes: 'Угол скамьи 30° (2-е деление). Вес за 1 гантель.',
+                history: [
+                  { date: '2026-11-12', sets: [{ w: 28, r: 9 }, { w: 28, r: 8 }, { w: 26, r: 10 }] },
+                  { date: '2026-11-19', sets: [{ w: 28, r: 10 }, { w: 28, r: 10 }, { w: 28, r: 9 }] },
+                  { date: '2026-11-26', sets: [{ w: 30, r: 9 }, { w: 30, r: 8 }, { w: 28, r: 10 }] },
+                  { date: '2026-12-03', sets: [{ w: 30, r: 10 }, { w: 30, r: 9 }, { w: 30, r: 8 }] }
+                ],
+                draftSets: []
+              },
+              {
+                id: 'ex_triceps_pushdown',
+                name: 'Разгибания на трицепс в блоке',
+                setsCount: 3,
+                repRange: '10–12',
+                notes: 'Канатная рукоять, локти прижаты к корпусу.',
+                history: [
+                  { date: '2026-11-12', sets: [{ w: 22.5, r: 12 }, { w: 22.5, r: 12 }, { w: 22.5, r: 11 }] },
+                  { date: '2026-11-19', sets: [{ w: 25, r: 11 }, { w: 25, r: 10 }, { w: 22.5, r: 12 }] },
+                  { date: '2026-11-26', sets: [{ w: 25, r: 12 }, { w: 25, r: 12 }, { w: 25, r: 11 }] },
+                  { date: '2026-12-03', sets: [{ w: 27.5, r: 12 }, { w: 27.5, r: 11 }, { w: 25, r: 12 }] }
+                ],
+                draftSets: []
+              }
+            ]
+          },
+          {
+            id: 'split_pull',
+            name: 'День 2: Спина и Бицепс',
+            exercises: [
+              {
+                id: 'ex_lat_pulldown',
+                name: 'Тяга верхнего блока к груди',
+                setsCount: 4,
+                repRange: '8–12',
+                notes: 'Валик плотно прижат к бедрам. Тянуть локтями вниз.',
+                history: [
+                  { date: '2026-11-14', sets: [{ w: 60, r: 10 }, { w: 60, r: 10 }, { w: 55, r: 12 }, { w: 55, r: 11 }] },
+                  { date: '2026-11-21', sets: [{ w: 60, r: 12 }, { w: 60, r: 11 }, { w: 60, r: 10 }, { w: 60, r: 10 }] },
+                  { date: '2026-11-28', sets: [{ w: 65, r: 10 }, { w: 65, r: 9 }, { w: 60, r: 11 }, { w: 60, r: 10 }] },
+                  { date: '2026-12-05', sets: [{ w: 65, r: 11 }, { w: 65, r: 10 }, { w: 65, r: 9 }, { w: 60, r: 11 }] }
+                ],
+                draftSets: []
+              },
+              {
+                id: 'ex_row',
+                name: 'Тяга горизонтального блока',
+                setsCount: 3,
+                repRange: '8–10',
+                notes: 'Узкая V-рукоять. Плавный возврат с растяжением.',
+                history: [
+                  { date: '2026-11-14', sets: [{ w: 50, r: 10 }, { w: 50, r: 10 }, { w: 50, r: 9 }] },
+                  { date: '2026-11-21', sets: [{ w: 55, r: 9 }, { w: 55, r: 8 }, { w: 50, r: 10 }] },
+                  { date: '2026-11-28', sets: [{ w: 55, r: 10 }, { w: 55, r: 10 }, { w: 55, r: 9 }] },
+                  { date: '2026-12-05', sets: [{ w: 60, r: 10 }, { w: 60, r: 9 }, { w: 55, r: 10 }] }
+                ],
+                draftSets: []
+              },
+              {
+                id: 'ex_biceps_curl',
+                name: 'Подъем EZ-штанги на бицепс',
+                setsCount: 3,
+                repRange: '8–12',
+                notes: 'Стоя у стены, чтобы исключить читинг спиной.',
+                history: [
+                  { date: '2026-11-14', sets: [{ w: 30, r: 10 }, { w: 30, r: 9 }, { w: 27.5, r: 12 }] },
+                  { date: '2026-11-21', sets: [{ w: 30, r: 12 }, { w: 30, r: 11 }, { w: 30, r: 10 }] },
+                  { date: '2026-11-28', sets: [{ w: 32.5, r: 10 }, { w: 30, r: 11 }, { w: 30, r: 10 }] },
+                  { date: '2026-12-05', sets: [{ w: 32.5, r: 11 }, { w: 32.5, r: 10 }, { w: 30, r: 11 }] }
+                ],
+                draftSets: []
+              }
+            ]
+          }
+        ]
+      };
+    }
+
+    // Application State
+    let appState = loadState();
+    let currentSlideIndex = 0;
+
+    // Default Developer UI & Testing Settings (Optimized for iPhone 17)
+    function getDefaultDevSettings() {
+      return {
+        showDevGear: false,
+        titleFontSize: 24,
+        goalFontSize: 13,
+        timerBtnHeight: 38,
+        inputRowHeight: 42,
+        tableRowHeight: 28,
+        bottomNavHeight: 56,
+        testDate: ''
+      };
+    }
+
+    function ensureDevSettings() {
+      if (!appState.devSettings) {
+        appState.devSettings = getDefaultDevSettings();
+      } else {
+        appState.devSettings = { ...getDefaultDevSettings(), ...appState.devSettings };
+      }
+      return appState.devSettings;
+    }
+
+    // Timer State
+    let timerDefaultSeconds = 90;
+    let timerRemainingSeconds = 90;
+    let timerInterval = null;
+    let timerRunning = false;
+
+    // =========================================================================
+    // STORAGE & HELPERS
+    // =========================================================================
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.splits) && parsed.splits.length > 0) {
+            return parsed;
+          }
+        }
+        // Migrate existing workouts from v2 if present
+        const legacyRaw = localStorage.getItem('gymlog_pwa_v2');
+        if (legacyRaw) {
+          const legacyParsed = JSON.parse(legacyRaw);
+          if (legacyParsed && Array.isArray(legacyParsed.splits) && legacyParsed.splits.length > 0) {
+            legacyParsed.splits.forEach(s => {
+              (s.exercises || []).forEach(ex => {
+                if (Array.isArray(ex.history)) {
+                  ex.history.sort((a, b) => a.date.localeCompare(b.date));
+                }
+              });
+            });
+            legacyParsed.devSettings = getDefaultDevSettings();
+            return legacyParsed;
+          }
+        }
+      } catch (e) {
+        console.error('Failed to read localStorage:', e);
+      }
+      return createDemoData();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        console.error('Failed to save localStorage:', e);
+        showToast('Ошибка сохранения в память браузера');
+      }
+    }
+
+    function getActiveSplit() {
+      let split = appState.splits.find(s => s.id === appState.activeSplitId);
+      if (!split && appState.splits.length > 0) {
+        split = appState.splits[0];
+        appState.activeSplitId = split.id;
+      }
+      return split;
+    }
+
+    function findExercise(exId) {
+      for (const s of appState.splits) {
+        const ex = s.exercises.find(e => e.id === exId);
+        if (ex) return ex;
+      }
+      return null;
+    }
+
+    function generateId(prefix) {
+      return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    }
+
+    function getTodayISO() {
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function getActiveWorkoutDateISO() {
+      const dev = ensureDevSettings();
+      return dev.testDate && dev.testDate.trim() ? dev.testDate.trim() : getTodayISO();
+    }
+
+    // Format ISO Date strictly without year (YYYY-MM-DD -> DD.MM)
+    function formatShortDate(isoStr) {
+      if (!isoStr) return '—';
+      const parts = isoStr.split('-');
+      if (parts.length === 3) {
+        return `${parts[2]}.${parts[1]}`;
+      }
+      return isoStr;
+    }
+
+    function escapeHTML(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    let toastTimeout = null;
+    function showToast(msg) {
+      const banner = document.getElementById('toast-banner');
+      if (!banner) return;
+      banner.textContent = msg;
+      banner.classList.remove('opacity-0');
+      banner.classList.add('opacity-100');
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        banner.classList.remove('opacity-100');
+        banner.classList.add('opacity-0');
+      }, 2000);
+    }
+
+    function switchTab(tabName) {
+      const tabs = ['workout', 'charts', 'programs'];
+      tabs.forEach(t => {
+        const view = document.getElementById(`tab-${t}`);
+        const navBtn = document.getElementById(`nav-${t}`);
+        if (t === tabName) {
+          view.classList.remove('hidden');
+          navBtn.classList.add('text-lime');
+          navBtn.classList.remove('text-gray-400');
+        } else {
+          view.classList.add('hidden');
+          navBtn.classList.remove('text-lime');
+          navBtn.classList.add('text-gray-400');
+        }
+      });
+
+      if (tabName === 'workout') renderWorkoutScreen();
+      if (tabName === 'charts') renderChartsScreen();
+      if (tabName === 'programs') renderProgramsScreen();
+    }
+
+    // =========================================================================
+    // DEVELOPER SETTINGS & DYNAMIC UI SIZING
+    // =========================================================================
+    function toggleDevGear(enabled) {
+      const dev = ensureDevSettings();
+      dev.showDevGear = Boolean(enabled);
+      saveState();
+      applyDevStyles();
+    }
+
+    function applyDevStyles() {
+      const dev = ensureDevSettings();
+
+      // Toggle gear button visibility on workout header
+      const gearBtn = document.getElementById('dev-gear-btn');
+      if (gearBtn) {
+        gearBtn.classList.toggle('hidden', !dev.showDevGear);
+      }
+
+      // Sync switch in Programs tab
+      const gearSwitch = document.getElementById('toggle-dev-gear');
+      if (gearSwitch) {
+        gearSwitch.checked = Boolean(dev.showDevGear);
+      }
+
+      // Timer preset buttons height
+      document.querySelectorAll('.timer-preset-btn').forEach(btn => {
+        btn.style.height = `${dev.timerBtnHeight}px`;
+      });
+
+      // Bottom navigation inner height
+      const navInner = document.getElementById('bottom-nav-inner');
+      if (navInner) {
+        navInner.style.height = `${dev.bottomNavHeight}px`;
+      }
+    }
+
+    function openDevModal() {
+      const dev = ensureDevSettings();
+      document.getElementById('dev-test-date').value = dev.testDate || getTodayISO();
+
+      const sliders = ['titleFontSize', 'goalFontSize', 'timerBtnHeight', 'inputRowHeight', 'tableRowHeight', 'bottomNavHeight'];
+      sliders.forEach(key => {
+        const inputEl = document.getElementById(`dev-${key}`);
+        const valEl = document.getElementById(`val-${key}`);
+        if (inputEl) inputEl.value = dev[key];
+        if (valEl) valEl.textContent = `${dev[key]}px`;
+      });
+
+      document.getElementById('dev-modal').classList.remove('hidden');
+    }
+
+    function updateDevSetting(key, value) {
+      const dev = ensureDevSettings();
+      dev[key] = value;
+      if (key !== 'testDate') {
+        const valEl = document.getElementById(`val-${key}`);
+        if (valEl) valEl.textContent = `${value}px`;
+      }
+      saveState();
+      applyDevStyles();
+      renderWorkoutScreen();
+    }
+
+    function resetDevDateToday() {
+      const today = getTodayISO();
+      document.getElementById('dev-test-date').value = today;
+      updateDevSetting('testDate', '');
+      showToast('Установлена сегодняшняя дата');
+    }
+
+    function resetDevSettingsDefaults() {
+      const current = ensureDevSettings();
+      appState.devSettings = {
+        ...getDefaultDevSettings(),
+        testDate: current.testDate,
+        showDevGear: current.showDevGear
+      };
+      saveState();
+      openDevModal();
+      applyDevStyles();
+      renderWorkoutScreen();
+      showToast('Размеры UI сброшены');
+    }
+
+    // =========================================================================
+    // TIMER LOGIC (PRESETS SET TIME ONLY; BADGE STARTS/PAUSES)
+    // =========================================================================
+    function formatTimeMMSS(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function updateTimerUI() {
+      const displayEl = document.getElementById('timer-display');
+      const dotEl = document.getElementById('timer-dot');
+      const badgeEl = document.getElementById('timer-badge');
+      if (!displayEl) return;
+
+      displayEl.textContent = formatTimeMMSS(timerRemainingSeconds);
+
+      if (timerRunning) {
+        dotEl.className = 'w-2 h-2 rounded-full bg-lime animate-pulse';
+        badgeEl.classList.add('border-lime');
+        badgeEl.classList.remove('border-white/15');
+      } else {
+        dotEl.className = 'w-2 h-2 rounded-full bg-gray-500';
+        badgeEl.classList.remove('border-lime');
+        badgeEl.classList.add('border-white/15');
+      }
+
+      document.querySelectorAll('.timer-preset-btn').forEach(btn => {
+        const val = Number(btn.getAttribute('data-preset'));
+        if (val === timerDefaultSeconds) {
+          btn.classList.add('border-lime/60', 'text-lime');
+          btn.classList.remove('border-white/10', 'text-gray-300');
+        } else {
+          btn.classList.remove('border-lime/60', 'text-lime');
+          btn.classList.add('border-white/10', 'text-gray-300');
+        }
+      });
+    }
+
+    function selectTimerPreset(seconds) {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+      timerRunning = false;
+      timerDefaultSeconds = seconds;
+      timerRemainingSeconds = seconds;
+      updateTimerUI();
+    }
+
+    function toggleTimer() {
+      if (timerRunning) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+        timerRunning = false;
+        updateTimerUI();
+        return;
+      }
+
+      if (timerRemainingSeconds <= 0) {
+        timerRemainingSeconds = timerDefaultSeconds;
+      }
+
+      timerRunning = true;
+      updateTimerUI();
+
+      timerInterval = setInterval(() => {
+        timerRemainingSeconds -= 1;
+        if (timerRemainingSeconds <= 0) {
+          timerRemainingSeconds = 0;
+          clearInterval(timerInterval);
+          timerInterval = null;
+          timerRunning = false;
+          updateTimerUI();
+          playTimerDoneSignal();
+          showToast('Отдых завершён!');
+        } else {
+          updateTimerUI();
+        }
+      }, 1000);
+    }
+
+    function playTimerDoneSignal() {
+      try {
+        if (navigator.vibrate) {
+          navigator.vibrate([200, 100, 200]);
+        }
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) {
+          const ctx = new AudioCtx();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(880, ctx.currentTime);
+          gain.gain.setValueAtTime(0.15, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.45);
+        }
+      } catch (e) {
+        // Ignore audio restrictions if not interacted
+      }
+    }
+
+    // =========================================================================
+    // TAB 1: WORKOUT SCREEN & SWIPE CAROUSEL
+    // =========================================================================
+    function getLastSessionMaxWeight(ex) {
+      if (!Array.isArray(ex.history) || ex.history.length === 0) return '';
+      const sorted = [...ex.history].sort((a, b) => a.date.localeCompare(b.date));
+      const lastSession = sorted[sorted.length - 1];
+      let maxW = 0;
+      (lastSession.sets || []).forEach(st => {
+        const w = parseFloat(st.w);
+        if (!isNaN(w) && w > maxW) maxW = w;
+      });
+      return maxW > 0 ? maxW : '';
+    }
+
+    function ensureDraftSets(ex) {
+      const count = Math.max(1, parseInt(ex.setsCount, 10) || 3);
+      if (!Array.isArray(ex.draftSets) || ex.draftSets.length !== count) {
+        const firstW = getLastSessionMaxWeight(ex);
+        ex.draftSets = Array.from({ length: count }, (_, idx) => ({
+          w: (ex.draftSets && ex.draftSets[idx] && ex.draftSets[idx].w !== undefined)
+            ? ex.draftSets[idx].w
+            : (idx === 0 ? firstW : ''),
+          r: (ex.draftSets && ex.draftSets[idx] && ex.draftSets[idx].r !== undefined)
+            ? ex.draftSets[idx].r
+            : '',
+          m: (ex.draftSets && ex.draftSets[idx] && ex.draftSets[idx].m)
+            ? ex.draftSets[idx].m
+            : '1rir'
+        }));
+      }
+    }
+
+    // Color helper for rep effort modifiers (default: '1rir' -> Yellow)
+    function getEffortTextClass(mod) {
+      switch (mod) {
+        case '2rir': return 'text-green-400';
+        case '0rir': return 'text-orange-400';
+        case 'fail': return 'text-red-500';
+        case '1rir':
+        default:
+          return 'text-yellow-400';
+      }
+    }
+
+    // Floating Popover State & Handlers
+    let activeEffortTarget = null;
+    let effortHideTimeout = null;
+
+    function handleRepsInputFocus(exId, setIdx, inputEl) {
+      if (effortHideTimeout) {
+        clearTimeout(effortHideTimeout);
+        effortHideTimeout = null;
+      }
+      activeEffortTarget = { exId, setIdx, inputEl };
+
+      const popover = document.getElementById('effort-popover');
+      if (!popover || !inputEl) return;
+
+      const rect = inputEl.getBoundingClientRect();
+      popover.classList.remove('hidden');
+
+      const popHeight = popover.offsetHeight || 52;
+      const popWidth = popover.offsetWidth || 320;
+      const topPos = Math.max(10, rect.top - popHeight - 8);
+      const leftPos = Math.max(12, Math.min(window.innerWidth - popWidth - 12, (window.innerWidth - popWidth) / 2));
+
+      popover.style.top = `${topPos}px`;
+      popover.style.left = `${leftPos}px`;
+    }
+
+    function handleRepsInputBlur() {
+      effortHideTimeout = setTimeout(() => {
+        hideEffortPopover();
+      }, 150);
+    }
+
+    function hideEffortPopover() {
+      const popover = document.getElementById('effort-popover');
+      if (popover) popover.classList.add('hidden');
+      activeEffortTarget = null;
+    }
+
+    function selectEffortLevel(event, level) {
+      if (event) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+      if (!activeEffortTarget) return;
+
+      const { exId, setIdx, inputEl } = activeEffortTarget;
+      const ex = findExercise(exId);
+      if (!ex) return;
+      ensureDraftSets(ex);
+
+      ex.draftSets[setIdx].m = level;
+      saveState();
+
+      if (inputEl) {
+        inputEl.classList.remove('text-green-400', 'text-yellow-400', 'text-orange-400', 'text-red-500', 'text-lime');
+        inputEl.classList.add(getEffortTextClass(level));
+      }
+
+      if (effortHideTimeout) {
+        clearTimeout(effortHideTimeout);
+        effortHideTimeout = null;
+      }
+      hideEffortPopover();
+    }
+
+    function handleSplitChange(splitId) {
+      hideEffortPopover();
+      appState.activeSplitId = splitId;
+      currentSlideIndex = 0;
+      saveState();
+      renderWorkoutScreen();
+    }
+
+    function handleCarouselScroll() {
+      const carousel = document.getElementById('exercise-carousel');
+      if (!carousel || carousel.clientWidth === 0) return;
+      const idx = Math.round(carousel.scrollLeft / carousel.clientWidth);
+      if (idx !== currentSlideIndex) {
+        hideEffortPopover();
+        currentSlideIndex = idx;
+        renderCarouselDots();
+      }
+    }
+
+    function scrollToSlide(idx) {
+      const carousel = document.getElementById('exercise-carousel');
+      if (!carousel) return;
+      currentSlideIndex = idx;
+      carousel.scrollTo({ left: idx * carousel.clientWidth, behavior: 'smooth' });
+      renderCarouselDots();
+    }
+
+    function renderCarouselDots() {
+      const split = getActiveSplit();
+      const dotsWrap = document.getElementById('carousel-dots');
+      if (!split || !dotsWrap) return;
+
+      const total = split.exercises.length;
+      if (total === 0) {
+        dotsWrap.innerHTML = '';
+        return;
+      }
+
+      dotsWrap.innerHTML = split.exercises.map((_, i) => `
+        <button onclick="scrollToSlide(${i})" aria-label="Упражнение ${i + 1}"
+          class="h-1.5 rounded-full transition-all ${i === currentSlideIndex ? 'w-5 bg-lime' : 'w-1.5 bg-white/25'}"></button>
+      `).join('');
+    }
+
+    function fitSingleLineTitles() {
+      const dev = ensureDevSettings();
+      document.querySelectorAll('.fit-title').forEach(el => {
+        let size = dev.titleFontSize;
+        el.style.fontSize = `${size}px`;
+        while (el.scrollWidth > el.clientWidth && size > 13) {
+          size -= 1;
+          el.style.fontSize = `${size}px`;
+        }
+      });
+    }
+
+    function autoResizeNotes(textarea) {
+      if (!textarea) return;
+      textarea.style.height = 'auto';
+      textarea.style.height = `${Math.min(textarea.scrollHeight, 84)}px`;
+    }
+
+    function handleNotesChange(exId, value) {
+      const ex = findExercise(exId);
+      if (!ex) return;
+      ex.notes = value;
+      saveState();
+    }
+
+    function handleWeightInputFocus(exId, setIdx, inputEl) {
+      if (setIdx <= 0) return;
+      const ex = findExercise(exId);
+      if (!ex) return;
+      ensureDraftSets(ex);
+
+      // Copy weight from previous set if current weight is empty
+      if (ex.draftSets[setIdx].w === '' || ex.draftSets[setIdx].w === null) {
+        const prevW = ex.draftSets[setIdx - 1].w;
+        if (prevW !== '' && prevW !== null && prevW !== undefined) {
+          ex.draftSets[setIdx].w = prevW;
+          inputEl.value = prevW;
+          saveState();
+        }
+      }
+    }
+
+    function updateSetValue(exId, setIdx, field, rawVal) {
+      const ex = findExercise(exId);
+      if (!ex) return;
+      ensureDraftSets(ex);
+      ex.draftSets[setIdx][field] = rawVal === '' ? '' : rawVal;
+      saveState();
+    }
+
+    function stepSetValue(exId, setIdx, field, delta) {
+      const ex = findExercise(exId);
+      if (!ex) return;
+      ensureDraftSets(ex);
+
+      let current = parseFloat(ex.draftSets[setIdx][field]);
+      if (isNaN(current)) {
+        if (field === 'w' && setIdx > 0 && ex.draftSets[setIdx - 1].w !== '') {
+          current = parseFloat(ex.draftSets[setIdx - 1].w) || 0;
+        } else {
+          current = 0;
+        }
+      }
+      const next = Math.max(0, Math.round((current + delta) * 10) / 10);
+      ex.draftSets[setIdx][field] = next;
+      saveState();
+      renderWorkoutScreen();
+    }
+
+    function renderHistoryMatrixHTML(ex, limitRows) {
+      const dev = ensureDevSettings();
+      const rowHeight = dev.tableRowHeight || 28;
+      const sortedHistory = [...(ex.history || [])].sort((a, b) => a.date.localeCompare(b.date));
+      const rows = limitRows ? sortedHistory.slice(-limitRows) : sortedHistory;
+      const maxCols = Math.max(
+        ex.setsCount || 3,
+        ...rows.map(r => (r.sets ? r.sets.length : 0))
+      );
+
+      if (rows.length === 0) {
+        return `<div class="text-center text-xs text-gray-500 py-3">Пока нет записей</div>`;
+      }
+
+      const headerCols = Array.from({ length: maxCols }, (_, i) =>
+        `<th class="py-1 px-1.5 text-center font-semibold text-[10px] text-gray-500 border-b border-white/10">П${i + 1}</th>`
+      ).join('');
+
+      const bodyRows = rows.map(session => {
+        const cells = Array.from({ length: maxCols }, (_, i) => {
+          const st = session.sets && session.sets[i];
+          if (!st || (st.w === '' && st.r === '')) {
+            return `<td style="height: ${rowHeight}px" class="px-1 text-center text-gray-600 font-mono text-xs border-b border-white/5">—</td>`;
+          }
+          const wDisplay = st.w !== '' ? st.w : '0';
+          const rDisplay = st.r !== '' ? st.r : '—';
+          const rColorClass = getEffortTextClass(st.m);
+          return `
+            <td style="height: ${rowHeight}px" class="px-1 text-center font-mono border-b border-white/5 whitespace-nowrap">
+              <span class="text-sm font-extrabold text-white">${wDisplay}</span><span class="text-gray-500 text-xs mx-0.5">×</span><span class="text-sm font-extrabold ${rColorClass}">${rDisplay}</span>
+            </td>
+          `;
+        }).join('');
+
+        return `
+          <tr>
+            <td style="height: ${rowHeight}px" class="px-2 font-mono text-xs font-semibold text-gray-400 border-b border-white/5 whitespace-nowrap">${formatShortDate(session.date)}</td>
+            ${cells}
+          </tr>
+        `;
+      }).join('');
+
+      return `
+        <table class="w-full border-collapse">
+          <thead>
+            <tr class="bg-elevated/40">
+              <th class="py-1 px-2 text-left font-semibold text-[10px] text-gray-500 border-b border-white/10">Дата</th>
+              ${headerCols}
+            </tr>
+          </thead>
+          <tbody>
+            ${bodyRows}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function renderWorkoutScreen() {
+      const dev = ensureDevSettings();
+      applyDevStyles();
+      updateTimerUI();
+
+      // Render Split Selector
+      const splitSelect = document.getElementById('split-selector');
+      splitSelect.innerHTML = appState.splits.map(s =>
+        `<option value="${s.id}" ${s.id === appState.activeSplitId ? 'selected' : ''}>${escapeHTML(s.name)}</option>`
+      ).join('');
+
+      const split = getActiveSplit();
+      const carousel = document.getElementById('exercise-carousel');
+
+      if (!split || split.exercises.length === 0) {
+        carousel.innerHTML = `
+          <div class="w-full h-full flex flex-col items-center justify-center text-center p-6">
+            <p class="text-sm text-gray-400 mb-3">В этом списке пока нет упражнений</p>
+            <button onclick="switchTab('programs')" class="bg-lime text-black font-bold text-xs px-4 py-2.5 rounded-xl">
+              Настроить программу
+            </button>
+          </div>
+        `;
+        renderCarouselDots();
+        return;
+      }
+
+      if (currentSlideIndex >= split.exercises.length) {
+        currentSlideIndex = Math.max(0, split.exercises.length - 1);
+      }
+
+      carousel.innerHTML = split.exercises.map(ex => {
+        ensureDraftSets(ex);
+
+        const setsRowsHTML = ex.draftSets.map((setObj, setIdx) => {
+          const repsColorClass = getEffortTextClass(setObj.m);
+          return `
+          <div class="flex items-center gap-1.5">
+            <span class="w-5 text-center font-mono text-xs font-bold text-gray-500 shrink-0">${setIdx + 1}</span>
+
+            <!-- Weight Input (kg) -->
+            <div style="height: ${dev.inputRowHeight}px" class="flex-1 flex items-center bg-card rounded-lg border border-white/10 overflow-hidden">
+              <button onclick="stepSetValue('${ex.id}', ${setIdx}, 'w', -2.5)"
+                class="w-11 h-full shrink-0 flex items-center justify-center text-gray-300 active:bg-white/15 font-bold text-lg">−</button>
+              <input id="w-in-${ex.id}-${setIdx}" type="number" step="0.5" inputmode="decimal" placeholder="кг" value="${setObj.w}"
+                onfocus="handleWeightInputFocus('${ex.id}', ${setIdx}, this)"
+                onchange="updateSetValue('${ex.id}', ${setIdx}, 'w', this.value)"
+                class="w-full min-w-0 bg-transparent text-center font-mono font-bold text-sm text-white placeholder-gray-600 focus:outline-none" />
+              <button onclick="stepSetValue('${ex.id}', ${setIdx}, 'w', 2.5)"
+                class="w-11 h-full shrink-0 flex items-center justify-center text-gray-300 active:bg-white/15 font-bold text-lg">+</button>
+            </div>
+
+            <!-- Reps Input (Starts Empty, Yellow by Default, Popover on Focus) -->
+            <div style="height: ${dev.inputRowHeight}px" class="flex-1 flex items-center bg-card rounded-lg border border-white/10 overflow-hidden">
+              <button onclick="stepSetValue('${ex.id}', ${setIdx}, 'r', -1)"
+                class="w-11 h-full shrink-0 flex items-center justify-center text-gray-300 active:bg-white/15 font-bold text-lg">−</button>
+              <input id="r-in-${ex.id}-${setIdx}" type="number" inputmode="numeric" placeholder="повт" value="${setObj.r}"
+                onfocus="handleRepsInputFocus('${ex.id}', ${setIdx}, this)"
+                onblur="handleRepsInputBlur()"
+                onchange="updateSetValue('${ex.id}', ${setIdx}, 'r', this.value)"
+                class="w-full min-w-0 bg-transparent text-center font-mono font-bold text-sm ${repsColorClass} placeholder-gray-600 focus:outline-none" />
+              <button onclick="stepSetValue('${ex.id}', ${setIdx}, 'r', 1)"
+                class="w-11 h-full shrink-0 flex items-center justify-center text-gray-300 active:bg-white/15 font-bold text-lg">+</button>
+            </div>
+          </div>
+        `;
+        }).join('');
+
+        return `
+          <div class="swipe-slide px-0.5 flex flex-col h-full">
+            <div class="bg-card border border-white/10 rounded-2xl p-3 flex-1 min-h-0 flex flex-col justify-between gap-1.5">
+              <!-- Card Top: Single-line Title + Goal & Full History Button -->
+              <div class="shrink-0">
+                <h2 class="fit-title font-extrabold tracking-tight text-white leading-tight" style="font-size: ${dev.titleFontSize}px">
+                  ${escapeHTML(ex.name)}
+                </h2>
+                <div class="flex items-center justify-between mt-1">
+                  <span style="font-size: ${dev.goalFontSize}px" class="font-bold text-lime">
+                    Цель: ${escapeHTML(ex.repRange || '8–12')}
+                  </span>
+                  <button onclick="openHistoryModal('${ex.id}')"
+                    class="text-[11px] font-semibold text-iosBlue bg-iosBlue/10 px-2.5 py-0.5 rounded-lg active:opacity-75">
+                    Вся таблица
+                  </button>
+                </div>
+              </div>
+
+              <!-- Auto-expanding Notes Field (No Label) -->
+              <div class="shrink-0">
+                <textarea rows="1" placeholder="Добавить заметку..."
+                  oninput="autoResizeNotes(this); handleNotesChange('${ex.id}', this.value)"
+                  class="auto-notes w-full bg-elevated/70 border border-white/5 rounded-xl px-2.5 py-1.5 text-xs text-gray-200 placeholder-gray-600 focus:outline-none focus:border-lime/40">${escapeHTML(ex.notes || '')}</textarea>
+              </div>
+
+              <!-- Last 3 Workouts Matrix (No Title, Chronological) -->
+              <div class="bg-oled/80 border border-white/10 rounded-xl overflow-hidden shrink-0">
+                ${renderHistoryMatrixHTML(ex, 3)}
+              </div>
+
+              <!-- Today's Sets Input Rows -->
+              <div class="flex-1 min-h-0 overflow-y-auto flex flex-col justify-center gap-1.5 py-0.5">
+                ${setsRowsHTML}
+              </div>
+
+              <!-- Save Workout Button -->
+              <button onclick="saveTodaySession('${ex.id}')"
+                class="w-full py-2.5 rounded-xl bg-lime text-black font-extrabold text-sm active:scale-[0.98] transition shrink-0">
+                Записать (${formatShortDate(getActiveWorkoutDateISO())})
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Restore scroll position, auto-fit titles, and auto-resize notes
+      requestAnimationFrame(() => {
+        if (carousel.clientWidth > 0) {
+          carousel.scrollLeft = currentSlideIndex * carousel.clientWidth;
+        }
+        fitSingleLineTitles();
+        document.querySelectorAll('.auto-notes').forEach(autoResizeNotes);
+        renderCarouselDots();
+      });
+    }
+
+    function saveTodaySession(exId) {
+      const ex = findExercise(exId);
+      if (!ex) return;
+      const targetDate = getActiveWorkoutDateISO();
+
+      if (!Array.isArray(ex.history)) ex.history = [];
+      const existingIdx = ex.history.findIndex(h => h.date === targetDate);
+
+      const commitSave = () => {
+        const recordedSets = ex.draftSets.map(s => ({
+          w: s.w === '' ? '' : (parseFloat(s.w) || 0),
+          r: s.r === '' ? '' : (parseInt(s.r, 10) || 0),
+          m: s.m || '1rir'
+        }));
+
+        const idxNow = ex.history.findIndex(h => h.date === targetDate);
+        if (idxNow !== -1) {
+          ex.history[idxNow].sets = recordedSets;
+        } else {
+          ex.history.push({
+            date: targetDate,
+            sets: recordedSets
+          });
+        }
+
+        // Sort history ascending by date (YYYY-MM-DD) so latest workout is always at the bottom
+        ex.history.sort((a, b) => a.date.localeCompare(b.date));
+
+        // Reset draft sets for next workout: Set 1 gets max weight from last workout, Set 2+ empty, reps empty, default yellow effort
+        const nextMaxW = getLastSessionMaxWeight(ex);
+        ex.draftSets = Array.from({ length: ex.setsCount }, (_, idx) => ({
+          w: idx === 0 ? nextMaxW : '',
+          r: '',
+          m: '1rir'
+        }));
+
+        saveState();
+        renderWorkoutScreen();
+        showToast(`Сохранено за ${formatShortDate(targetDate)}`);
+      };
+
+      if (existingIdx !== -1) {
+        openConfirmModal(
+          `В таблице уже есть запись за ${formatShortDate(targetDate)}. Перезаписать её новыми данными?`,
+          commitSave,
+          'Перезаписать',
+          'bg-lime text-black font-bold'
+        );
+      } else {
+        commitSave();
+      }
+    }
+
+    // =========================================================================
+    // FULL HISTORY TABLE MODAL
+    // =========================================================================
+    function openHistoryModal(exId) {
+      const ex = findExercise(exId);
+      if (!ex) return;
+      document.getElementById('history-modal-title').textContent = ex.name;
+      document.getElementById('history-modal-table-wrap').innerHTML = renderHistoryMatrixHTML(ex, null);
+      document.getElementById('history-modal').classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // TAB 2: PROGRESS CHARTS (CHART.JS)
+    // =========================================================================
+    let selectedChartExId = null;
+    let selectedChartMetric = 'maxWeight';
+    let progressChartInstance = null;
+
+    function getAllExercisesWithSplit() {
+      const list = [];
+      appState.splits.forEach(s => {
+        (s.exercises || []).forEach(ex => list.push({ splitId: s.id, splitName: s.name, ex }));
+      });
+      return list;
+    }
+
+    function handleChartExerciseChange(exId) {
+      selectedChartExId = exId;
+      renderChartsScreen();
+    }
+
+    function setChartMetric(metric) {
+      selectedChartMetric = metric;
+      renderChartsScreen();
+    }
+
+    function selectExerciseForChart(exId) {
+      selectedChartExId = exId;
+      renderChartsScreen();
+      const chartsTab = document.getElementById('tab-charts');
+      if (chartsTab) chartsTab.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function computeSessionMetric(session, metric) {
+      const sets = session.sets || [];
+      if (metric === 'maxWeight') {
+        let maxW = 0;
+        sets.forEach(st => {
+          const w = parseFloat(st.w);
+          if (!isNaN(w) && w > maxW) maxW = w;
+        });
+        return maxW > 0 ? Math.round(maxW * 10) / 10 : null;
+      }
+      if (metric === 'volume') {
+        let total = 0;
+        sets.forEach(st => {
+          const w = parseFloat(st.w);
+          const r = parseInt(st.r, 10);
+          if (!isNaN(w) && !isNaN(r) && w > 0 && r > 0) {
+            total += w * r;
+          }
+        });
+        return total > 0 ? Math.round(total) : null;
+      }
+      if (metric === 'oneRM') {
+        let best1RM = 0;
+        sets.forEach(st => {
+          const w = parseFloat(st.w);
+          const r = parseInt(st.r, 10);
+          if (!isNaN(w) && !isNaN(r) && w > 0 && r > 0) {
+            const est = r === 1 ? w : w * (1 + r / 30);
+            if (est > best1RM) best1RM = est;
+          }
+        });
+        return best1RM > 0 ? Math.round(best1RM * 10) / 10 : null;
+      }
+      return null;
+    }
+
+    function renderChartsScreen() {
+      const allExercises = getAllExercisesWithSplit();
+      const selectEl = document.getElementById('chart-exercise-select');
+
+      if (allExercises.length === 0) {
+        selectEl.innerHTML = `<option value="">Нет упражнений</option>`;
+        return;
+      }
+
+      if (!selectedChartExId || !allExercises.some(item => item.ex.id === selectedChartExId)) {
+        const activeSplit = getActiveSplit();
+        const activeEx = activeSplit && activeSplit.exercises[currentSlideIndex];
+        selectedChartExId = activeEx ? activeEx.id : allExercises[0].ex.id;
+      }
+
+      selectEl.innerHTML = allExercises.map(({ splitName, ex }) =>
+        `<option value="${ex.id}" ${ex.id === selectedChartExId ? 'selected' : ''}>${escapeHTML(ex.name)} (${escapeHTML(splitName)})</option>`
+      ).join('');
+
+      ['maxWeight', 'volume', 'oneRM'].forEach(m => {
+        const btn = document.getElementById(`metric-btn-${m}`);
+        if (!btn) return;
+        if (m === selectedChartMetric) {
+          btn.className = 'chart-metric-btn py-1.5 px-2 rounded-lg text-xs font-bold bg-lime text-black transition';
+        } else {
+          btn.className = 'chart-metric-btn py-1.5 px-2 rounded-lg text-xs font-semibold text-gray-400 transition';
+        }
+      });
+
+      const currentEx = findExercise(selectedChartExId) || allExercises[0].ex;
+      const history = [...(currentEx.history || [])].sort((a, b) => a.date.localeCompare(b.date));
+
+      const labels = [];
+      const values = [];
+
+      history.forEach(session => {
+        const val = computeSessionMetric(session, selectedChartMetric);
+        if (val !== null) {
+          labels.push(formatShortDate(session.date));
+          values.push(val);
+        }
+      });
+
+      document.getElementById('chart-sessions-badge').textContent = `${values.length} трен.`;
+
+      const prEl = document.getElementById('chart-stat-pr');
+      const prDateEl = document.getElementById('chart-stat-pr-date');
+      const lastEl = document.getElementById('chart-stat-last');
+      const lastDateEl = document.getElementById('chart-stat-last-date');
+      const deltaEl = document.getElementById('chart-stat-delta');
+
+      if (values.length === 0) {
+        prEl.textContent = '—';
+        prDateEl.textContent = '—';
+        lastEl.textContent = '—';
+        lastDateEl.textContent = '—';
+        deltaEl.textContent = '—';
+        deltaEl.className = 'text-base font-extrabold font-mono text-gray-300 mt-0.5';
+      } else {
+        let maxVal = -Infinity;
+        let maxIdx = 0;
+        values.forEach((v, i) => {
+          if (v >= maxVal) {
+            maxVal = v;
+            maxIdx = i;
+          }
+        });
+
+        const firstVal = values[0];
+        const lastVal = values[values.length - 1];
+        const diff = Math.round((lastVal - firstVal) * 10) / 10;
+
+        prEl.textContent = `${maxVal} кг`;
+        prDateEl.textContent = labels[maxIdx];
+        lastEl.textContent = `${lastVal} кг`;
+        lastDateEl.textContent = labels[labels.length - 1];
+
+        if (diff > 0) {
+          deltaEl.textContent = `+${diff} кг`;
+          deltaEl.className = 'text-base font-extrabold font-mono text-lime mt-0.5';
+        } else if (diff < 0) {
+          deltaEl.textContent = `${diff} кг`;
+          deltaEl.className = 'text-base font-extrabold font-mono text-red-400 mt-0.5';
+        } else {
+          deltaEl.textContent = '0 кг';
+          deltaEl.className = 'text-base font-extrabold font-mono text-gray-300 mt-0.5';
+        }
+      }
+
+      const emptyStateEl = document.getElementById('chart-empty-state');
+      const canvasEl = document.getElementById('progress-chart');
+
+      if (progressChartInstance) {
+        progressChartInstance.destroy();
+        progressChartInstance = null;
+      }
+
+      if (values.length === 0 || typeof Chart === 'undefined') {
+        emptyStateEl.classList.remove('hidden');
+      } else {
+        emptyStateEl.classList.add('hidden');
+        const ctx = canvasEl.getContext('2d');
+        const gradient = ctx.createLinearGradient(0, 0, 0, 210);
+        gradient.addColorStop(0, 'rgba(204, 255, 0, 0.28)');
+        gradient.addColorStop(1, 'rgba(204, 255, 0, 0.0)');
+
+        const metricLabels = {
+          maxWeight: 'Макс. вес (кг)',
+          volume: 'Тоннаж (кг)',
+          oneRM: 'Расч. 1ПМ (кг)'
+        };
+
+        progressChartInstance = new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels,
+            datasets: [{
+              label: metricLabels[selectedChartMetric],
+              data: values,
+              borderColor: '#CCFF00',
+              backgroundColor: gradient,
+              borderWidth: 2.5,
+              fill: true,
+              tension: 0.3,
+              pointBackgroundColor: '#CCFF00',
+              pointBorderColor: '#000000',
+              pointBorderWidth: 2,
+              pointRadius: 4.5,
+              pointHoverRadius: 6
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: {
+              mode: 'index',
+              intersect: false
+            },
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                backgroundColor: '#1C1C1E',
+                titleColor: '#9CA3AF',
+                bodyColor: '#CCFF00',
+                borderColor: 'rgba(255,255,255,0.12)',
+                borderWidth: 1,
+                padding: 10,
+                displayColors: false,
+                callbacks: {
+                  label: (context) => `${context.parsed.y} кг`
+                }
+              }
+            },
+            scales: {
+              x: {
+                grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                ticks: {
+                  color: '#9CA3AF',
+                  font: { family: 'Inter, monospace', size: 10 }
+                }
+              },
+              y: {
+                grid: { color: 'rgba(255, 255, 255, 0.06)' },
+                ticks: {
+                  color: '#9CA3AF',
+                  font: { family: 'Inter, monospace', size: 10 },
+                  callback: (val) => `${val}`
+                }
+              }
+            }
+          }
+        });
+      }
+
+      const wrap = document.getElementById('charts-summary-list');
+      wrap.innerHTML = allExercises.map(({ splitName, ex }) => {
+        const count = (ex.history || []).length;
+        const bestWeight = (ex.history || []).reduce((max, h) => {
+          const sessionMax = (h.sets || []).reduce((m, st) => Math.max(m, parseFloat(st.w) || 0), 0);
+          return Math.max(max, sessionMax);
+        }, 0);
+        const isSelected = ex.id === selectedChartExId;
+
+        return `
+          <button onclick="selectExerciseForChart('${ex.id}')"
+            class="w-full text-left bg-card border ${isSelected ? 'border-lime/50' : 'border-white/10'} rounded-xl px-4 py-3 flex items-center justify-between active:scale-[0.99] transition">
+            <div class="min-w-0 pr-2">
+              <div class="text-sm font-bold text-white truncate">${escapeHTML(ex.name)}</div>
+              <div class="text-[11px] text-gray-400 truncate">${escapeHTML(splitName)} • Записей: ${count}</div>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="text-sm font-extrabold font-mono text-lime">${bestWeight > 0 ? bestWeight + ' кг' : '—'}</div>
+              <div class="text-[10px] text-gray-500">Макс. вес</div>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // TAB 3: PROGRAMS & EXERCISES MANAGEMENT
+    // =========================================================================
+    function renderProgramsScreen() {
+      applyDevStyles();
+      const container = document.getElementById('programs-list');
+      container.innerHTML = appState.splits.map(split => {
+        const exercisesHTML = split.exercises.map((ex, idx) => `
+          <div class="flex items-center justify-between bg-elevated/60 rounded-xl px-3 py-2.5 border border-white/5">
+            <div class="min-w-0 pr-2">
+              <div class="text-sm font-bold text-white truncate">${escapeHTML(ex.name)}</div>
+              <div class="text-[11px] text-gray-400">${ex.setsCount} подх. • ${escapeHTML(ex.repRange || '8–12')} повт.</div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button onclick="moveExercise('${split.id}', ${idx}, -1)" ${idx === 0 ? 'disabled' : ''}
+                class="w-7 h-7 rounded-lg bg-card text-gray-300 text-xs disabled:opacity-25">↑</button>
+              <button onclick="moveExercise('${split.id}', ${idx}, 1)" ${idx === split.exercises.length - 1 ? 'disabled' : ''}
+                class="w-7 h-7 rounded-lg bg-card text-gray-300 text-xs disabled:opacity-25">↓</button>
+              <button onclick="openExerciseModal('${split.id}', '${ex.id}')"
+                class="w-7 h-7 rounded-lg bg-card text-iosBlue text-xs">✎</button>
+              <button onclick="confirmDeleteExercise('${split.id}', '${ex.id}', '${escapeHTML(ex.name)}')"
+                class="w-7 h-7 rounded-lg bg-card text-red-400 text-xs">✕</button>
+            </div>
+          </div>
+        `).join('');
+
+        return `
+          <div class="bg-card border border-white/10 rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-extrabold text-white truncate pr-2">${escapeHTML(split.name)}</h2>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button onclick="openSplitModal('${split.id}')"
+                  class="text-xs text-iosBlue font-semibold px-2 py-1 rounded-lg bg-iosBlue/10">Переим.</button>
+                ${appState.splits.length > 1 ? `
+                  <button onclick="confirmDeleteSplit('${split.id}', '${escapeHTML(split.name)}')"
+                    class="text-xs text-red-400 font-semibold px-2 py-1 rounded-lg bg-red-500/10">Удалить</button>
+                ` : ''}
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              ${exercisesHTML || '<div class="text-xs text-gray-500 py-1">Список пуст</div>'}
+            </div>
+
+            <button onclick="openExerciseModal('${split.id}')"
+              class="w-full py-2 rounded-xl border border-dashed border-white/20 text-xs font-bold text-lime active:bg-white/5 transition">
+              + Добавить упражнение
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function moveExercise(splitId, idx, dir) {
+      const split = appState.splits.find(s => s.id === splitId);
+      if (!split) return;
+      const targetIdx = idx + dir;
+      if (targetIdx < 0 || targetIdx >= split.exercises.length) return;
+      const temp = split.exercises[idx];
+      split.exercises[idx] = split.exercises[targetIdx];
+      split.exercises[targetIdx] = temp;
+      saveState();
+      renderProgramsScreen();
+    }
+
+    function openSplitModal(splitId = null) {
+      const heading = document.getElementById('split-modal-heading');
+      const idInput = document.getElementById('edit-split-id');
+      const nameInput = document.getElementById('edit-split-name');
+
+      if (splitId) {
+        const split = appState.splits.find(s => s.id === splitId);
+        heading.textContent = 'Переименовать список';
+        idInput.value = split.id;
+        nameInput.value = split.name;
+      } else {
+        heading.textContent = 'Новый тренировочный список';
+        idInput.value = '';
+        nameInput.value = '';
+      }
+      document.getElementById('split-modal').classList.remove('hidden');
+    }
+
+    function saveSplitFromModal() {
+      const id = document.getElementById('edit-split-id').value;
+      const name = document.getElementById('edit-split-name').value.trim();
+      if (!name) {
+        showToast('Введите название списка');
+        return;
+      }
+
+      if (id) {
+        const split = appState.splits.find(s => s.id === id);
+        if (split) split.name = name;
+      } else {
+        const newSplit = {
+          id: generateId('split'),
+          name,
+          exercises: []
+        };
+        appState.splits.push(newSplit);
+        appState.activeSplitId = newSplit.id;
+      }
+
+      saveState();
+      closeModal('split-modal');
+      renderProgramsScreen();
+      showToast('Список сохранён');
+    }
+
+    function openExerciseModal(splitId, exId = null) {
+      const heading = document.getElementById('exercise-modal-heading');
+      document.getElementById('edit-ex-split-id').value = splitId;
+      document.getElementById('edit-ex-id').value = exId || '';
+
+      if (exId) {
+        const ex = findExercise(exId);
+        heading.textContent = 'Редактировать упражнение';
+        document.getElementById('edit-ex-name').value = ex.name;
+        document.getElementById('edit-ex-sets').value = ex.setsCount;
+        document.getElementById('edit-ex-reps').value = ex.repRange || '';
+        document.getElementById('edit-ex-notes').value = ex.notes || '';
+      } else {
+        heading.textContent = 'Новое упражнение';
+        document.getElementById('edit-ex-name').value = '';
+        document.getElementById('edit-ex-sets').value = 3;
+        document.getElementById('edit-ex-reps').value = '8–10';
+        document.getElementById('edit-ex-notes').value = '';
+      }
+      document.getElementById('exercise-modal').classList.remove('hidden');
+    }
+
+    function saveExerciseFromModal() {
+      const splitId = document.getElementById('edit-ex-split-id').value;
+      const exId = document.getElementById('edit-ex-id').value;
+      const name = document.getElementById('edit-ex-name').value.trim();
+      const setsCount = Math.min(10, Math.max(1, parseInt(document.getElementById('edit-ex-sets').value, 10) || 3));
+      const repRange = document.getElementById('edit-ex-reps').value.trim() || '8–12';
+      const notes = document.getElementById('edit-ex-notes').value.trim();
+
+      if (!name) {
+        showToast('Введите название упражнения');
+        return;
+      }
+
+      const split = appState.splits.find(s => s.id === splitId);
+      if (!split) return;
+
+      if (exId) {
+        const ex = split.exercises.find(e => e.id === exId);
+        if (ex) {
+          ex.name = name;
+          ex.setsCount = setsCount;
+          ex.repRange = repRange;
+          ex.notes = notes;
+          ex.draftSets = [];
+        }
+      } else {
+        split.exercises.push({
+          id: generateId('ex'),
+          name,
+          setsCount,
+          repRange,
+          notes,
+          history: [],
+          draftSets: []
+        });
+      }
+
+      saveState();
+      closeModal('exercise-modal');
+      renderProgramsScreen();
+      showToast('Упражнение сохранено');
+    }
+
+    // =========================================================================
+    // MODALS & BACKUP EXPORT / IMPORT
+    // =========================================================================
+    function closeModal(modalId) {
+      const el = document.getElementById(modalId);
+      if (el) el.classList.add('hidden');
+    }
+
+    function openConfirmModal(text, onConfirm, yesLabel = 'Удалить', yesClass = 'bg-red-500 text-white font-bold') {
+      document.getElementById('confirm-modal-text').textContent = text;
+      const yesBtn = document.getElementById('confirm-modal-yes');
+      yesBtn.textContent = yesLabel;
+      yesBtn.className = `py-2.5 rounded-xl text-xs ${yesClass}`;
+      yesBtn.onclick = () => {
+        closeModal('confirm-modal');
+        onConfirm();
+      };
+      document.getElementById('confirm-modal').classList.remove('hidden');
+    }
+
+    function confirmDeleteExercise(splitId, exId, name) {
+      openConfirmModal(`Удалить упражнение «${name}» и всю его историю?`, () => {
+        const split = appState.splits.find(s => s.id === splitId);
+        if (split) {
+          split.exercises = split.exercises.filter(e => e.id !== exId);
+          saveState();
+          renderProgramsScreen();
+          showToast('Упражнение удалено');
+        }
+      });
+    }
+
+    function confirmDeleteSplit(splitId, name) {
+      openConfirmModal(`Удалить список «${name}»?`, () => {
+        appState.splits = appState.splits.filter(s => s.id !== splitId);
+        if (appState.activeSplitId === splitId && appState.splits.length > 0) {
+          appState.activeSplitId = appState.splits[0].id;
+        }
+        saveState();
+        renderProgramsScreen();
+        showToast('Список удалён');
+      });
+    }
+
+    function exportBackupJSON() {
+      try {
+        const dataStr = JSON.stringify(appState, null, 2);
+        const blob = new Blob([dataStr], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `gymlog-backup-${getTodayISO()}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('Резервная копия скачана');
+      } catch (e) {
+        showToast('Не удалось создать файл');
+      }
+    }
+
+    function importBackupJSON(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!parsed || !Array.isArray(parsed.splits)) {
+            throw new Error('Invalid format');
+          }
+          appState = parsed;
+          saveState();
+          currentSlideIndex = 0;
+          renderProgramsScreen();
+          showToast('База успешно загружена');
+        } catch (err) {
+          showToast('Ошибка: неверный формат JSON');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    // =========================================================================
+    // INITIALIZATION
+    // =========================================================================
+    window.addEventListener('resize', fitSingleLineTitles);
+
+    window.onload = function () {
+      ensureDevSettings();
+      renderWorkoutScreen();
+    };
+  </script>
+</body>
+</html>
