@@ -161,14 +161,6 @@
       animation: slideDown 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
 
-    @keyframes bannerSlideDown {
-      from { transform: translateY(-120%); opacity: 0; }
-      to { transform: translateY(0); opacity: 1; }
-    }
-    .banner-enter {
-      animation: bannerSlideDown 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    }
-
     @keyframes popIn {
       from { transform: translateY(6px) scale(0.96); opacity: 0; }
       to { transform: translateY(0) scale(1); opacity: 1; }
@@ -185,24 +177,6 @@
     <div class="bg-elevated/95 backdrop-blur-md border border-white/15 text-white px-4 py-2 rounded-full shadow-2xl text-xs font-semibold flex items-center gap-2">
       <span class="w-2 h-2 rounded-full bg-lime"></span>
       <span id="toast-text">Сохранено</span>
-    </div>
-  </div>
-
-  <!-- Large Persistent Timer Alert Banner (Dismissed on any screen tap) -->
-  <div id="timer-alert-banner" class="fixed left-3 right-3 top-3 z-50 hidden header-safe-top">
-    <div class="bg-card/95 backdrop-blur-xl border-2 border-lime rounded-3xl px-4 py-4 shadow-2xl shadow-lime/20 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-3 min-w-0">
-        <div class="w-11 h-11 rounded-2xl bg-lime/20 border border-lime/40 flex items-center justify-center shrink-0">
-          <svg class="w-6 h-6 text-lime" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-          </svg>
-        </div>
-        <div class="min-w-0">
-          <div id="timer-alert-banner-text" class="text-base font-extrabold text-white leading-snug break-words">Отдых окончен! Пора на следующий подход</div>
-          <div class="text-xs text-gray-400 mt-0.5">Нажмите на экран, чтобы скрыть</div>
-        </div>
-      </div>
-      <span class="w-8 h-8 rounded-full bg-elevated text-gray-300 flex items-center justify-center text-sm font-bold shrink-0">✕</span>
     </div>
   </div>
 
@@ -817,8 +791,6 @@
     let timerEndTimestamp = null;
     let timerInterval = null;
     let timerRunning = false;
-    let timerAlertVisible = false;
-    let timerAlertShownAt = 0;
 
     function getTimerAlertMessage() {
       const custom = appState.devSettings && appState.devSettings.timerAlertText;
@@ -832,32 +804,6 @@
         } catch (e) {}
       }
     }
-
-    function showTimerAlertBanner() {
-      const banner = document.getElementById('timer-alert-banner');
-      const textEl = document.getElementById('timer-alert-banner-text');
-      if (!banner) return;
-      if (textEl) textEl.textContent = getTimerAlertMessage();
-      timerAlertVisible = true;
-      timerAlertShownAt = Date.now();
-      banner.classList.remove('hidden', 'banner-enter');
-      void banner.offsetWidth;
-      banner.classList.add('banner-enter');
-    }
-
-    function dismissTimerAlertBanner() {
-      if (!timerAlertVisible) return;
-      const banner = document.getElementById('timer-alert-banner');
-      if (banner) banner.classList.add('hidden');
-      timerAlertVisible = false;
-    }
-
-    // Dismiss timer banner on any tap anywhere on the screen
-    document.addEventListener('pointerdown', () => {
-      if (timerAlertVisible && (Date.now() - timerAlertShownAt) > 250) {
-        dismissTimerAlertBanner();
-      }
-    }, true);
 
     function loadState() {
       try {
@@ -1095,7 +1041,6 @@
     }
 
     function setTimerPreset(sec) {
-      dismissTimerAlertBanner();
       stopTimerInterval();
       timerDefaultSeconds = sec;
       timerRemainingSeconds = sec;
@@ -1103,7 +1048,6 @@
     }
 
     function toggleTimerRun() {
-      dismissTimerAlertBanner();
       if (timerRunning) {
         stopTimerInterval();
       } else {
@@ -1120,7 +1064,6 @@
             timerRemainingSeconds = timerDefaultSeconds;
             updateTimerUI();
             playTimerFinishAlert();
-            showTimerAlertBanner();
           }
         }, 250);
       }
@@ -1140,12 +1083,11 @@
       try {
         if (navigator.vibrate) navigator.vibrate([250, 100, 250]);
 
-        // Send System Browser Notification without sound
+        // Send System Browser Notification with default system sound
         if ('Notification' in window && Notification.permission === 'granted') {
           new Notification('GYM LOG', {
             body: getTimerAlertMessage(),
-            tag: 'gymlog-rest-timer',
-            silent: true
+            tag: 'gymlog-rest-timer'
           });
         }
       } catch (e) {}
