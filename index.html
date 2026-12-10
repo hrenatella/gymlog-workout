@@ -776,7 +776,11 @@
     }
 
     // State
-    let appState = loadState();
+    const IDB_NAME = 'gymlog_idb_v1';
+    const IDB_STORE = 'app_state';
+    let idbInstance = null;
+
+    let appState = loadStateSyncFallback();
     let currentSlideIndex = 0;
     let programsSubTab = 'splits';
     let activeChartMetric = 'maxWeight';
@@ -805,7 +809,50 @@
       }
     }
 
-    function loadState() {
+    function openAppIDB() {
+      return new Promise((resolve, reject) => {
+        if (!('indexedDB' in window)) {
+          return reject(new Error('IndexedDB not supported'));
+        }
+        if (idbInstance) return resolve(idbInstance);
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) {
+            db.createObjectStore(IDB_STORE);
+          }
+        };
+        req.onsuccess = (e) => {
+          idbInstance = e.target.result;
+          resolve(idbInstance);
+        };
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function idbGetState() {
+      const db = await openAppIDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(IDB_STORE, 'readonly');
+        const store = tx.objectStore(IDB_STORE);
+        const req = store.get(STORAGE_KEY);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function idbSetState(stateObj) {
+      const db = await openAppIDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        const store = tx.objectStore(IDB_STORE);
+        const req = store.put(JSON.parse(JSON.stringify(stateObj)), STORAGE_KEY);
+        req.onsuccess = () => resolve();
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function loadStateSyncFallback() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
@@ -818,16 +865,40 @@
       } catch (e) {
         console.error('Ошибка чтения localStorage:', e);
       }
-      const demo = createDemoData();
-      saveState(demo);
-      return demo;
+      return createDemoData();
+    }
+
+    async function initIndexedDBStorage() {
+      try {
+        if (navigator.storage && navigator.storage.persist) {
+          navigator.storage.persist().catch(() => {});
+        }
+        const savedInIDB = await idbGetState();
+        if (savedInIDB && savedInIDB.exercises && Array.isArray(savedInIDB.splits)) {
+          savedInIDB.devSettings = { ...getDefaultDevSettings(), ...(savedInIDB.devSettings || {}) };
+          appState = savedInIDB;
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+          } catch (e) {}
+          applyDevSettingsToCSS();
+          renderWorkoutScreen();
+        } else {
+          // Migrate existing localStorage / initial state into IndexedDB
+          await idbSetState(appState);
+        }
+      } catch (e) {
+        console.error('Ошибка инициализации IndexedDB:', e);
+      }
     }
 
     function saveState(stateToSave = appState) {
+      idbSetState(stateToSave).catch(e => {
+        console.error('Ошибка сохранения в IndexedDB:', e);
+      });
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(stateToSave));
       } catch (e) {
-        console.error('Ошибка сохранения:', e);
+        // Ignore localStorage quota overflow when history grows large; IndexedDB holds full data
       }
     }
 
@@ -2436,6 +2507,7 @@
       applyDevSettingsToCSS();
       updateTimerUI();
       renderWorkoutScreen();
+      initIndexedDBStorage();
     });
   </script>
 </body>
