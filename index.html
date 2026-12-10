@@ -66,13 +66,19 @@
 
     html {
       background-color: #000000;
-      height: -webkit-fill-available;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
       overflow: hidden;
     }
 
     body {
       position: fixed;
-      inset: 0;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      left: 0;
       background-color: #000000;
       color: #FFFFFF;
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -80,8 +86,7 @@
       margin: 0;
       padding: 0;
       width: 100%;
-      height: 100vh;
-      height: 100dvh;
+      height: auto;
       overflow: hidden;
       -webkit-text-size-adjust: 100%;
     }
@@ -91,7 +96,7 @@
     }
 
     .nav-safe-bottom {
-      padding-bottom: calc(max(0px, var(--sab) - 14px) + var(--ui-bottom-offset));
+      padding-bottom: var(--ui-bottom-offset);
     }
 
     /* Prevent iOS Safari input auto-zoom (requires >=16px) */
@@ -163,7 +168,7 @@
     }
   </style>
 </head>
-<body class="bg-oled text-white flex flex-col h-full overflow-hidden select-none">
+<body class="bg-oled text-white flex flex-col overflow-hidden select-none">
 
   <!-- Toast Notification -->
   <div id="toast" class="fixed top-3 left-1/2 -translate-x-1/2 z-50 hidden pointer-events-none header-safe-top">
