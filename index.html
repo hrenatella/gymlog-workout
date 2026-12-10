@@ -48,7 +48,7 @@
       --sat: env(safe-area-inset-top, 0px);
       --sab: env(safe-area-inset-bottom, 0px);
       --ui-top-offset: 14px;
-      --ui-bottom-offset: 6px;
+      --ui-bottom-offset: 2px;
       --ui-nav-height: 40px;
       --ui-timer-btn-h: 44px;
       --ui-title-size: 26px;
@@ -64,15 +64,24 @@
       touch-action: manipulation;
     }
 
-    html, body {
+    html {
+      background-color: #000000;
+      height: -webkit-fill-available;
+      overflow: hidden;
+    }
+
+    body {
+      position: fixed;
+      inset: 0;
       background-color: #000000;
       color: #FFFFFF;
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       overscroll-behavior-y: none;
       margin: 0;
       padding: 0;
-      height: 100%;
       width: 100%;
+      height: 100vh;
+      height: 100dvh;
       overflow: hidden;
       -webkit-text-size-adjust: 100%;
     }
@@ -82,7 +91,7 @@
     }
 
     .nav-safe-bottom {
-      padding-bottom: calc(var(--sab) + var(--ui-bottom-offset));
+      padding-bottom: calc(max(0px, var(--sab) - 14px) + var(--ui-bottom-offset));
     }
 
     /* Prevent iOS Safari input auto-zoom (requires >=16px) */
@@ -614,7 +623,7 @@
         inputRowHeight: 62,
         tableRowHeight: 34,
         topOffset: 14,
-        bottomOffset: 6
+        bottomOffset: 2
       };
     }
 
