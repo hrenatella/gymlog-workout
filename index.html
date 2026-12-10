@@ -161,6 +161,14 @@
       animation: slideDown 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
 
+    @keyframes bannerSlideDown {
+      from { transform: translateY(-120%); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .banner-enter {
+      animation: bannerSlideDown 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
     @keyframes popIn {
       from { transform: translateY(6px) scale(0.96); opacity: 0; }
       to { transform: translateY(0) scale(1); opacity: 1; }
@@ -181,17 +189,17 @@
   </div>
 
   <!-- Large Persistent Timer Alert Banner (Dismissed on any screen tap) -->
-  <div id="timer-alert-banner" class="fixed inset-x-3 top-3 z-50 hidden header-safe-top">
-    <div class="bg-card/95 backdrop-blur-xl border-2 border-lime rounded-3xl px-5 py-4 shadow-2xl shadow-lime/20 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-3.5 min-w-0">
+  <div id="timer-alert-banner" class="fixed left-3 right-3 top-3 z-50 hidden header-safe-top">
+    <div class="bg-card/95 backdrop-blur-xl border-2 border-lime rounded-3xl px-4 py-4 shadow-2xl shadow-lime/20 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
         <div class="w-11 h-11 rounded-2xl bg-lime/20 border border-lime/40 flex items-center justify-center shrink-0">
           <svg class="w-6 h-6 text-lime" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
           </svg>
         </div>
         <div class="min-w-0">
-          <div class="text-lg font-extrabold text-white leading-tight">Отдых окончен!</div>
-          <div class="text-xs text-gray-300 mt-0.5">Пора на следующий подход • Нажмите на экран</div>
+          <div id="timer-alert-banner-text" class="text-base font-extrabold text-white leading-snug break-words">Отдых окончен! Пора на следующий подход</div>
+          <div class="text-xs text-gray-400 mt-0.5">Нажмите на экран, чтобы скрыть</div>
         </div>
       </div>
       <span class="w-8 h-8 rounded-full bg-elevated text-gray-300 flex items-center justify-center text-sm font-bold shrink-0">✕</span>
@@ -538,6 +546,14 @@
       </div>
 
       <div class="overflow-y-auto p-4 pb-12 nav-safe-bottom space-y-4">
+        <!-- Custom Timer Alert Text -->
+        <div class="bg-elevated/70 p-3 rounded-2xl border border-white/10">
+          <label for="dev-alert-text-input" class="block text-xs font-bold text-gray-300 mb-1.5">Текст уведомления таймера</label>
+          <input id="dev-alert-text-input" type="text" placeholder="Отдых окончен! Пора на следующий подход"
+            oninput="updateDevSetting('timerAlertText', this.value)"
+            class="w-full bg-oled text-white rounded-xl px-3 py-2 border border-white/10 focus:outline-none focus:border-lime" />
+        </div>
+
         <!-- Test Date Picker -->
         <div class="bg-elevated/70 p-3 rounded-2xl border border-white/10 overflow-hidden">
           <div class="flex items-center justify-between mb-1.5">
@@ -680,6 +696,7 @@
       return {
         showGear: false,
         customDate: '',
+        timerAlertText: 'Отдых окончен! Пора на следующий подход',
         titleFontSize: 26,
         goalFontSize: 13,
         noteFontSize: 12,
@@ -802,71 +819,13 @@
     let timerRunning = false;
     let timerAlertVisible = false;
     let timerAlertShownAt = 0;
-    let mediaChimeAudio = null;
 
-    // Generate a short WAV media chime so iOS plays it through the Media channel even in Silent Mode
-    function initMediaChimeAudio() {
-      if (mediaChimeAudio) return mediaChimeAudio;
-      try {
-        const sampleRate = 22050;
-        const duration = 0.65;
-        const numSamples = Math.floor(sampleRate * duration);
-        const buffer = new ArrayBuffer(44 + numSamples * 2);
-        const view = new DataView(buffer);
-
-        const writeStr = (offset, str) => {
-          for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
-        };
-        writeStr(0, 'RIFF');
-        view.setUint32(4, 36 + numSamples * 2, true);
-        writeStr(8, 'WAVE');
-        writeStr(12, 'fmt ');
-        view.setUint32(16, 16, true);
-        view.setUint16(20, 1, true);
-        view.setUint16(22, 1, true);
-        view.setUint32(24, sampleRate, true);
-        view.setUint32(28, sampleRate * 2, true);
-        view.setUint16(32, 2, true);
-        view.setUint16(34, 16, true);
-        writeStr(36, 'data');
-        view.setUint32(40, numSamples * 2, true);
-
-        for (let i = 0; i < numSamples; i++) {
-          const t = i / sampleRate;
-          // Two-note pleasant chime (A5 -> E6)
-          const freq = t < 0.25 ? 880 : 1318.5;
-          const localT = t < 0.25 ? t : (t - 0.25);
-          const env = Math.exp(-localT * 7) * Math.min(1, localT * 80);
-          const sample = Math.sin(2 * Math.PI * freq * t) * 0.75 * env;
-          view.setInt16(44 + i * 2, Math.max(-1, Math.min(1, sample)) * 32767, true);
-        }
-
-        const blob = new Blob([buffer], { type: 'audio/wav' });
-        const url = URL.createObjectURL(blob);
-        mediaChimeAudio = new Audio(url);
-        mediaChimeAudio.preload = 'auto';
-      } catch (e) {
-        console.error('Audio init error:', e);
-      }
-      return mediaChimeAudio;
+    function getTimerAlertMessage() {
+      const custom = appState.devSettings && appState.devSettings.timerAlertText;
+      return (custom && custom.trim()) ? custom.trim() : 'Отдых окончен! Пора на следующий подход';
     }
 
-    function unlockMediaAndNotifications() {
-      const audio = initMediaChimeAudio();
-      if (audio) {
-        audio.muted = true;
-        const p = audio.play();
-        if (p && typeof p.then === 'function') {
-          p.then(() => {
-            audio.pause();
-            audio.currentTime = 0;
-            audio.muted = false;
-          }).catch(() => {
-            audio.muted = false;
-          });
-        }
-      }
-
+    function requestNotificationPermission() {
       if ('Notification' in window && Notification.permission === 'default') {
         try {
           Notification.requestPermission();
@@ -876,12 +835,14 @@
 
     function showTimerAlertBanner() {
       const banner = document.getElementById('timer-alert-banner');
+      const textEl = document.getElementById('timer-alert-banner-text');
       if (!banner) return;
+      if (textEl) textEl.textContent = getTimerAlertMessage();
       timerAlertVisible = true;
       timerAlertShownAt = Date.now();
-      banner.classList.remove('hidden', 'toast-enter');
+      banner.classList.remove('hidden', 'banner-enter');
       void banner.offsetWidth;
-      banner.classList.add('toast-enter');
+      banner.classList.add('banner-enter');
     }
 
     function dismissTimerAlertBanner() {
@@ -1146,7 +1107,7 @@
       if (timerRunning) {
         stopTimerInterval();
       } else {
-        unlockMediaAndNotifications();
+        requestNotificationPermission();
         if (timerRemainingSeconds <= 0) timerRemainingSeconds = timerDefaultSeconds;
         timerEndTimestamp = Date.now() + timerRemainingSeconds * 1000;
         timerRunning = true;
@@ -1179,19 +1140,12 @@
       try {
         if (navigator.vibrate) navigator.vibrate([250, 100, 250]);
 
-        // 1. Play via HTML5 Media Audio (works even when iPhone Silent Switch is ON)
-        const audio = initMediaChimeAudio();
-        if (audio) {
-          audio.muted = false;
-          audio.currentTime = 0;
-          audio.play().catch(() => {});
-        }
-
-        // 2. Send System Browser Notification if permitted
+        // Send System Browser Notification without sound
         if ('Notification' in window && Notification.permission === 'granted') {
-          new Notification('GYM LOG — Отдых окончен!', {
-            body: 'Время отдыха вышло. Пора приступать к следующему подходу.',
-            tag: 'gymlog-rest-timer'
+          new Notification('GYM LOG', {
+            body: getTimerAlertMessage(),
+            tag: 'gymlog-rest-timer',
+            silent: true
           });
         }
       } catch (e) {}
@@ -2388,6 +2342,7 @@
 
     function openDevSettingsModal() {
       const s = appState.devSettings;
+      document.getElementById('dev-alert-text-input').value = s.timerAlertText !== undefined ? s.timerAlertText : 'Отдых окончен! Пора на следующий подход';
       document.getElementById('dev-date-input').value = s.customDate || getTodayISO();
 
       const slidersConfig = [
