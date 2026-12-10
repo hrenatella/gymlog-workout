@@ -223,13 +223,13 @@
       <!-- Compact Timer Presets Row -->
       <div class="grid grid-cols-4 gap-1.5 mb-1.5">
         <button onclick="setTimerPreset(60)" data-preset="60" style="height: var(--ui-timer-btn-h)"
-          class="timer-preset-btn rounded-xl bg-card border border-white/10 text-xs font-bold text-gray-200 active:bg-lime active:text-black transition">60с</button>
+          class="timer-preset-btn rounded-xl bg-card border border-white/10 text-xs font-bold text-gray-200 active:bg-lime active:text-black transition">1м</button>
         <button onclick="setTimerPreset(90)" data-preset="90" style="height: var(--ui-timer-btn-h)"
-          class="timer-preset-btn rounded-xl bg-card border border-white/10 text-xs font-bold text-gray-200 active:bg-lime active:text-black transition">90с</button>
+          class="timer-preset-btn rounded-xl bg-card border border-white/10 text-xs font-bold text-gray-200 active:bg-lime active:text-black transition">1.5м</button>
         <button onclick="setTimerPreset(120)" data-preset="120" style="height: var(--ui-timer-btn-h)"
-          class="timer-preset-btn rounded-xl bg-card border border-white/10 text-xs font-bold text-gray-200 active:bg-lime active:text-black transition">120с</button>
+          class="timer-preset-btn rounded-xl bg-card border border-white/10 text-xs font-bold text-gray-200 active:bg-lime active:text-black transition">2м</button>
         <button onclick="setTimerPreset(180)" data-preset="180" style="height: var(--ui-timer-btn-h)"
-          class="timer-preset-btn rounded-xl bg-card border border-white/10 text-xs font-bold text-gray-200 active:bg-lime active:text-black transition">180с</button>
+          class="timer-preset-btn rounded-xl bg-card border border-white/10 text-xs font-bold text-gray-200 active:bg-lime active:text-black transition">3м</button>
       </div>
 
       <!-- Exercise Indicators Row: Dots on Left, Counter on Right -->
@@ -263,56 +263,86 @@
        TAB 2: ГРАФИКИ (WORKING CHARTS SCREEN)
   ====================================================================== -->
   <div id="tab-charts" class="hidden flex-1 min-h-0 flex flex-col h-full overflow-y-auto header-safe-top px-4 pb-28">
-    <div class="py-2">
-      <h1 class="text-xl font-extrabold tracking-tight">Прогресс и графики</h1>
-    </div>
+    <!-- Swipeable Top Zone for Quick Exercise Switching -->
+    <div id="charts-swipe-zone" class="touch-pan-y">
+      <div class="flex items-center justify-between py-2">
+        <h1 class="text-xl font-extrabold tracking-tight">Прогресс и графики</h1>
+        <span id="chart-exercise-pos" class="text-xs font-mono font-bold text-gray-400"></span>
+      </div>
 
-    <!-- Exercise Selector for Chart -->
-    <div class="relative mb-3">
-      <select id="chart-exercise-select" onchange="renderChartView()"
-        class="w-full appearance-none bg-card text-white font-bold pl-3.5 pr-9 py-2.5 rounded-2xl border border-white/10 focus:outline-none focus:border-lime truncate">
-      </select>
-      <div class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-400">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
-        </svg>
+      <!-- Exercise Selector for Chart -->
+      <div class="relative mb-2.5">
+        <select id="chart-exercise-select" onchange="handleChartExerciseSelect()"
+          class="w-full appearance-none bg-card text-white font-bold pl-3.5 pr-9 py-2.5 rounded-2xl border border-white/10 focus:outline-none focus:border-lime truncate">
+        </select>
+        <div class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-400">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+          </svg>
+        </div>
+      </div>
+
+      <!-- Metric Switcher -->
+      <div class="grid grid-cols-3 gap-1.5 bg-card p-1 rounded-2xl border border-white/10 mb-2.5">
+        <button onclick="setChartMetric('maxWeight')" id="metric-btn-maxWeight"
+          class="py-2 rounded-xl text-xs font-bold bg-lime text-black transition">Макс. вес</button>
+        <button onclick="setChartMetric('tonnage')" id="metric-btn-tonnage"
+          class="py-2 rounded-xl text-xs font-bold text-gray-400 transition">Тоннаж</button>
+        <button onclick="setChartMetric('e1rm')" id="metric-btn-e1rm"
+          class="py-2 rounded-xl text-xs font-bold text-gray-400 transition">1ПМ (расч.)</button>
+      </div>
+
+      <!-- Period Filter Switcher -->
+      <div class="grid grid-cols-5 gap-1 bg-card/80 p-1 rounded-2xl border border-white/10 mb-2.5">
+        <button onclick="setChartPeriod('1m')" id="period-btn-1m"
+          class="py-1.5 rounded-xl text-[11px] font-bold text-gray-400 transition">1М</button>
+        <button onclick="setChartPeriod('3m')" id="period-btn-3m"
+          class="py-1.5 rounded-xl text-[11px] font-bold text-gray-400 transition">3М</button>
+        <button onclick="setChartPeriod('6m')" id="period-btn-6m"
+          class="py-1.5 rounded-xl text-[11px] font-bold text-gray-400 transition">6М</button>
+        <button onclick="setChartPeriod('1y')" id="period-btn-1y"
+          class="py-1.5 rounded-xl text-[11px] font-bold text-gray-400 transition">Год</button>
+        <button onclick="setChartPeriod('all')" id="period-btn-all"
+          class="py-1.5 rounded-xl text-[11px] font-bold bg-elevated text-white transition">Всё</button>
+      </div>
+
+      <!-- Summary Metrics Cards -->
+      <div class="grid grid-cols-3 gap-2 mb-2.5">
+        <div class="bg-card border border-white/10 rounded-2xl p-2.5">
+          <div class="text-[11px] text-gray-400">Рекорд (PR)</div>
+          <div id="chart-stat-pr" class="text-base font-extrabold text-lime font-mono mt-0.5">—</div>
+        </div>
+        <div class="bg-card border border-white/10 rounded-2xl p-2.5">
+          <div id="chart-stat-last-label" class="text-[11px] text-gray-400">Выбрано</div>
+          <div id="chart-stat-last" class="text-base font-extrabold text-white font-mono mt-0.5">—</div>
+        </div>
+        <div class="bg-card border border-white/10 rounded-2xl p-2.5">
+          <div class="text-[11px] text-gray-400">Прирост</div>
+          <div id="chart-stat-diff" class="text-base font-extrabold text-emerald-400 font-mono mt-0.5">—</div>
+        </div>
       </div>
     </div>
 
-    <!-- Metric Switcher -->
-    <div class="grid grid-cols-3 gap-1.5 bg-card p-1 rounded-2xl border border-white/10 mb-3">
-      <button onclick="setChartMetric('maxWeight')" id="metric-btn-maxWeight"
-        class="py-2 rounded-xl text-xs font-bold bg-lime text-black transition">Макс. вес</button>
-      <button onclick="setChartMetric('tonnage')" id="metric-btn-tonnage"
-        class="py-2 rounded-xl text-xs font-bold text-gray-400 transition">Тоннаж</button>
-      <button onclick="setChartMetric('e1rm')" id="metric-btn-e1rm"
-        class="py-2 rounded-xl text-xs font-bold text-gray-400 transition">1ПМ (расч.)</button>
-    </div>
-
-    <!-- Summary Metrics Cards -->
-    <div class="grid grid-cols-3 gap-2 mb-3">
-      <div class="bg-card border border-white/10 rounded-2xl p-3">
-        <div class="text-[11px] text-gray-400">Рекорд (PR)</div>
-        <div id="chart-stat-pr" class="text-base font-extrabold text-lime font-mono mt-0.5">—</div>
-      </div>
-      <div class="bg-card border border-white/10 rounded-2xl p-3">
-        <div class="text-[11px] text-gray-400">Последний</div>
-        <div id="chart-stat-last" class="text-base font-extrabold text-white font-mono mt-0.5">—</div>
-      </div>
-      <div class="bg-card border border-white/10 rounded-2xl p-3">
-        <div class="text-[11px] text-gray-400">Прирост</div>
-        <div id="chart-stat-diff" class="text-base font-extrabold text-emerald-400 font-mono mt-0.5">—</div>
-      </div>
-    </div>
-
-    <!-- Chart Canvas Card -->
-    <div class="bg-card border border-white/10 rounded-3xl p-4 flex-1 min-h-[240px] max-h-[320px] flex flex-col">
+    <!-- Chart Canvas Card (Interactive Touch Scrubbing) -->
+    <div class="bg-card border border-white/10 rounded-3xl p-3.5 min-h-[210px] max-h-[260px] flex flex-col shrink-0">
       <div id="chart-empty-msg" class="hidden flex-1 flex items-center justify-center text-sm text-gray-500 text-center">
         Недостаточно записей для построения графика
       </div>
-      <div id="chart-canvas-container" class="relative flex-1 w-full h-full">
+      <div id="chart-canvas-container" class="relative flex-1 w-full h-full touch-none">
         <canvas id="progress-chart"></canvas>
       </div>
+    </div>
+
+    <!-- Selected Point Details Card -->
+    <div id="chart-point-details" class="hidden mt-2.5 bg-card border border-white/10 rounded-2xl p-3 shrink-0">
+      <div class="flex items-center justify-between gap-2 mb-2">
+        <div class="flex items-center gap-2">
+          <span id="chart-detail-date" class="text-xs font-extrabold text-lime font-mono bg-lime/15 border border-lime/30 px-2 py-0.5 rounded-lg">—</span>
+          <span id="chart-detail-metric-badge" class="text-xs font-bold text-gray-300 font-mono"></span>
+        </div>
+        <span class="text-[10px] text-gray-500">Ведите пальцем по графику</span>
+      </div>
+      <div id="chart-detail-sets" class="flex flex-wrap items-center gap-1.5"></div>
     </div>
   </div>
 
@@ -399,7 +429,7 @@
       </div>
 
       <!-- Scrollable Full Table with Extra Bottom Padding for iPhone Corners -->
-      <div class="overflow-auto flex-1 p-4 pb-16 nav-safe-bottom">
+      <div id="history-modal-scroll" class="overflow-auto flex-1 p-4 pb-16 nav-safe-bottom">
         <div id="history-modal-table-wrap" class="overflow-x-auto rounded-2xl border border-white/10 bg-oled"></div>
       </div>
     </div>
@@ -543,6 +573,18 @@
         <!-- Sliders -->
         <div id="dev-sliders-container" class="space-y-3"></div>
 
+        <!-- Separate JSON Export / Import for DevSettings -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <button type="button" onclick="exportDevSettingsJSON()"
+            class="py-2.5 px-3 rounded-xl bg-elevated text-xs font-bold text-white border border-white/10 active:scale-95 transition">
+            Скачать настройки JSON
+          </button>
+          <label class="py-2.5 px-3 rounded-xl bg-elevated text-xs font-bold text-white border border-white/10 active:scale-95 transition text-center cursor-pointer flex items-center justify-center">
+            Загрузить настройки JSON
+            <input type="file" accept=".json,application/json" onchange="importDevSettingsJSON(event)" class="hidden" />
+          </label>
+        </div>
+
         <button onclick="resetDevSettings()"
           class="w-full py-2.5 rounded-xl bg-elevated text-xs font-bold text-gray-300 border border-white/10">
           Сбросить размеры по умолчанию
@@ -629,19 +671,20 @@
   ====================================================================== -->
   <script>
     const STORAGE_KEY = 'gymlog_pwa_v2';
+    const DEV_SETTINGS_KEY = 'gymlog_dev_settings_v1';
 
-    // Rep Difficulty Modifiers (Mirrored: Hardest -> Easiest)
+    // Rep Difficulty Modifiers (Swapped: Отказ = Red, Не дожал = Orange)
     const REP_MODIFIERS = [
       {
-        id: 'fail',
-        label: 'Не дожал',
+        id: 'failure',
+        label: 'Отказ',
         colorClass: 'text-red-400',
         idleBg: 'bg-red-500/15 text-red-400 border-red-500/30',
         activeBg: 'bg-red-500/35 text-red-200 border-red-400 ring-1 ring-red-400/50'
       },
       {
-        id: 'failure',
-        label: 'Отказ',
+        id: 'fail',
+        label: 'Не дожал',
         colorClass: 'text-orange-400',
         idleBg: 'bg-orange-500/15 text-orange-400 border-orange-500/30',
         activeBg: 'bg-orange-500/35 text-orange-200 border-orange-400 ring-1 ring-orange-400/50'
@@ -686,7 +729,7 @@
     function createDemoData() {
       return {
         activeSplitId: 'split_push',
-        devSettings: getDefaultDevSettings(),
+        devSettings: loadDevSettingsSyncFallback(),
         exercises: {
           ex_bench: {
             id: 'ex_bench',
@@ -784,7 +827,11 @@
     let currentSlideIndex = 0;
     let programsSubTab = 'splits';
     let activeChartMetric = 'maxWeight';
+    let activeChartPeriod = 'all';
     let chartInstance = null;
+    let chartSessionsData = [];
+    let chartValuesData = [];
+    let selectedChartPointIndex = -1;
     let confirmCallback = null;
     let activePopoverKey = null; // e.g., "ex_bench:0"
     let popoverTriggerMode = null; // 'focus' | 'step'
@@ -830,35 +877,76 @@
       });
     }
 
-    async function idbGetState() {
+    async function idbGetByKey(key) {
       const db = await openAppIDB();
       return new Promise((resolve, reject) => {
         const tx = db.transaction(IDB_STORE, 'readonly');
         const store = tx.objectStore(IDB_STORE);
-        const req = store.get(STORAGE_KEY);
+        const req = store.get(key);
         req.onsuccess = () => resolve(req.result || null);
         req.onerror = () => reject(req.error);
       });
     }
 
-    async function idbSetState(stateObj) {
+    async function idbSetByKey(key, valueObj) {
       const db = await openAppIDB();
       return new Promise((resolve, reject) => {
         const tx = db.transaction(IDB_STORE, 'readwrite');
         const store = tx.objectStore(IDB_STORE);
-        const req = store.put(JSON.parse(JSON.stringify(stateObj)), STORAGE_KEY);
+        const req = store.put(JSON.parse(JSON.stringify(valueObj)), key);
         req.onsuccess = () => resolve();
         req.onerror = () => reject(req.error);
       });
     }
 
+    function loadDevSettingsSyncFallback() {
+      try {
+        const rawDev = localStorage.getItem(DEV_SETTINGS_KEY);
+        if (rawDev) {
+          const parsedDev = JSON.parse(rawDev);
+          if (parsedDev && typeof parsedDev === 'object') {
+            return { ...getDefaultDevSettings(), ...parsedDev };
+          }
+        }
+        // One-time fallback if devSettings were previously inside STORAGE_KEY
+        const rawMain = localStorage.getItem(STORAGE_KEY);
+        if (rawMain) {
+          const parsedMain = JSON.parse(rawMain);
+          if (parsedMain && parsedMain.devSettings) {
+            return { ...getDefaultDevSettings(), ...parsedMain.devSettings };
+          }
+        }
+      } catch (e) {}
+      return getDefaultDevSettings();
+    }
+
+    function saveDevSettings(devObj = appState.devSettings) {
+      const normalized = { ...getDefaultDevSettings(), ...(devObj || {}) };
+      appState.devSettings = normalized;
+      idbSetByKey(DEV_SETTINGS_KEY, normalized).catch(e => {
+        console.error('Ошибка сохранения devSettings в IndexedDB:', e);
+      });
+      try {
+        localStorage.setItem(DEV_SETTINGS_KEY, JSON.stringify(normalized));
+      } catch (e) {}
+    }
+
+    function buildWorkoutOnlyPayload(stateObj = appState) {
+      return {
+        activeSplitId: stateObj.activeSplitId,
+        exercises: stateObj.exercises,
+        splits: stateObj.splits
+      };
+    }
+
     function loadStateSyncFallback() {
+      const devSettings = loadDevSettingsSyncFallback();
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
           if (parsed && parsed.exercises && Array.isArray(parsed.splits)) {
-            parsed.devSettings = { ...getDefaultDevSettings(), ...(parsed.devSettings || {}) };
+            parsed.devSettings = devSettings;
             return parsed;
           }
         }
@@ -873,18 +961,33 @@
         if (navigator.storage && navigator.storage.persist) {
           navigator.storage.persist().catch(() => {});
         }
-        const savedInIDB = await idbGetState();
+        const [savedInIDB, savedDevInIDB] = await Promise.all([
+          idbGetByKey(STORAGE_KEY),
+          idbGetByKey(DEV_SETTINGS_KEY)
+        ]);
+
+        const resolvedDev = savedDevInIDB && typeof savedDevInIDB === 'object'
+          ? { ...getDefaultDevSettings(), ...savedDevInIDB }
+          : (savedInIDB && savedInIDB.devSettings
+              ? { ...getDefaultDevSettings(), ...savedInIDB.devSettings }
+              : appState.devSettings);
+
+        if (!savedDevInIDB) {
+          await idbSetByKey(DEV_SETTINGS_KEY, resolvedDev);
+        }
+
         if (savedInIDB && savedInIDB.exercises && Array.isArray(savedInIDB.splits)) {
-          savedInIDB.devSettings = { ...getDefaultDevSettings(), ...(savedInIDB.devSettings || {}) };
+          savedInIDB.devSettings = resolvedDev;
           appState = savedInIDB;
           try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(buildWorkoutOnlyPayload(appState)));
+            localStorage.setItem(DEV_SETTINGS_KEY, JSON.stringify(resolvedDev));
           } catch (e) {}
           applyDevSettingsToCSS();
           renderWorkoutScreen();
         } else {
-          // Migrate existing localStorage / initial state into IndexedDB
-          await idbSetState(appState);
+          appState.devSettings = resolvedDev;
+          await idbSetByKey(STORAGE_KEY, buildWorkoutOnlyPayload(appState));
         }
       } catch (e) {
         console.error('Ошибка инициализации IndexedDB:', e);
@@ -892,11 +995,12 @@
     }
 
     function saveState(stateToSave = appState) {
-      idbSetState(stateToSave).catch(e => {
+      const workoutPayload = buildWorkoutOnlyPayload(stateToSave);
+      idbSetByKey(STORAGE_KEY, workoutPayload).catch(e => {
         console.error('Ошибка сохранения в IndexedDB:', e);
       });
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(stateToSave));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(workoutPayload));
       } catch (e) {
         // Ignore localStorage quota overflow when history grows large; IndexedDB holds full data
       }
@@ -1477,6 +1581,398 @@
       });
     }
 
+    // =========================================================================
+    // TAB 2: CHARTS SCREEN (TOUCH SCRUBBING, PERIODS, SWIPE & POINT DETAILS)
+    // =========================================================================
+    function initChartsScreen() {
+      const select = document.getElementById('chart-exercise-select');
+      const allExercises = Object.values(appState.exercises);
+
+      if (allExercises.length === 0) {
+        select.innerHTML = `<option value="">Нет упражнений</option>`;
+        document.getElementById('chart-exercise-pos').textContent = '';
+        renderChartView();
+        return;
+      }
+
+      const prevSelected = select.value;
+      select.innerHTML = allExercises.map(ex =>
+        `<option value="${ex.id}" ${ex.id === prevSelected ? 'selected' : ''}>${escapeHTML(ex.name)}</option>`
+      ).join('');
+
+      updateChartExerciseCounter();
+      renderChartView();
+    }
+
+    function updateChartExerciseCounter() {
+      const select = document.getElementById('chart-exercise-select');
+      const posEl = document.getElementById('chart-exercise-pos');
+      if (!select || !posEl) return;
+      const total = select.options.length;
+      const idx = select.selectedIndex;
+      posEl.textContent = total > 0 && idx >= 0 ? `${idx + 1} / ${total}` : '';
+    }
+
+    function handleChartExerciseSelect() {
+      selectedChartPointIndex = -1;
+      updateChartExerciseCounter();
+      renderChartView();
+    }
+
+    function stepChartExercise(delta) {
+      const select = document.getElementById('chart-exercise-select');
+      if (!select || select.options.length <= 1) return;
+      const total = select.options.length;
+      const nextIdx = (select.selectedIndex + delta + total) % total;
+      select.selectedIndex = nextIdx;
+      if (navigator.vibrate) {
+        try { navigator.vibrate(10); } catch (e) {}
+      }
+      handleChartExerciseSelect();
+    }
+
+    function setChartMetric(metric) {
+      activeChartMetric = metric;
+      ['maxWeight', 'tonnage', 'e1rm'].forEach(m => {
+        const btn = document.getElementById(`metric-btn-${m}`);
+        if (m === metric) {
+          btn.classList.add('bg-lime', 'text-black');
+          btn.classList.remove('text-gray-400');
+        } else {
+          btn.classList.remove('bg-lime', 'text-black');
+          btn.classList.add('text-gray-400');
+        }
+      });
+      renderChartView();
+    }
+
+    function setChartPeriod(period) {
+      activeChartPeriod = period;
+      selectedChartPointIndex = -1;
+      ['1m', '3m', '6m', '1y', 'all'].forEach(p => {
+        const btn = document.getElementById(`period-btn-${p}`);
+        if (!btn) return;
+        if (p === period) {
+          btn.classList.add('bg-elevated', 'text-white');
+          btn.classList.remove('text-gray-400');
+        } else {
+          btn.classList.remove('bg-elevated', 'text-white');
+          btn.classList.add('text-gray-400');
+        }
+      });
+      renderChartView();
+    }
+
+    function filterSessionsByPeriod(sessions, period) {
+      if (period === 'all' || sessions.length === 0) return sessions;
+      const latestDateStr = sessions[sessions.length - 1].date;
+      const latestDate = new Date(latestDateStr + 'T00:00:00');
+      if (isNaN(latestDate.getTime())) return sessions;
+
+      const daysMap = { '1m': 30, '3m': 90, '6m': 180, '1y': 365 };
+      const days = daysMap[period] || 0;
+      const cutoff = new Date(latestDate.getTime() - days * 24 * 60 * 60 * 1000);
+      const filtered = sessions.filter(s => new Date(s.date + 'T00:00:00') >= cutoff);
+      return filtered.length > 0 ? filtered : sessions.slice(-1);
+    }
+
+    function selectChartPoint(idx, triggerHaptic = false) {
+      if (idx < 0 || idx >= chartSessionsData.length) return;
+      if (triggerHaptic && idx !== selectedChartPointIndex && navigator.vibrate) {
+        try { navigator.vibrate(8); } catch (e) {}
+      }
+      selectedChartPointIndex = idx;
+
+      const session = chartSessionsData[idx];
+      const val = chartValuesData[idx];
+      const lastEl = document.getElementById('chart-stat-last');
+      const lastLabelEl = document.getElementById('chart-stat-last-label');
+      const detailsCard = document.getElementById('chart-point-details');
+      const dateBadge = document.getElementById('chart-detail-date');
+      const metricBadge = document.getElementById('chart-detail-metric-badge');
+      const setsWrap = document.getElementById('chart-detail-sets');
+
+      if (lastEl) lastEl.textContent = `${val} кг`;
+      if (lastLabelEl) lastLabelEl.textContent = `Точка (${formatShortDate(session.date)})`;
+
+      if (detailsCard && session) {
+        detailsCard.classList.remove('hidden');
+        dateBadge.textContent = formatShortDate(session.date);
+        const metricNames = { maxWeight: 'Макс. вес', tonnage: 'Тоннаж', e1rm: '1ПМ' };
+        metricBadge.textContent = `${metricNames[activeChartMetric] || ''}: ${val} кг`;
+
+        const validSets = (session.sets || []).filter(s => s.w !== '' || s.r !== '');
+        setsWrap.innerHTML = validSets.map((s, setIdx) => {
+          const modMeta = getModifierMeta(s.mod);
+          return `
+            <span class="inline-flex items-center bg-oled border border-white/10 rounded-xl px-2.5 py-1 text-xs font-mono">
+              <span class="text-gray-500 mr-1">${setIdx + 1}:</span>
+              <span class="font-extrabold text-white">${s.w || 0}</span>
+              <span class="text-gray-500 mx-0.5">×</span>
+              <span class="font-extrabold ${modMeta.colorClass}">${s.r || 0}</span>
+            </span>
+          `;
+        }).join('');
+      }
+
+      if (chartInstance) {
+        chartInstance.draw();
+      }
+    }
+
+    // Custom Chart.js Crosshair & Active Point Highlight Plugin
+    const chartScrubCrosshairPlugin = {
+      id: 'chartScrubCrosshair',
+      afterDatasetsDraw(chart) {
+        if (selectedChartPointIndex < 0) return;
+        const meta = chart.getDatasetMeta(0);
+        if (!meta || !meta.data || !meta.data[selectedChartPointIndex]) return;
+
+        const point = meta.data[selectedChartPointIndex];
+        const { ctx, chartArea } = chart;
+        if (!chartArea) return;
+
+        ctx.save();
+        // Vertical dashed crosshair line
+        ctx.beginPath();
+        ctx.setLineDash([4, 4]);
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = 'rgba(204, 255, 0, 0.55)';
+        ctx.moveTo(point.x, chartArea.top);
+        ctx.lineTo(point.x, chartArea.bottom);
+        ctx.stroke();
+
+        // Outer glow ring around selected point
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.arc(point.x, point.y, 8, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(204, 255, 0, 0.25)';
+        ctx.fill();
+
+        // Inner bright point
+        ctx.beginPath();
+        ctx.arc(point.x, point.y, 5, 0, Math.PI * 2);
+        ctx.fillStyle = '#CCFF00';
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#000000';
+        ctx.stroke();
+        ctx.restore();
+      }
+    };
+
+    function renderChartView() {
+      const exId = document.getElementById('chart-exercise-select').value;
+      const ex = appState.exercises[exId];
+      const emptyMsg = document.getElementById('chart-empty-msg');
+      const canvasWrap = document.getElementById('chart-canvas-container');
+      const detailsCard = document.getElementById('chart-point-details');
+
+      const prEl = document.getElementById('chart-stat-pr');
+      const lastEl = document.getElementById('chart-stat-last');
+      const diffEl = document.getElementById('chart-stat-diff');
+
+      if (!ex || !ex.history || ex.history.length === 0) {
+        emptyMsg.classList.remove('hidden');
+        canvasWrap.classList.add('hidden');
+        if (detailsCard) detailsCard.classList.add('hidden');
+        chartSessionsData = [];
+        chartValuesData = [];
+        prEl.textContent = '—';
+        lastEl.textContent = '—';
+        diffEl.textContent = '—';
+        return;
+      }
+
+      const allSorted = getSortedHistory(ex);
+      const validSessions = allSorted.filter(session =>
+        (session.sets || []).some(s => (parseFloat(s.w) || 0) > 0 && (parseInt(s.r, 10) || 0) > 0)
+      );
+      const filteredSessions = filterSessionsByPeriod(validSessions, activeChartPeriod);
+
+      const labels = [];
+      const values = [];
+      const sessionsForPoints = [];
+
+      filteredSessions.forEach(session => {
+        const validSets = (session.sets || []).filter(s => (parseFloat(s.w) || 0) > 0 && (parseInt(s.r, 10) || 0) > 0);
+        if (validSets.length === 0) return;
+
+        let val = 0;
+        if (activeChartMetric === 'maxWeight') {
+          val = Math.max(...validSets.map(s => parseFloat(s.w)));
+        } else if (activeChartMetric === 'tonnage') {
+          val = Math.round(validSets.reduce((acc, s) => acc + parseFloat(s.w) * parseInt(s.r, 10), 0) * 10) / 10;
+        } else if (activeChartMetric === 'e1rm') {
+          val = Math.max(...validSets.map(s => {
+            const w = parseFloat(s.w);
+            const r = parseInt(s.r, 10);
+            return Math.round(w * (1 + r / 30) * 10) / 10;
+          }));
+        }
+
+        labels.push(formatShortDate(session.date));
+        values.push(val);
+        sessionsForPoints.push(session);
+      });
+
+      chartSessionsData = sessionsForPoints;
+      chartValuesData = values;
+
+      if (values.length === 0) {
+        emptyMsg.classList.remove('hidden');
+        canvasWrap.classList.add('hidden');
+        if (detailsCard) detailsCard.classList.add('hidden');
+        prEl.textContent = '—';
+        lastEl.textContent = '—';
+        diffEl.textContent = '—';
+        return;
+      }
+
+      emptyMsg.classList.add('hidden');
+      canvasWrap.classList.remove('hidden');
+
+      const pr = Math.max(...values);
+      const first = values[0];
+      const last = values[values.length - 1];
+      const diff = Math.round((last - first) * 10) / 10;
+
+      prEl.textContent = `${pr} кг`;
+      diffEl.textContent = `${diff >= 0 ? '+' : ''}${diff} кг`;
+      diffEl.className = `text-base font-extrabold font-mono mt-0.5 ${diff >= 0 ? 'text-emerald-400' : 'text-red-400'}`;
+
+      const ctx = document.getElementById('progress-chart').getContext('2d');
+      if (chartInstance) chartInstance.destroy();
+
+      chartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [{
+            data: values,
+            borderColor: '#CCFF00',
+            backgroundColor: 'rgba(204, 255, 0, 0.14)',
+            borderWidth: 3,
+            pointBackgroundColor: '#CCFF00',
+            pointBorderColor: '#000000',
+            pointBorderWidth: 2,
+            pointRadius: values.length > 20 ? 3 : 4.5,
+            pointHoverRadius: 6,
+            fill: true,
+            tension: 0.3
+          }]
+        },
+        plugins: [chartScrubCrosshairPlugin],
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: { duration: 180 },
+          interaction: {
+            mode: 'index',
+            intersect: false
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: { enabled: false }
+          },
+          scales: {
+            x: {
+              grid: { color: 'rgba(255,255,255,0.06)' },
+              ticks: {
+                color: '#9CA3AF',
+                maxTicksLimit: 7,
+                font: { size: 11, family: 'Inter' }
+              }
+            },
+            y: {
+              grid: { color: 'rgba(255,255,255,0.06)' },
+              ticks: { color: '#9CA3AF', font: { size: 11, family: 'Inter' } }
+            }
+          }
+        }
+      });
+
+      const defaultIdx = (selectedChartPointIndex >= 0 && selectedChartPointIndex < values.length)
+        ? selectedChartPointIndex
+        : values.length - 1;
+      selectChartPoint(defaultIdx, false);
+    }
+
+    // Touch / Mouse Scrubbing on Chart Canvas (Stocks-style finger drag)
+    (function setupChartTouchInteractions() {
+      const container = document.getElementById('chart-canvas-container');
+      const swipeZone = document.getElementById('charts-swipe-zone');
+
+      function scrubAtClientX(clientX) {
+        if (!chartInstance || chartSessionsData.length === 0) return;
+        const canvas = chartInstance.canvas;
+        const rect = canvas.getBoundingClientRect();
+        const x = clientX - rect.left;
+        const meta = chartInstance.getDatasetMeta(0);
+        if (!meta || !meta.data || meta.data.length === 0) return;
+
+        let closestIdx = 0;
+        let minDist = Infinity;
+        meta.data.forEach((pt, idx) => {
+          const d = Math.abs(pt.x - x);
+          if (d < minDist) {
+            minDist = d;
+            closestIdx = idx;
+          }
+        });
+        selectChartPoint(closestIdx, true);
+      }
+
+      if (container) {
+        let isScrubbing = false;
+        container.addEventListener('touchstart', (e) => {
+          if (e.touches && e.touches.length === 1) {
+            isScrubbing = true;
+            scrubAtClientX(e.touches[0].clientX);
+          }
+        }, { passive: true });
+
+        container.addEventListener('touchmove', (e) => {
+          if (!isScrubbing || !e.touches || e.touches.length !== 1) return;
+          e.preventDefault();
+          scrubAtClientX(e.touches[0].clientX);
+        }, { passive: false });
+
+        container.addEventListener('touchend', () => { isScrubbing = false; });
+        container.addEventListener('touchcancel', () => { isScrubbing = false; });
+
+        container.addEventListener('mousedown', (e) => {
+          isScrubbing = true;
+          scrubAtClientX(e.clientX);
+        });
+        window.addEventListener('mousemove', (e) => {
+          if (isScrubbing) scrubAtClientX(e.clientX);
+        });
+        window.addEventListener('mouseup', () => { isScrubbing = false; });
+      }
+
+      // Horizontal swipe on top chart controls to switch exercises
+      if (swipeZone) {
+        let startX = 0;
+        let startY = 0;
+        swipeZone.addEventListener('touchstart', (e) => {
+          if (e.touches && e.touches.length === 1) {
+            startX = e.touches[0].clientX;
+            startY = e.touches[0].clientY;
+          }
+        }, { passive: true });
+
+        swipeZone.addEventListener('touchend', (e) => {
+          if (!e.changedTouches || e.changedTouches.length !== 1) return;
+          const dx = e.changedTouches[0].clientX - startX;
+          const dy = e.changedTouches[0].clientY - startY;
+          if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+            stepChartExercise(dx < 0 ? 1 : -1);
+          }
+        }, { passive: true });
+      }
+    })();
+
     function updatePlanButtonUI() {
       const planBtn = document.getElementById('workout-plan-btn');
       if (!planBtn) return;
@@ -1834,6 +2330,12 @@
       }
 
       document.getElementById('history-modal').classList.remove('hidden');
+      const scrollEl = document.getElementById('history-modal-scroll');
+      if (scrollEl) {
+        requestAnimationFrame(() => {
+          scrollEl.scrollTop = scrollEl.scrollHeight;
+        });
+      }
     }
 
     function closeHistoryModal() {
@@ -2349,7 +2851,7 @@
 
     function toggleGearVisibility() {
       appState.devSettings.showGear = !appState.devSettings.showGear;
-      saveState();
+      saveDevSettings();
       applyDevSettingsToCSS();
     }
 
@@ -2391,7 +2893,7 @@
 
     function updateDevSetting(key, val) {
       appState.devSettings[key] = val;
-      saveState();
+      saveDevSettings();
       applyDevSettingsToCSS();
       if (!document.getElementById('tab-workout').classList.contains('hidden')) {
         renderWorkoutScreen();
@@ -2408,7 +2910,7 @@
     function resetDevSettings() {
       const keepGear = appState.devSettings.showGear;
       appState.devSettings = { ...getDefaultDevSettings(), showGear: keepGear };
-      saveState();
+      saveDevSettings();
       applyDevSettingsToCSS();
       openDevSettingsModal();
       if (!document.getElementById('tab-workout').classList.contains('hidden')) {
@@ -2417,8 +2919,48 @@
       showToast('Размеры сброшены');
     }
 
+    function exportDevSettingsJSON() {
+      const blob = new Blob([JSON.stringify(appState.devSettings, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `gymlog-dev-settings-${getTodayISO()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Настройки интерфейса скачаны');
+    }
+
+    function importDevSettingsJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          const source = parsed && parsed.devSettings ? parsed.devSettings : parsed;
+          if (!source || typeof source !== 'object' || Array.isArray(source)) {
+            throw new Error('Invalid devSettings format');
+          }
+          appState.devSettings = { ...getDefaultDevSettings(), ...source };
+          saveDevSettings();
+          applyDevSettingsToCSS();
+          openDevSettingsModal();
+          if (!document.getElementById('tab-workout').classList.contains('hidden')) {
+            renderWorkoutScreen();
+          }
+          showToast('Настройки интерфейса загружены');
+        } catch (err) {
+          showToast('Ошибка: неверный файл настроек');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
     function exportBackupJSON() {
-      const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
+      const blob = new Blob([JSON.stringify(buildWorkoutOnlyPayload(appState), null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -2440,12 +2982,14 @@
           if (!parsed || !parsed.exercises || !Array.isArray(parsed.splits)) {
             throw new Error('Invalid format');
           }
-          parsed.devSettings = { ...getDefaultDevSettings(), ...(parsed.devSettings || {}) };
+          // Preserve current devSettings independently from imported workouts JSON
+          const currentDevSettings = appState.devSettings;
+          parsed.devSettings = currentDevSettings;
           appState = parsed;
           saveState();
           applyDevSettingsToCSS();
           renderProgramsScreen();
-          showToast('База успешно загружена');
+          showToast('База тренировок загружена');
         } catch (err) {
           showToast('Ошибка: неверный файл JSON');
         }
@@ -2456,7 +3000,9 @@
 
     function confirmResetDemo() {
       openConfirmDialog('Сбросить базу?', 'Все ваши тренировки будут заменены демонстрационными данными.', () => {
+        const currentDevSettings = appState.devSettings;
         appState = createDemoData();
+        appState.devSettings = currentDevSettings;
         saveState();
         applyDevSettingsToCSS();
         renderProgramsScreen();
