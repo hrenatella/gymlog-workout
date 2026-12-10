@@ -180,6 +180,24 @@
     </div>
   </div>
 
+  <!-- Large Persistent Timer Alert Banner (Dismissed on any screen tap) -->
+  <div id="timer-alert-banner" class="fixed inset-x-3 top-3 z-50 hidden header-safe-top">
+    <div class="bg-card/95 backdrop-blur-xl border-2 border-lime rounded-3xl px-5 py-4 shadow-2xl shadow-lime/20 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3.5 min-w-0">
+        <div class="w-11 h-11 rounded-2xl bg-lime/20 border border-lime/40 flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6 text-lime" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="text-lg font-extrabold text-white leading-tight">Отдых окончен!</div>
+          <div class="text-xs text-gray-300 mt-0.5">Пора на следующий подход • Нажмите на экран</div>
+        </div>
+      </div>
+      <span class="w-8 h-8 rounded-full bg-elevated text-gray-300 flex items-center justify-center text-sm font-bold shrink-0">✕</span>
+    </div>
+  </div>
+
   <!-- =====================================================================
        TAB 1: ТРЕНИРОВКА (MAIN WORKOUT SCREEN)
   ====================================================================== -->
@@ -220,7 +238,7 @@
         </button>
       </div>
 
-      <!-- Compact Timer Presets Row (No +30/-30, No Auto-Start) -->
+      <!-- Compact Timer Presets Row -->
       <div class="grid grid-cols-4 gap-1.5 mb-1.5">
         <button onclick="setTimerPreset(60)" data-preset="60" style="height: var(--ui-timer-btn-h)"
           class="timer-preset-btn rounded-xl bg-card border border-white/10 text-xs font-bold text-gray-200 active:bg-lime active:text-black transition">60с</button>
@@ -244,11 +262,17 @@
       <!-- Slides rendered dynamically -->
     </main>
 
-    <!-- Fixed Bottom Record Action Bar (Outside Exercise Card) -->
-    <div id="workout-record-bar" class="px-3.5 pt-1.5 pb-2 bg-oled shrink-0 z-10">
+    <!-- Fixed Bottom Record Action Bar (Transparent Overlay + Icon-Only Plan Button) -->
+    <div id="workout-record-bar" class="fixed left-0 right-0 px-3.5 pt-1.5 pb-2 bg-transparent pointer-events-none z-20 flex items-center gap-2" style="bottom: calc(var(--ui-nav-height) + var(--ui-bottom-offset));">
       <button id="workout-record-btn" onclick="handleSaveCurrentWorkoutClick()"
-        class="w-full py-3 rounded-2xl bg-lime text-black font-extrabold text-sm tracking-wide active:scale-[0.98] transition shadow-lg shadow-lime/10">
+        class="pointer-events-auto flex-1 h-12 rounded-2xl bg-lime text-black font-extrabold text-sm tracking-wide flex items-center justify-center active:scale-[0.98] transition shadow-lg shadow-lime/10">
         Записать
+      </button>
+      <button id="workout-plan-btn" type="button" onclick="toggleCurrentExercisePlan()" aria-label="План на следующую тренировку"
+        class="pointer-events-auto shrink-0 w-12 h-12 rounded-2xl bg-card/90 backdrop-blur-md border border-white/15 text-gray-300 flex items-center justify-center active:scale-95 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+        </svg>
       </button>
     </div>
   </div>
@@ -314,8 +338,15 @@
        TAB 3: ПРОГРАММЫ И БАЗА УПРАЖНЕНИЙ
   ====================================================================== -->
   <div id="tab-programs" class="hidden flex-1 min-h-0 flex flex-col h-full overflow-y-auto header-safe-top px-4 pb-28">
-    <div class="flex items-center justify-between py-2.5">
-      <h1 class="text-xl font-extrabold tracking-tight">Настройка</h1>
+    <div class="flex items-center justify-between gap-2 py-2.5">
+      <button onclick="openProgramsSettingsModal()" aria-label="Настройки"
+        class="bg-card hover:bg-elevated text-gray-200 w-9 h-9 rounded-xl border border-white/10 flex items-center justify-center active:scale-95 transition">
+        <svg class="w-4 h-4 text-gray-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+          <circle cx="12" cy="12" r="3" />
+        </svg>
+      </button>
+
       <button id="programs-primary-action" onclick="handleProgramsPrimaryAction()"
         class="bg-lime text-black font-bold text-xs px-3.5 py-2 rounded-xl active:scale-95 transition">
         + День
@@ -336,44 +367,6 @@
 
     <!-- Dynamic Container for Splits or Exercise Library -->
     <div id="programs-content" class="space-y-3"></div>
-
-    <!-- UI Settings Gear Toggle + Button -->
-    <div class="mt-6 bg-card border border-white/10 rounded-2xl p-4 space-y-3">
-      <div class="flex items-center justify-between">
-        <div>
-          <div class="text-sm font-bold text-white">Шестерёнка настроек UI</div>
-          <div class="text-xs text-gray-400">Показывать кнопку настройки размеров на главном экране</div>
-        </div>
-        <button type="button" onclick="toggleGearVisibility()" id="gear-toggle-switch"
-          class="w-12 h-7 rounded-full bg-elevated p-1 transition-colors duration-200 flex items-center shrink-0">
-          <span id="gear-toggle-knob" class="w-5 h-5 rounded-full bg-white shadow transform transition-transform duration-200"></span>
-        </button>
-      </div>
-      <button onclick="openDevSettingsModal()"
-        class="w-full py-2.5 rounded-xl bg-elevated text-xs font-bold text-gray-200 border border-white/10 active:scale-95 transition">
-        Открыть параметры интерфейса и дату
-      </button>
-    </div>
-
-    <!-- Backup & Data Management -->
-    <div class="mt-3 bg-card border border-white/10 rounded-2xl p-4">
-      <h3 class="text-xs font-bold text-white uppercase tracking-wider mb-1">Резервное копирование</h3>
-      <p class="text-xs text-gray-400 mb-3">Сохраните копию базы в «Файлы» iPhone.</p>
-      <div class="grid grid-cols-2 gap-2.5">
-        <button onclick="exportBackupJSON()"
-          class="bg-elevated text-white font-semibold text-xs py-2.5 px-3 rounded-xl border border-white/10 active:scale-95 transition">
-          Скачать JSON
-        </button>
-        <label class="bg-elevated text-white font-semibold text-xs py-2.5 px-3 rounded-xl border border-white/10 active:scale-95 transition text-center cursor-pointer flex items-center justify-center">
-          Загрузить JSON
-          <input type="file" accept=".json,application/json" onchange="importBackupJSON(event)" class="hidden" />
-        </label>
-      </div>
-      <button onclick="confirmResetDemo()"
-        class="w-full mt-2.5 py-1.5 text-xs text-red-400 font-medium">
-        Сбросить к демо-данным
-      </button>
-    </div>
   </div>
 
   <!-- =====================================================================
@@ -449,14 +442,26 @@
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-semibold text-gray-400 mb-1">Кол-во подходов</label>
-            <input id="ex-modal-sets" type="number" min="1" max="10" value="4"
-              class="w-full bg-elevated text-white rounded-xl px-3.5 py-2.5 border border-white/10 focus:outline-none focus:border-lime" />
+            <div class="flex items-center bg-elevated rounded-xl border border-white/10 h-11 overflow-hidden">
+              <button type="button" onclick="stepModalSets(-1)"
+                class="w-10 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0">−</button>
+              <input id="ex-modal-sets" type="number" min="1" max="10" value="3"
+                class="w-full min-w-0 bg-transparent text-center font-bold text-white focus:outline-none" />
+              <button type="button" onclick="stepModalSets(1)"
+                class="w-10 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0">+</button>
+            </div>
           </div>
           <div>
             <label class="block text-xs font-semibold text-gray-400 mb-1">Диапазон повторений</label>
             <input id="ex-modal-reps" type="text" placeholder="6-8"
-              class="w-full bg-elevated text-white rounded-xl px-3.5 py-2.5 border border-white/10 focus:outline-none focus:border-lime" />
+              class="w-full h-11 bg-elevated text-white rounded-xl px-3.5 border border-white/10 focus:outline-none focus:border-lime" />
           </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-gray-400 mb-1">Ссылка на технику (видео / статья)</label>
+          <input id="ex-modal-link" type="url" placeholder="https://..."
+            class="w-full bg-elevated text-white rounded-xl px-3.5 py-2.5 border border-white/10 focus:outline-none focus:border-lime" />
         </div>
       </div>
 
@@ -557,6 +562,59 @@
   </div>
 
   <!-- =====================================================================
+       MODAL 7: PROGRAMS SETTINGS & BACKUP DRAWER
+  ====================================================================== -->
+  <div id="programs-settings-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex flex-col justify-end">
+    <div class="bg-card border-t border-white/15 rounded-t-3xl max-h-[85vh] flex flex-col">
+      <div class="flex items-center justify-between px-5 py-3.5 border-b border-white/10 shrink-0">
+        <h3 class="text-base font-extrabold text-white">Настройки и резервная копия</h3>
+        <button onclick="closeProgramsSettingsModal()"
+          class="w-8 h-8 rounded-full bg-elevated text-gray-300 flex items-center justify-center">✕</button>
+      </div>
+
+      <div class="overflow-y-auto p-4 pb-12 nav-safe-bottom space-y-3">
+        <!-- UI Settings Gear Toggle + Button -->
+        <div class="bg-elevated/40 border border-white/5 rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <div class="text-sm font-bold text-white">Шестерёнка настроек UI</div>
+              <div class="text-xs text-gray-400 mt-0.5">Показывать кнопку настройки размеров на главном экране</div>
+            </div>
+            <button type="button" onclick="toggleGearVisibility()" id="gear-toggle-switch"
+              class="w-12 h-7 rounded-full bg-elevated p-1 transition-colors duration-200 flex items-center shrink-0">
+              <span id="gear-toggle-knob" class="w-5 h-5 rounded-full bg-white shadow transform transition-transform duration-200"></span>
+            </button>
+          </div>
+          <button onclick="closeProgramsSettingsModal(); openDevSettingsModal();"
+            class="w-full py-2.5 rounded-xl bg-elevated text-xs font-bold text-gray-200 border border-white/10 active:scale-95 transition">
+            Открыть параметры интерфейса и дату
+          </button>
+        </div>
+
+        <!-- Backup & Data Management -->
+        <div class="bg-elevated/40 border border-white/5 rounded-2xl p-4">
+          <h4 class="text-xs font-bold text-white uppercase tracking-wider mb-1">Резервное копирование</h4>
+          <p class="text-xs text-gray-400 mb-3">Сохраните копию базы в «Файлы» iPhone.</p>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button onclick="exportBackupJSON()"
+              class="bg-elevated text-white font-semibold text-xs py-2.5 px-3 rounded-xl border border-white/10 active:scale-95 transition">
+              Скачать JSON
+            </button>
+            <label class="bg-elevated text-white font-semibold text-xs py-2.5 px-3 rounded-xl border border-white/10 active:scale-95 transition text-center cursor-pointer flex items-center justify-center">
+              Загрузить JSON
+              <input type="file" accept=".json,application/json" onchange="importBackupJSON(event)" class="hidden" />
+            </label>
+          </div>
+          <button onclick="closeProgramsSettingsModal(); confirmResetDemo();"
+            class="w-full mt-2.5 py-1.5 text-xs text-red-400 font-medium">
+            Сбросить к демо-данным
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
        MODAL 6: CUSTOM CONFIRMATION DIALOG
   ====================================================================== -->
   <div id="confirm-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
@@ -644,6 +702,7 @@
             name: 'Жим штанги лежа',
             setsCount: 4,
             repRange: '6–8',
+            link: '',
             notes: 'Сводить лопатки, пауза 1 сек в нижней точке.',
             history: [
               { date: '2026-11-12', sets: [{ w: 80, r: 7, mod: 'rir1' }, { w: 80, r: 6, mod: 'failure' }, { w: 77.5, r: 8, mod: 'rir1' }, { w: 75, r: 8, mod: 'rir2' }] },
@@ -658,6 +717,7 @@
             name: 'Жим гантелей на наклонной (30°)',
             setsCount: 3,
             repRange: '8–10',
+            link: '',
             notes: 'Угол скамьи 30 градусов. Вес за 1 гантель.',
             history: [
               { date: '2026-11-19', sets: [{ w: 28, r: 10, mod: 'rir2' }, { w: 28, r: 10, mod: 'rir1' }, { w: 28, r: 9, mod: 'failure' }] },
@@ -671,6 +731,7 @@
             name: 'Разгибания на трицепс в блоке',
             setsCount: 3,
             repRange: '10–12',
+            link: '',
             notes: 'Канатная рукоять, локти прижаты к корпусу.',
             history: [
               { date: '2026-11-19', sets: [{ w: 25, r: 11, mod: 'rir1' }, { w: 25, r: 10, mod: 'failure' }, { w: 22.5, r: 12, mod: 'rir2' }] },
@@ -684,6 +745,7 @@
             name: 'Тяга верхнего блока к груди',
             setsCount: 4,
             repRange: '8–12',
+            link: '',
             notes: 'Тянуть локтями вниз, без раскачки корпусом.',
             history: [
               { date: '2026-11-21', sets: [{ w: 60, r: 12, mod: 'rir2' }, { w: 60, r: 11, mod: 'rir1' }, { w: 60, r: 10, mod: 'rir1' }, { w: 60, r: 10, mod: 'failure' }] },
@@ -697,6 +759,7 @@
             name: 'Тяга горизонтального блока',
             setsCount: 3,
             repRange: '8–10',
+            link: '',
             notes: 'Узкая V-рукоять. Плавный возврат.',
             history: [
               { date: '2026-11-21', sets: [{ w: 55, r: 9, mod: 'rir1' }, { w: 55, r: 8, mod: 'failure' }, { w: 50, r: 10, mod: 'rir2' }] },
@@ -734,8 +797,106 @@
     // Timer State
     let timerDefaultSeconds = 90;
     let timerRemainingSeconds = 90;
+    let timerEndTimestamp = null;
     let timerInterval = null;
     let timerRunning = false;
+    let timerAlertVisible = false;
+    let timerAlertShownAt = 0;
+    let mediaChimeAudio = null;
+
+    // Generate a short WAV media chime so iOS plays it through the Media channel even in Silent Mode
+    function initMediaChimeAudio() {
+      if (mediaChimeAudio) return mediaChimeAudio;
+      try {
+        const sampleRate = 22050;
+        const duration = 0.65;
+        const numSamples = Math.floor(sampleRate * duration);
+        const buffer = new ArrayBuffer(44 + numSamples * 2);
+        const view = new DataView(buffer);
+
+        const writeStr = (offset, str) => {
+          for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+        };
+        writeStr(0, 'RIFF');
+        view.setUint32(4, 36 + numSamples * 2, true);
+        writeStr(8, 'WAVE');
+        writeStr(12, 'fmt ');
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true);
+        view.setUint16(22, 1, true);
+        view.setUint32(24, sampleRate, true);
+        view.setUint32(28, sampleRate * 2, true);
+        view.setUint16(32, 2, true);
+        view.setUint16(34, 16, true);
+        writeStr(36, 'data');
+        view.setUint32(40, numSamples * 2, true);
+
+        for (let i = 0; i < numSamples; i++) {
+          const t = i / sampleRate;
+          // Two-note pleasant chime (A5 -> E6)
+          const freq = t < 0.25 ? 880 : 1318.5;
+          const localT = t < 0.25 ? t : (t - 0.25);
+          const env = Math.exp(-localT * 7) * Math.min(1, localT * 80);
+          const sample = Math.sin(2 * Math.PI * freq * t) * 0.75 * env;
+          view.setInt16(44 + i * 2, Math.max(-1, Math.min(1, sample)) * 32767, true);
+        }
+
+        const blob = new Blob([buffer], { type: 'audio/wav' });
+        const url = URL.createObjectURL(blob);
+        mediaChimeAudio = new Audio(url);
+        mediaChimeAudio.preload = 'auto';
+      } catch (e) {
+        console.error('Audio init error:', e);
+      }
+      return mediaChimeAudio;
+    }
+
+    function unlockMediaAndNotifications() {
+      const audio = initMediaChimeAudio();
+      if (audio) {
+        audio.muted = true;
+        const p = audio.play();
+        if (p && typeof p.then === 'function') {
+          p.then(() => {
+            audio.pause();
+            audio.currentTime = 0;
+            audio.muted = false;
+          }).catch(() => {
+            audio.muted = false;
+          });
+        }
+      }
+
+      if ('Notification' in window && Notification.permission === 'default') {
+        try {
+          Notification.requestPermission();
+        } catch (e) {}
+      }
+    }
+
+    function showTimerAlertBanner() {
+      const banner = document.getElementById('timer-alert-banner');
+      if (!banner) return;
+      timerAlertVisible = true;
+      timerAlertShownAt = Date.now();
+      banner.classList.remove('hidden', 'toast-enter');
+      void banner.offsetWidth;
+      banner.classList.add('toast-enter');
+    }
+
+    function dismissTimerAlertBanner() {
+      if (!timerAlertVisible) return;
+      const banner = document.getElementById('timer-alert-banner');
+      if (banner) banner.classList.add('hidden');
+      timerAlertVisible = false;
+    }
+
+    // Dismiss timer banner on any tap anywhere on the screen
+    document.addEventListener('pointerdown', () => {
+      if (timerAlertVisible && (Date.now() - timerAlertShownAt) > 250) {
+        dismissTimerAlertBanner();
+      }
+    }, true);
 
     function loadState() {
       try {
@@ -838,13 +999,53 @@
     }
 
     // Smart Draft Sets Initialization:
-    // Set 1 weight = max weight from last workout; Set 2+ weights = empty until focused; Reps = empty; Mod = 'rir1'
+    // Resets ONLY when activeDate differs from last recorded date & draftDate (new day).
+    // On reset: Set 1 uses planned workout (w, r, or both) if available, otherwise max weight from last workout.
     function syncDraftSets(ex) {
       if (!Array.isArray(ex.draftSets)) ex.draftSets = [];
+      if (!ex.planSet || typeof ex.planSet !== 'object') {
+        ex.planSet = { w: '', r: '', mod: 'rir1' };
+      }
+
+      const activeDate = getActiveDateISO();
       const sorted = getSortedHistory(ex);
-      const lastSession = sorted.length > 0 ? sorted[sorted.length - 1].sets : [];
-      const maxLastWeight = lastSession.length > 0
-        ? Math.max(...lastSession.map(s => parseFloat(s.w) || 0))
+      const lastSession = sorted.length > 0 ? sorted[sorted.length - 1] : null;
+      const isLastSessionToday = lastSession && lastSession.date === activeDate;
+      const isNewDay = ex.draftDate && ex.draftDate !== activeDate && !isLastSessionToday;
+
+      if (isNewDay) {
+        ex.draftSets = [];
+        ex.draftDate = activeDate;
+
+        const plan = (ex.nextPlan && (ex.nextPlan.w !== '' || ex.nextPlan.r !== ''))
+          ? ex.nextPlan
+          : (ex.planEnabled && (ex.planSet.w !== '' || ex.planSet.r !== '') ? ex.planSet : null);
+
+        if (plan) {
+          ex.draftSets.push({
+            w: plan.w !== '' && plan.w !== undefined ? plan.w : '',
+            r: plan.r !== '' && plan.r !== undefined ? plan.r : '',
+            mod: plan.mod || 'rir1'
+          });
+          ex.nextPlan = null;
+          ex.planEnabled = false;
+          ex.planSet = { w: '', r: '', mod: 'rir1' };
+        }
+      } else if (!ex.draftDate) {
+        ex.draftDate = activeDate;
+        if (isLastSessionToday && ex.draftSets.length === 0) {
+          ex.draftSets = lastSession.sets.map(s => ({
+            w: s.w !== undefined ? s.w : '',
+            r: s.r !== undefined ? s.r : '',
+            mod: s.mod || 'rir1'
+          }));
+        }
+      }
+
+      const prevSessions = sorted.filter(h => h.date !== activeDate);
+      const refSession = prevSessions.length > 0 ? prevSessions[prevSessions.length - 1].sets : [];
+      const maxLastWeight = refSession.length > 0
+        ? Math.max(...refSession.map(s => parseFloat(s.w) || 0))
         : '';
 
       while (ex.draftSets.length < ex.setsCount) {
@@ -858,6 +1059,21 @@
       if (ex.draftSets.length > ex.setsCount) {
         ex.draftSets = ex.draftSets.slice(0, ex.setsCount);
       }
+    }
+
+    function formatPlanCellHTML(planObj) {
+      const hasW = planObj.w !== '' && planObj.w !== null && planObj.w !== undefined;
+      const hasR = planObj.r !== '' && planObj.r !== null && planObj.r !== undefined;
+      if (hasW && hasR) {
+        return `<span class="text-sm font-extrabold text-white font-mono">${planObj.w}</span><span class="text-xs text-gray-500 mx-0.5">×</span><span class="text-sm font-extrabold text-white font-mono">${planObj.r}</span>`;
+      }
+      if (hasW) {
+        return `<span class="text-sm font-extrabold text-white font-mono">${planObj.w}</span><span class="text-[11px] text-gray-400 ml-0.5">кг</span>`;
+      }
+      if (hasR) {
+        return `<span class="text-xs text-gray-500 mr-0.5">×</span><span class="text-sm font-extrabold text-white font-mono">${planObj.r}</span>`;
+      }
+      return `<span class="text-xs text-gray-600 font-mono">—</span>`;
     }
 
     // =========================================================================
@@ -918,6 +1134,7 @@
     }
 
     function setTimerPreset(sec) {
+      dismissTimerAlertBanner();
       stopTimerInterval();
       timerDefaultSeconds = sec;
       timerRemainingSeconds = sec;
@@ -925,28 +1142,33 @@
     }
 
     function toggleTimerRun() {
+      dismissTimerAlertBanner();
       if (timerRunning) {
         stopTimerInterval();
       } else {
+        unlockMediaAndNotifications();
         if (timerRemainingSeconds <= 0) timerRemainingSeconds = timerDefaultSeconds;
+        timerEndTimestamp = Date.now() + timerRemainingSeconds * 1000;
         timerRunning = true;
         timerInterval = setInterval(() => {
-          timerRemainingSeconds--;
+          const left = Math.ceil((timerEndTimestamp - Date.now()) / 1000);
+          timerRemainingSeconds = Math.max(0, left);
           updateTimerUI();
           if (timerRemainingSeconds <= 0) {
             stopTimerInterval();
             timerRemainingSeconds = timerDefaultSeconds;
             updateTimerUI();
             playTimerFinishAlert();
-            showToast('Отдых окончен!');
+            showTimerAlertBanner();
           }
-        }, 1000);
+        }, 250);
       }
       updateTimerUI();
     }
 
     function stopTimerInterval() {
       timerRunning = false;
+      timerEndTimestamp = null;
       if (timerInterval) {
         clearInterval(timerInterval);
         timerInterval = null;
@@ -955,20 +1177,22 @@
 
     function playTimerFinishAlert() {
       try {
-        if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (AudioCtx) {
-          const ctx = new AudioCtx();
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(880, ctx.currentTime);
-          gain.gain.setValueAtTime(0.2, ctx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.5);
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start();
-          osc.stop(ctx.currentTime + 0.5);
+        if (navigator.vibrate) navigator.vibrate([250, 100, 250]);
+
+        // 1. Play via HTML5 Media Audio (works even when iPhone Silent Switch is ON)
+        const audio = initMediaChimeAudio();
+        if (audio) {
+          audio.muted = false;
+          audio.currentTime = 0;
+          audio.play().catch(() => {});
+        }
+
+        // 2. Send System Browser Notification if permitted
+        if ('Notification' in window && Notification.permission === 'granted') {
+          new Notification('GYM LOG — Отдых окончен!', {
+            body: 'Время отдыха вышло. Пора приступать к следующему подходу.',
+            tag: 'gymlog-rest-timer'
+          });
         }
       } catch (e) {}
     }
@@ -1050,7 +1274,8 @@
 
         // Build Last 3 Workouts Rows
         let historyRowsHTML = '';
-        if (last3.length === 0) {
+        const hasNextPlanRow = ex.nextPlan && (ex.nextPlan.w !== '' || ex.nextPlan.r !== '');
+        if (last3.length === 0 && !hasNextPlanRow) {
           historyRowsHTML = `
             <tr>
               <td colspan="${ex.setsCount + 1}" class="py-2.5 px-3 text-center text-xs text-gray-500">
@@ -1082,6 +1307,28 @@
               </tr>
             `;
           }).join('');
+
+          if (hasNextPlanRow) {
+            const planCells = colsArray.map((_, setIdx) => {
+              if (setIdx === 0) {
+                return `
+                  <td style="height: var(--ui-table-row-h)" class="px-1.5 text-center whitespace-nowrap">
+                    ${formatPlanCellHTML(ex.nextPlan)}
+                  </td>
+                `;
+              }
+              return `<td style="height: var(--ui-table-row-h)" class="px-1.5 text-center text-xs text-gray-600 font-mono">—</td>`;
+            }).join('');
+
+            historyRowsHTML += `
+              <tr class="border-t border-iosBlue/30 bg-iosBlue/5">
+                <td style="height: var(--ui-table-row-h)" class="px-1.5 w-1 text-xs font-bold text-iosBlue font-mono whitespace-nowrap sticky left-0 bg-oled">
+                  &nbsp;
+                </td>
+                ${planCells}
+              </tr>
+            `;
+          }
         }
 
         // Build Today's Input Rows
@@ -1108,15 +1355,15 @@
 
           return `
             <div style="height: var(--ui-input-row-h)"
-              class="relative flex items-center gap-1.5 bg-elevated/75 px-2 rounded-2xl border border-white/10">
+              class="relative flex items-center gap-2">
 
               ${popoverHTML}
 
               <!-- Set Number -->
               <span class="w-4 text-center text-xs font-extrabold text-gray-400 font-mono shrink-0">${setIdx + 1}</span>
 
-              <!-- Weight Controls (Wider - / + buttons) -->
-              <div class="flex items-center flex-1 min-w-0 bg-oled/80 rounded-xl border border-white/10 h-11 overflow-hidden">
+              <!-- Weight Controls -->
+              <div class="flex items-center flex-1 min-w-0 bg-white/[0.03] rounded-2xl border border-white/5 h-12 overflow-hidden">
                 <button type="button" onclick="stepSetValue('${ex.id}', ${setIdx}, 'w', -2.5)"
                   class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0">−</button>
                 <input id="input-w-${ex.id}-${setIdx}" type="number" inputmode="decimal" step="0.5" placeholder="кг"
@@ -1129,9 +1376,9 @@
               </div>
 
               <!-- Reps Controls with Colored Text & Difficulty Popover -->
-              <div data-reps-zone="${key}" class="relative flex items-center flex-1 min-w-0 bg-oled/80 rounded-xl border border-white/10 h-11">
+              <div data-reps-zone="${key}" class="relative flex items-center flex-1 min-w-0 bg-white/[0.03] rounded-2xl border border-white/5 h-12">
                 <button type="button" onclick="stepSetValue('${ex.id}', ${setIdx}, 'r', -1)"
-                  class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0 rounded-l-xl">−</button>
+                  class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0 rounded-l-2xl">−</button>
                 <input id="input-r-${ex.id}-${setIdx}" type="number" inputmode="numeric" placeholder="повт"
                   value="${setObj.r}"
                   onfocus="handleRepsFocus('${ex.id}', ${setIdx})"
@@ -1139,14 +1386,50 @@
                   oninput="updateSetValue('${ex.id}', ${setIdx}, 'r', this.value)"
                   class="w-full min-w-0 bg-transparent text-center font-extrabold ${modMeta.colorClass} font-mono focus:outline-none" />
                 <button type="button" onclick="stepSetValue('${ex.id}', ${setIdx}, 'r', 1)"
-                  class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0 rounded-r-xl">+</button>
+                  class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0 rounded-r-2xl">+</button>
               </div>
             </div>
           `;
         }).join('');
 
+        // Optional Plan Input Row Below Main Sets (No Modifiers Popover, White Text)
+        let planInputRowHTML = '';
+        if (ex.planEnabled) {
+          const pSet = ex.planSet || { w: '', r: '' };
+
+          planInputRowHTML = `
+            <div style="height: var(--ui-input-row-h)"
+              class="relative flex items-center gap-2">
+
+              <span class="w-4 text-center text-[10px] font-extrabold text-iosBlue uppercase shrink-0">Пл</span>
+
+              <div class="flex items-center flex-1 min-w-0 bg-iosBlue/15 rounded-2xl border border-iosBlue/40 h-12 overflow-hidden">
+                <button type="button" onclick="stepSetValue('${ex.id}', 'plan', 'w', -2.5)"
+                  class="w-11 h-full flex items-center justify-center text-iosBlue active:bg-iosBlue/15 text-lg font-bold shrink-0">−</button>
+                <input id="input-w-${ex.id}-plan" type="number" inputmode="decimal" step="0.5" placeholder="кг"
+                  value="${pSet.w}"
+                  oninput="updateSetValue('${ex.id}', 'plan', 'w', this.value)"
+                  class="w-full min-w-0 bg-transparent text-center font-extrabold text-white font-mono focus:outline-none" />
+                <button type="button" onclick="stepSetValue('${ex.id}', 'plan', 'w', 2.5)"
+                  class="w-11 h-full flex items-center justify-center text-iosBlue active:bg-iosBlue/15 text-lg font-bold shrink-0">+</button>
+              </div>
+
+              <div class="relative flex items-center flex-1 min-w-0 bg-iosBlue/15 rounded-2xl border border-iosBlue/40 h-12">
+                <button type="button" onclick="stepSetValue('${ex.id}', 'plan', 'r', -1)"
+                  class="w-11 h-full flex items-center justify-center text-iosBlue active:bg-iosBlue/15 text-lg font-bold shrink-0 rounded-l-2xl">−</button>
+                <input id="input-r-${ex.id}-plan" type="number" inputmode="numeric" placeholder="повт"
+                  value="${pSet.r}"
+                  oninput="updateSetValue('${ex.id}', 'plan', 'r', this.value)"
+                  class="w-full min-w-0 bg-transparent text-center font-extrabold text-white font-mono focus:outline-none" />
+                <button type="button" onclick="stepSetValue('${ex.id}', 'plan', 'r', 1)"
+                  class="w-11 h-full flex items-center justify-center text-iosBlue active:bg-iosBlue/15 text-lg font-bold shrink-0 rounded-r-2xl">+</button>
+              </div>
+            </div>
+          `;
+        }
+
         return `
-          <section class="swipe-slide h-full overflow-y-hidden px-3.5 pt-2 pb-2">
+          <section class="swipe-slide h-full overflow-y-hidden px-3.5 pt-2 pb-16">
             <div class="exercise-card-box bg-card border border-white/10 rounded-3xl p-3.5 shadow-xl flex flex-col">
               
               <!-- Single-line Exercise Title -->
@@ -1155,12 +1438,21 @@
                 ${escapeHTML(ex.name)}
               </h2>
 
-              <!-- Goal Badge (Below Title) & Full History Button -->
+              <!-- Goal Badge, Technique Link Badge & Full History Button -->
               <div class="flex items-center justify-between gap-2 mt-1.5">
-                <span style="font-size: var(--ui-goal-size)"
-                  class="bg-lime/15 text-lime border border-lime/40 font-bold px-2.5 py-0.5 rounded-xl">
-                  Цель: ${escapeHTML(ex.repRange)}
-                </span>
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <span style="font-size: var(--ui-goal-size)"
+                    class="bg-lime/15 text-lime border border-lime/40 font-bold px-2.5 py-0.5 rounded-xl shrink-0">
+                    Цель: ${escapeHTML(ex.repRange)}
+                  </span>
+                  ${ex.link ? `
+                    <a href="${escapeHTML(normalizeUrl(ex.link))}" target="_blank" rel="noopener noreferrer"
+                      style="font-size: var(--ui-goal-size)"
+                      class="bg-iosBlue/15 text-iosBlue border border-iosBlue/40 font-bold px-2.5 py-0.5 rounded-xl shrink-0 active:opacity-75 transition">
+                      Ссылка
+                    </a>
+                  ` : ''}
+                </div>
 
                 <button onclick="openHistoryModal('${ex.id}')"
                   class="text-xs font-semibold text-iosBlue active:opacity-70 flex items-center gap-0.5 shrink-0">
@@ -1172,18 +1464,20 @@
               </div>
 
               <!-- Auto-Expanding Notes Field (No Label) -->
-              <div class="mt-2.5 bg-oled/75 border border-white/10 rounded-2xl px-3 py-2">
+              <div class="mt-2.5 bg-elevated/40 border border-white/5 rounded-2xl px-3 py-2">
                 <textarea rows="1" placeholder="Добавить заметку..."
+                  ontouchstart="this.style.fontSize='16px'"
+                  onfocus="requestAnimationFrame(() => { this.style.fontSize=''; autoResizeTextarea(this); })"
                   oninput="autoResizeTextarea(this); updateSlideScrollLock()"
                   onchange="updateExerciseNotes('${ex.id}', this.value)"
-                  class="auto-grow-note w-full bg-transparent text-gray-200 placeholder-gray-600 focus:outline-none resize-none leading-snug overflow-hidden">${escapeHTML(ex.notes || '')}</textarea>
+                  class="auto-grow-note block w-full bg-transparent text-gray-200 placeholder-gray-600 focus:outline-none resize-none leading-normal overflow-hidden">${escapeHTML(ex.notes || '')}</textarea>
               </div>
 
               <!-- Last 3 Workouts Matrix Table (No Header Title, Visually Separated TH) -->
-              <div class="mt-2.5 overflow-x-auto rounded-2xl border border-white/15 bg-oled">
+              <div class="mt-2.5 overflow-x-auto rounded-2xl border border-white/10 bg-oled/90">
                 <table class="w-full text-left border-collapse">
                   <thead>
-                    <tr class="bg-elevated border-b border-white/15 text-[10px] uppercase tracking-wider text-gray-300">
+                    <tr class="bg-elevated/70 border-b border-white/10 text-[10px] uppercase tracking-wider text-gray-300">
                       <th class="py-1.5 px-1.5 w-1 whitespace-nowrap font-bold sticky left-0 bg-elevated">Дата</th>
                       ${colsArray.map(n => `<th class="py-1.5 px-1.5 text-center font-bold">Подх. ${n}</th>`).join('')}
                     </tr>
@@ -1197,6 +1491,7 @@
               <!-- Today's Input Section (Card Ends Right After Last Row) -->
               <div class="mt-2.5 space-y-2">
                 ${todayRowsHTML}
+                ${planInputRowHTML}
               </div>
 
             </div>
@@ -1205,6 +1500,7 @@
       }).join('');
 
       updateSlideIndicators();
+      updatePlanButtonUI();
 
       requestAnimationFrame(() => {
         document.querySelectorAll('.auto-grow-note').forEach(autoResizeTextarea);
@@ -1214,12 +1510,52 @@
       });
     }
 
+    function updatePlanButtonUI() {
+      const planBtn = document.getElementById('workout-plan-btn');
+      if (!planBtn) return;
+      const split = getActiveSplit();
+      const splitExercises = split
+        ? (split.exerciseIds || []).map(id => appState.exercises[id]).filter(Boolean)
+        : [];
+      const currentEx = splitExercises[currentSlideIndex];
+      const isActive = Boolean(currentEx && currentEx.planEnabled);
+
+      if (isActive) {
+        planBtn.classList.remove('bg-card/90', 'border-white/15', 'text-gray-300');
+        planBtn.classList.add('bg-iosBlue/25', 'border-iosBlue', 'text-iosBlue');
+      } else {
+        planBtn.classList.add('bg-card/90', 'border-white/15', 'text-gray-300');
+        planBtn.classList.remove('bg-iosBlue/25', 'border-iosBlue', 'text-iosBlue');
+      }
+    }
+
+    function toggleCurrentExercisePlan() {
+      const split = getActiveSplit();
+      if (!split) return;
+      const splitExercises = (split.exerciseIds || []).map(id => appState.exercises[id]).filter(Boolean);
+      const currentEx = splitExercises[currentSlideIndex];
+      if (!currentEx) return;
+
+      currentEx.planEnabled = !currentEx.planEnabled;
+      if (currentEx.planEnabled) {
+        const validWeights = (currentEx.draftSets || [])
+          .map(s => parseFloat(s.w))
+          .filter(w => !isNaN(w) && w > 0);
+        const maxTodayWeight = validWeights.length > 0 ? Math.max(...validWeights) : '';
+        currentEx.planSet = { w: maxTodayWeight, r: '' };
+      }
+      saveState();
+      renderWorkoutScreen();
+    }
+
     function updateSlideScrollLock() {
+      const recordBar = document.getElementById('workout-record-bar');
+      const barReserve = recordBar ? recordBar.offsetHeight : 62;
       document.querySelectorAll('.swipe-slide').forEach(slide => {
         const card = slide.querySelector('.exercise-card-box');
         if (!card) return;
-        // Enable vertical scroll ONLY when the card extends past the bottom boundary (above Record button)
-        const needsScroll = (card.offsetHeight + 16) > slide.clientHeight;
+        // Enable vertical scroll ONLY when the card extends behind the Record button area
+        const needsScroll = (card.offsetHeight + barReserve + 12) > slide.clientHeight;
         slide.classList.toggle('overflow-y-auto', needsScroll);
         slide.classList.toggle('overflow-y-hidden', !needsScroll);
       });
@@ -1255,6 +1591,7 @@
       activePopoverKey = null;
       carousel.scrollTo({ left: index * carousel.clientWidth, behavior: 'smooth' });
       updateSlideIndicators();
+      updatePlanButtonUI();
     }
 
     document.getElementById('exercise-carousel').addEventListener('scroll', function () {
@@ -1265,6 +1602,7 @@
         currentSlideIndex = newIndex;
         activePopoverKey = null;
         updateSlideIndicators();
+        updatePlanButtonUI();
       }
     }, { passive: true });
 
@@ -1325,8 +1663,10 @@
 
     function selectRepModifier(exId, setIdx, modId) {
       const ex = appState.exercises[exId];
-      if (!ex || !ex.draftSets[setIdx]) return;
-      ex.draftSets[setIdx].mod = modId;
+      if (!ex) return;
+      const targetSet = setIdx === 'plan' ? ex.planSet : ex.draftSets[setIdx];
+      if (!targetSet) return;
+      targetSet.mod = modId;
       saveState();
 
       // Update input text color and preserve focus/keyboard on iOS
@@ -1356,23 +1696,26 @@
 
     function stepSetValue(exId, setIdx, field, delta) {
       const ex = appState.exercises[exId];
-      if (!ex || !ex.draftSets[setIdx]) return;
-      let base = parseFloat(ex.draftSets[setIdx][field]);
+      if (!ex) return;
+      const targetSet = setIdx === 'plan' ? ex.planSet : ex.draftSets[setIdx];
+      if (!targetSet) return;
+
+      let base = parseFloat(targetSet[field]);
       if (isNaN(base)) {
-        if (field === 'w' && setIdx > 0 && ex.draftSets[setIdx - 1].w !== '') {
+        if (setIdx !== 'plan' && field === 'w' && setIdx > 0 && ex.draftSets[setIdx - 1].w !== '') {
           base = parseFloat(ex.draftSets[setIdx - 1].w) || 0;
         } else {
           base = 0;
         }
       }
       const next = Math.max(0, Math.round((base + delta) * 10) / 10);
-      ex.draftSets[setIdx][field] = next;
+      targetSet[field] = next;
       saveState();
 
       const inputEl = document.getElementById(`input-${field}-${exId}-${setIdx}`);
       if (inputEl) inputEl.value = next;
 
-      if (field === 'r') {
+      if (field === 'r' && setIdx !== 'plan') {
         showPopoverDOM(exId, setIdx, 'step');
       }
     }
@@ -1388,12 +1731,15 @@
 
     function updateSetValue(exId, setIdx, field, rawVal) {
       const ex = appState.exercises[exId];
-      if (!ex || !ex.draftSets[setIdx]) return;
+      if (!ex) return;
+      const targetSet = setIdx === 'plan' ? ex.planSet : ex.draftSets[setIdx];
+      if (!targetSet) return;
+
       if (rawVal === '') {
-        ex.draftSets[setIdx][field] = '';
+        targetSet[field] = '';
       } else {
         const num = field === 'w' ? parseFloat(rawVal) : parseInt(rawVal, 10);
-        ex.draftSets[setIdx][field] = isNaN(num) ? '' : Math.max(0, num);
+        targetSet[field] = isNaN(num) ? '' : Math.max(0, num);
       }
       saveState();
     }
@@ -1420,86 +1766,84 @@
       }
 
       if (!Array.isArray(ex.history)) ex.history = [];
-      const existingIdx = ex.history.findIndex(h => h.date === targetDate);
-
-      if (existingIdx !== -1) {
-        openConfirmModal(
-          `Перезаписать ${formatShortDate(targetDate)}?`,
-          'Запись за эту дату уже есть в таблице. Заменить её новыми значениями?',
-          () => commitWorkoutSession(exId, targetDate)
-        );
-      } else {
-        commitWorkoutSession(exId, targetDate);
-      }
+      commitWorkoutSession(exId, targetDate);
     }
 
     function commitWorkoutSession(exId, targetDate) {
       const ex = appState.exercises[exId];
-      if (!ex) return;
-
-      const recordedSets = ex.draftSets.map(s => ({
-        w: s.w === '' ? '' : parseFloat(s.w),
-        r: s.r === '' ? '' : parseInt(s.r, 10),
+      const setsCopy = ex.draftSets.map(s => ({
+        w: s.w === '' ? '' : Number(s.w),
+        r: s.r === '' ? '' : Number(s.r),
         mod: s.mod || 'rir1'
       }));
 
       const existingIdx = ex.history.findIndex(h => h.date === targetDate);
       if (existingIdx !== -1) {
-        ex.history[existingIdx].sets = recordedSets;
+        ex.history[existingIdx].sets = setsCopy;
       } else {
-        ex.history.push({ date: targetDate, sets: recordedSets });
+        ex.history.push({ date: targetDate, sets: setsCopy });
       }
-
-      // Keep chronological sort (newest at bottom)
       ex.history.sort((a, b) => a.date.localeCompare(b.date));
 
-      // Reset draft sets for next time
-      ex.draftSets = [];
-      syncDraftSets(ex);
+      // Keep today's fields intact until the next day; save planned set if enabled
+      ex.draftDate = targetDate;
+      if (ex.planEnabled && ex.planSet && (ex.planSet.w !== '' || ex.planSet.r !== '')) {
+        ex.nextPlan = {
+          w: ex.planSet.w === '' ? '' : Number(ex.planSet.w),
+          r: ex.planSet.r === '' ? '' : Number(ex.planSet.r),
+          mod: 'rir1'
+        };
+      } else if (!ex.planEnabled) {
+        ex.nextPlan = null;
+      }
 
+      activePopoverKey = null;
       saveState();
       renderWorkoutScreen();
-      showToast('Результат записан!');
+      showToast(`Записано за ${formatShortDate(targetDate)}`);
     }
 
     // =========================================================================
-    // FULL HISTORY TABLE MODAL
+    // FULL HISTORY MODAL (Independent of current setsCount, no delete buttons)
     // =========================================================================
     function openHistoryModal(exId) {
       const ex = appState.exercises[exId];
       if (!ex) return;
 
       document.getElementById('history-modal-title').textContent = ex.name;
-      const wrap = document.getElementById('history-modal-table-wrap');
       const sorted = getSortedHistory(ex);
 
-      // Independent of current setsCount: uses max sets ever recorded in history
-      const maxCols = Math.max(
-        1,
-        ...sorted.map(h => (Array.isArray(h.sets) ? h.sets.length : 0))
-      );
-      const colsArray = Array.from({ length: maxCols }, (_, i) => i + 1);
+      // Compute max columns across ALL recorded sessions so historical sets are never hidden
+      let maxRecordedCols = ex.setsCount || 1;
+      sorted.forEach(session => {
+        if (Array.isArray(session.sets) && session.sets.length > maxRecordedCols) {
+          maxRecordedCols = session.sets.length;
+        }
+      });
+
+      const colsArray = Array.from({ length: maxRecordedCols }, (_, i) => i + 1);
+      const wrap = document.getElementById('history-modal-table-wrap');
 
       if (sorted.length === 0) {
-        wrap.innerHTML = `<div class="p-6 text-center text-sm text-gray-400">История пока пуста</div>`;
+        wrap.innerHTML = `<div class="p-6 text-center text-sm text-gray-500">История пуста</div>`;
       } else {
-        const rows = sorted.map((session) => {
-          const cells = colsArray.map((_, cIdx) => {
-            const st = session.sets[cIdx];
-            if (!st || (st.w === '' && st.r === '')) {
-              return `<td style="height: var(--ui-table-row-h)" class="px-2 text-center text-xs text-gray-600">—</td>`;
+        const rowsHTML = sorted.map(session => {
+          const cells = colsArray.map((_, idx) => {
+            const s = session.sets[idx];
+            if (!s || (s.w === '' && s.r === '')) {
+              return `<td style="height: var(--ui-table-row-h)" class="px-2 text-center text-xs text-gray-600 font-mono">—</td>`;
             }
-            const modMeta = getModifierMeta(st.mod);
+            const modMeta = getModifierMeta(s.mod);
             return `
               <td style="height: var(--ui-table-row-h)" class="px-2 text-center whitespace-nowrap">
-                <span class="text-sm font-extrabold text-white font-mono">${st.w}</span><span class="text-xs text-gray-500 mx-0.5">×</span><span class="text-sm font-extrabold ${modMeta.colorClass} font-mono">${st.r}</span>
+                <span class="text-sm font-extrabold text-white font-mono">${s.w}</span><span class="text-xs text-gray-500 mx-0.5">×</span><span class="text-sm font-extrabold ${modMeta.colorClass} font-mono">${s.r}</span>
               </td>
             `;
           }).join('');
 
           return `
             <tr class="border-t border-white/10">
-              <td style="height: var(--ui-table-row-h)" class="px-2 w-1 text-xs font-bold text-gray-300 font-mono whitespace-nowrap sticky left-0 bg-oled">
+              <td style="height: var(--ui-table-row-h)" class="px-2 w-1 whitespace-nowrap text-xs font-bold text-gray-300 font-mono sticky left-0 bg-oled">
                 ${formatShortDate(session.date)}
               </td>
               ${cells}
@@ -1515,7 +1859,9 @@
                 ${colsArray.map(n => `<th class="py-2 px-2 text-center font-bold">Подх. ${n}</th>`).join('')}
               </tr>
             </thead>
-            <tbody>${rows}</tbody>
+            <tbody>
+              ${rowsHTML}
+            </tbody>
           </table>
         `;
       }
@@ -1528,19 +1874,23 @@
     }
 
     // =========================================================================
-    // TAB 2: CHARTS (Chart.js)
+    // TAB 2: CHARTS SCREEN
     // =========================================================================
     function initChartsScreen() {
       const select = document.getElementById('chart-exercise-select');
-      const allEx = Object.values(appState.exercises);
-      if (allEx.length === 0) {
+      const allExercises = Object.values(appState.exercises);
+
+      if (allExercises.length === 0) {
         select.innerHTML = `<option value="">Нет упражнений</option>`;
+        renderChartView();
         return;
       }
-      const prevVal = select.value;
-      select.innerHTML = allEx.map(ex =>
-        `<option value="${ex.id}" ${ex.id === prevVal ? 'selected' : ''}>${escapeHTML(ex.name)}</option>`
+
+      const prevSelected = select.value;
+      select.innerHTML = allExercises.map(ex =>
+        `<option value="${ex.id}" ${ex.id === prevSelected ? 'selected' : ''}>${escapeHTML(ex.name)}</option>`
       ).join('');
+
       renderChartView();
     }
 
@@ -1565,48 +1915,66 @@
       const emptyMsg = document.getElementById('chart-empty-msg');
       const canvasWrap = document.getElementById('chart-canvas-container');
 
-      if (!ex) return;
-      const sorted = getSortedHistory(ex);
+      const prEl = document.getElementById('chart-stat-pr');
+      const lastEl = document.getElementById('chart-stat-last');
+      const diffEl = document.getElementById('chart-stat-diff');
 
-      const points = sorted.map(session => {
-        const validSets = (session.sets || []).filter(s => parseFloat(s.w) > 0 && parseInt(s.r, 10) > 0);
-        if (validSets.length === 0) return null;
+      if (!ex || !ex.history || ex.history.length === 0) {
+        emptyMsg.classList.remove('hidden');
+        canvasWrap.classList.add('hidden');
+        prEl.textContent = '—';
+        lastEl.textContent = '—';
+        diffEl.textContent = '—';
+        return;
+      }
+
+      const sorted = getSortedHistory(ex);
+      const labels = [];
+      const values = [];
+
+      sorted.forEach(session => {
+        const validSets = (session.sets || []).filter(s => (parseFloat(s.w) || 0) > 0 && (parseInt(s.r, 10) || 0) > 0);
+        if (validSets.length === 0) return;
 
         let val = 0;
         if (activeChartMetric === 'maxWeight') {
           val = Math.max(...validSets.map(s => parseFloat(s.w)));
         } else if (activeChartMetric === 'tonnage') {
-          val = validSets.reduce((acc, s) => acc + (parseFloat(s.w) * parseInt(s.r, 10)), 0);
+          val = validSets.reduce((acc, s) => acc + parseFloat(s.w) * parseInt(s.r, 10), 0);
         } else if (activeChartMetric === 'e1rm') {
           val = Math.max(...validSets.map(s => {
             const w = parseFloat(s.w);
             const r = parseInt(s.r, 10);
-            return r === 1 ? w : Math.round(w * (1 + r / 30) * 10) / 10;
+            return Math.round(w * (1 + r / 30) * 10) / 10;
           }));
         }
-        return { date: formatShortDate(session.date), value: val };
-      }).filter(Boolean);
 
-      if (points.length === 0) {
-        document.getElementById('chart-stat-pr').textContent = '—';
-        document.getElementById('chart-stat-last').textContent = '—';
-        document.getElementById('chart-stat-diff').textContent = '—';
+        labels.push(formatShortDate(session.date));
+        values.push(val);
+      });
+
+      if (values.length === 0) {
         emptyMsg.classList.remove('hidden');
         canvasWrap.classList.add('hidden');
+        prEl.textContent = '—';
+        lastEl.textContent = '—';
+        diffEl.textContent = '—';
         return;
       }
 
       emptyMsg.classList.add('hidden');
       canvasWrap.classList.remove('hidden');
 
-      const prVal = Math.max(...points.map(p => p.value));
-      const lastVal = points[points.length - 1].value;
-      const firstVal = points[0].value;
-      const diff = Math.round((lastVal - firstVal) * 10) / 10;
+      const unit = activeChartMetric === 'tonnage' ? ' кг' : ' кг';
+      const pr = Math.max(...values);
+      const last = values[values.length - 1];
+      const first = values[0];
+      const diff = Math.round((last - first) * 10) / 10;
 
-      document.getElementById('chart-stat-pr').textContent = `${prVal} кг`;
-      document.getElementById('chart-stat-last').textContent = `${lastVal} кг`;
-      document.getElementById('chart-stat-diff').textContent = `${diff >= 0 ? '+' : ''}${diff} кг`;
+      prEl.textContent = `${pr}${unit}`;
+      lastEl.textContent = `${last}${unit}`;
+      diffEl.textContent = `${diff >= 0 ? '+' : ''}${diff}${unit}`;
+      diffEl.className = `text-base font-extrabold font-mono mt-0.5 ${diff >= 0 ? 'text-emerald-400' : 'text-red-400'}`;
 
       const ctx = document.getElementById('progress-chart').getContext('2d');
       if (chartInstance) chartInstance.destroy();
@@ -1614,13 +1982,15 @@
       chartInstance = new Chart(ctx, {
         type: 'line',
         data: {
-          labels: points.map(p => p.date),
+          labels,
           datasets: [{
-            data: points.map(p => p.value),
+            data: values,
             borderColor: '#CCFF00',
             backgroundColor: 'rgba(204, 255, 0, 0.14)',
             borderWidth: 3,
             pointBackgroundColor: '#CCFF00',
+            pointBorderColor: '#000000',
+            pointBorderWidth: 2,
             pointRadius: 4,
             fill: true,
             tension: 0.3
@@ -1629,15 +1999,25 @@
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#1C1C1E',
+              titleColor: '#9CA3AF',
+              bodyColor: '#FFFFFF',
+              borderColor: 'rgba(255,255,255,0.15)',
+              borderWidth: 1,
+              displayColors: false
+            }
+          },
           scales: {
             x: {
               grid: { color: 'rgba(255,255,255,0.06)' },
-              ticks: { color: '#9CA3AF', font: { size: 11 } }
+              ticks: { color: '#9CA3AF', font: { size: 11, family: 'Inter' } }
             },
             y: {
               grid: { color: 'rgba(255,255,255,0.06)' },
-              ticks: { color: '#9CA3AF', font: { size: 11 } }
+              ticks: { color: '#9CA3AF', font: { size: 11, family: 'Inter' } }
             }
           }
         }
@@ -1645,7 +2025,7 @@
     }
 
     // =========================================================================
-    // TAB 3: PROGRAMS & INDEPENDENT EXERCISE LIBRARY
+    // TAB 3: PROGRAMS & SHARED EXERCISE LIBRARY
     // =========================================================================
     function switchProgramsSubTab(sub) {
       programsSubTab = sub;
@@ -1670,93 +2050,101 @@
     }
 
     function handleProgramsPrimaryAction() {
-      if (programsSubTab === 'splits') openSplitModal();
-      else openExerciseModal();
+      if (programsSubTab === 'splits') {
+        openSplitModal();
+      } else {
+        openExerciseModal('', '');
+      }
     }
 
     function renderProgramsScreen() {
       const container = document.getElementById('programs-content');
 
-      if (programsSubTab === 'library') {
-        const allEx = Object.values(appState.exercises);
-        if (allEx.length === 0) {
-          container.innerHTML = `<div class="bg-card border border-white/10 rounded-2xl p-6 text-center text-xs text-gray-400">База упражнений пуста</div>`;
+      if (programsSubTab === 'splits') {
+        if (appState.splits.length === 0) {
+          container.innerHTML = `<div class="text-center text-sm text-gray-500 py-8">Нет тренировочных дней. Нажмите «+ День».</div>`;
           return;
         }
 
-        container.innerHTML = allEx.map(ex => `
-          <div class="flex items-center justify-between gap-2 bg-card p-3.5 rounded-2xl border border-white/10">
-            <div class="min-w-0 flex-1">
-              <div class="font-bold text-sm text-white truncate">${escapeHTML(ex.name)}</div>
-              <div class="text-xs text-gray-400 mt-0.5 flex items-center gap-2">
-                <span>${ex.setsCount} подх.</span>
-                <span>•</span>
-                <span class="text-lime font-medium">${escapeHTML(ex.repRange)} повт.</span>
-                <span>•</span>
-                <span>Записей: ${(ex.history || []).length}</span>
+        container.innerHTML = appState.splits.map(split => {
+          const exIds = split.exerciseIds || [];
+          const exRows = exIds.map((exId, idx) => {
+            const ex = appState.exercises[exId];
+            if (!ex) return '';
+            return `
+              <div class="flex items-center justify-between gap-2 bg-elevated/40 border border-white/5 rounded-2xl px-3.5 py-3">
+                <div class="min-w-0 flex-1">
+                  <div class="text-sm font-bold text-white truncate">${escapeHTML(ex.name)}</div>
+                  <div class="text-xs text-gray-400 mt-0.5">${ex.setsCount} подх. • <span class="text-lime font-semibold">${escapeHTML(ex.repRange)}</span></div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button onclick="moveExerciseInSplit('${split.id}', ${idx}, -1)" ${idx === 0 ? 'disabled' : ''}
+                    class="w-8 h-8 rounded-xl bg-elevated text-gray-300 disabled:opacity-30 flex items-center justify-center text-xs">↑</button>
+                  <button onclick="moveExerciseInSplit('${split.id}', ${idx}, 1)" ${idx === exIds.length - 1 ? 'disabled' : ''}
+                    class="w-8 h-8 rounded-xl bg-elevated text-gray-300 disabled:opacity-30 flex items-center justify-center text-xs">↓</button>
+                  <button onclick="confirmRemoveExerciseFromSplit('${split.id}', ${idx})"
+                    class="w-8 h-8 rounded-xl bg-red-500/15 text-red-400 flex items-center justify-center text-xs">✕</button>
+                </div>
               </div>
-            </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <button onclick="openExerciseModal('${ex.id}')"
-                class="w-8 h-8 rounded-lg bg-elevated text-iosBlue flex items-center justify-center text-xs">✎</button>
-              <button onclick="deleteExerciseFromLibrary('${ex.id}')"
-                class="w-8 h-8 rounded-lg bg-elevated text-red-400 flex items-center justify-center text-xs">✕</button>
-            </div>
-          </div>
-        `).join('');
-        return;
-      }
+            `;
+          }).join('');
 
-      // Render Workout Days (Splits)
-      container.innerHTML = appState.splits.map(split => {
-        const exIds = split.exerciseIds || [];
-        const exItems = exIds.map((exId, idx) => {
-          const ex = appState.exercises[exId];
-          if (!ex) return '';
           return `
-            <div class="flex items-center justify-between gap-2 bg-elevated/70 p-2.5 rounded-2xl border border-white/5">
-              <div class="min-w-0 flex-1">
-                <div class="font-bold text-sm text-white truncate">${escapeHTML(ex.name)}</div>
-                <div class="text-xs text-gray-400 mt-0.5">${ex.setsCount} подх. • <span class="text-lime">${escapeHTML(ex.repRange)}</span></div>
+            <div class="bg-card border border-white/10 rounded-3xl p-4 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="text-base font-extrabold text-white truncate">${escapeHTML(split.name)}</h3>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button onclick="openSplitModal('${split.id}')"
+                    class="px-3 py-1.5 rounded-xl bg-elevated text-xs font-semibold text-gray-200">Изм.</button>
+                  <button onclick="confirmDeleteSplit('${split.id}')"
+                    class="px-3 py-1.5 rounded-xl bg-red-500/15 text-xs font-semibold text-red-400">Удалить</button>
+                </div>
               </div>
-              <div class="flex items-center gap-1 shrink-0">
-                <button onclick="moveExerciseInSplit('${split.id}', ${idx}, -1)" ${idx === 0 ? 'disabled' : ''}
-                  class="w-7 h-7 rounded-lg bg-card text-gray-300 disabled:opacity-25 flex items-center justify-center text-xs">↑</button>
-                <button onclick="moveExerciseInSplit('${split.id}', ${idx}, 1)" ${idx === exIds.length - 1 ? 'disabled' : ''}
-                  class="w-7 h-7 rounded-lg bg-card text-gray-300 disabled:opacity-25 flex items-center justify-center text-xs">↓</button>
-                <button onclick="removeExerciseFromSplit('${split.id}', ${idx})"
-                  class="w-7 h-7 rounded-lg bg-card text-red-400 flex items-center justify-center text-xs">✕</button>
+
+              <div class="space-y-2">
+                ${exRows || '<div class="text-xs text-gray-500 py-2 text-center">Список упражнений пуст</div>'}
+              </div>
+
+              <button onclick="openPickExerciseModal('${split.id}')"
+                class="w-full py-2.5 rounded-xl bg-elevated/90 border border-dashed border-white/20 text-xs font-bold text-lime active:scale-[0.99] transition">
+                + Добавить из базы упражнений
+              </button>
+            </div>
+          `;
+        }).join('');
+      } else {
+        const allExercises = Object.values(appState.exercises);
+        if (allExercises.length === 0) {
+          container.innerHTML = `<div class="text-center text-sm text-gray-500 py-8">База упражнений пуста</div>`;
+          return;
+        }
+
+        container.innerHTML = allExercises.map(ex => {
+          const sessionsCount = (ex.history || []).length;
+          return `
+            <div class="bg-card border border-white/10 rounded-3xl p-4 flex items-center justify-between gap-2">
+              <div class="min-w-0 flex-1">
+                <div class="text-sm font-extrabold text-white truncate">${escapeHTML(ex.name)}</div>
+                <div class="text-xs text-gray-400 mt-0.5">${ex.setsCount} подх. • <span class="text-lime font-semibold">${escapeHTML(ex.repRange)} повт.</span> • Записей: ${sessionsCount}</div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button onclick="openExerciseModal('${ex.id}', '')" aria-label="Изменить упражнение"
+                  class="w-9 h-9 rounded-xl bg-elevated text-iosBlue flex items-center justify-center active:scale-95 transition">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                  </svg>
+                </button>
+                <button onclick="deleteExerciseFromLibrary('${ex.id}')" aria-label="Удалить упражнение"
+                  class="w-9 h-9 rounded-xl bg-red-500/15 text-red-400 flex items-center justify-center text-xs font-bold active:scale-95 transition">✕</button>
               </div>
             </div>
           `;
         }).join('');
-
-        return `
-          <div class="bg-card border border-white/10 rounded-3xl p-4 space-y-2.5">
-            <div class="flex items-center justify-between gap-2">
-              <h2 class="font-extrabold text-base text-white truncate">${escapeHTML(split.name)}</h2>
-              <div class="flex items-center gap-1.5 shrink-0">
-                <button onclick="openSplitModal('${split.id}')" class="px-2.5 py-1 rounded-lg bg-elevated text-xs font-semibold text-gray-300">Изм.</button>
-                <button onclick="deleteSplit('${split.id}')" class="px-2.5 py-1 rounded-lg bg-elevated text-xs font-semibold text-red-400">Удалить</button>
-              </div>
-            </div>
-
-            <div class="space-y-1.5">
-              ${exItems || '<div class="text-xs text-gray-500 py-1">Список упражнений пуст</div>'}
-            </div>
-
-            <button onclick="openPickExerciseModal('${split.id}')"
-              class="w-full py-2.5 rounded-xl border border-dashed border-white/20 text-xs font-bold text-lime active:bg-lime/10 transition">
-              + Добавить из базы упражнений
-            </button>
-          </div>
-        `;
-      }).join('');
+      }
     }
 
     // Split CRUD
     function openSplitModal(splitId = '') {
-      const modal = document.getElementById('split-modal');
       document.getElementById('split-modal-id').value = splitId;
       const nameInput = document.getElementById('split-modal-name');
       if (splitId) {
@@ -1767,7 +2155,7 @@
         document.getElementById('split-modal-title').textContent = 'Новый тренировочный день';
         nameInput.value = '';
       }
-      modal.classList.remove('hidden');
+      document.getElementById('split-modal').classList.remove('hidden');
       nameInput.focus();
     }
 
@@ -1776,86 +2164,84 @@
     }
 
     function saveSplitModal() {
-      const id = document.getElementById('split-modal-id').value;
+      const splitId = document.getElementById('split-modal-id').value;
       const name = document.getElementById('split-modal-name').value.trim();
       if (!name) return showToast('Введите название дня');
 
-      if (id) {
-        const split = appState.splits.find(s => s.id === id);
+      if (splitId) {
+        const split = appState.splits.find(s => s.id === splitId);
         if (split) split.name = name;
       } else {
         const newId = 'split_' + Date.now();
         appState.splits.push({ id: newId, name, exerciseIds: [] });
         appState.activeSplitId = newId;
       }
+
       saveState();
       closeSplitModal();
       renderProgramsScreen();
-      showToast('День сохранен');
+      showToast('Сохранено');
     }
 
-    function deleteSplit(splitId) {
-      if (appState.splits.length <= 1) return showToast('Нельзя удалить единственный день');
-      openConfirmModal('Удалить тренировочный день?', 'Сами упражнения и их история останутся в базе.', () => {
+    function confirmDeleteSplit(splitId) {
+      openConfirmDialog('Удалить день?', 'Упражнения останутся в общей базе со всей историей.', () => {
         appState.splits = appState.splits.filter(s => s.id !== splitId);
-        if (appState.activeSplitId === splitId) appState.activeSplitId = appState.splits[0].id;
+        if (appState.activeSplitId === splitId) {
+          appState.activeSplitId = appState.splits[0] ? appState.splits[0].id : '';
+        }
         saveState();
         renderProgramsScreen();
-        showToast('День удален');
+        showToast('День удалён');
       });
     }
 
-    function moveExerciseInSplit(splitId, index, dir) {
+    function moveExerciseInSplit(splitId, idx, dir) {
       const split = appState.splits.find(s => s.id === splitId);
       if (!split) return;
-      const target = index + dir;
-      if (target < 0 || target >= split.exerciseIds.length) return;
-      const tmp = split.exerciseIds[index];
-      split.exerciseIds[index] = split.exerciseIds[target];
-      split.exerciseIds[target] = tmp;
+      const targetIdx = idx + dir;
+      if (targetIdx < 0 || targetIdx >= split.exerciseIds.length) return;
+      const temp = split.exerciseIds[idx];
+      split.exerciseIds[idx] = split.exerciseIds[targetIdx];
+      split.exerciseIds[targetIdx] = temp;
       saveState();
       renderProgramsScreen();
     }
 
-    function removeExerciseFromSplit(splitId, index) {
+    function confirmRemoveExerciseFromSplit(splitId, idx) {
       const split = appState.splits.find(s => s.id === splitId);
       if (!split) return;
-      const ex = appState.exercises[split.exerciseIds[index]];
-      const exName = ex ? ex.name : 'это упражнение';
-      openConfirmModal(
-        'Убрать упражнение из дня?',
-        `«${exName}» будет убрано из этого тренировочного дня, но останется в общей базе.`,
-        () => {
-          split.exerciseIds.splice(index, 1);
-          saveState();
-          renderProgramsScreen();
-          showToast('Убрано из дня');
-        }
-      );
+      const ex = appState.exercises[split.exerciseIds[idx]];
+      const exName = ex ? ex.name : 'упражнение';
+      openConfirmDialog('Убрать из дня?', `Убрать «${exName}» из этого тренировочного дня? История сохранится в базе.`, () => {
+        split.exerciseIds.splice(idx, 1);
+        saveState();
+        renderProgramsScreen();
+        showToast('Убрано из дня');
+      });
     }
 
-    // Pick Exercise from Shared Library Modal
+    // Pick Exercise Modal
     function openPickExerciseModal(splitId) {
       document.getElementById('pick-modal-split-id').value = splitId;
       const split = appState.splits.find(s => s.id === splitId);
       const alreadyInSplit = new Set(split ? split.exerciseIds : []);
-      const list = document.getElementById('pick-exercise-list');
-      const allEx = Object.values(appState.exercises);
+      const allExercises = Object.values(appState.exercises);
+      const listEl = document.getElementById('pick-exercise-list');
 
-      if (allEx.length === 0) {
-        list.innerHTML = `<div class="text-center text-xs text-gray-400 py-6">В базе пока нет упражнений</div>`;
+      if (allExercises.length === 0) {
+        listEl.innerHTML = `<div class="text-center text-sm text-gray-500 py-6">В базе пока нет упражнений</div>`;
       } else {
-        list.innerHTML = allEx.map(ex => {
+        listEl.innerHTML = allExercises.map(ex => {
           const added = alreadyInSplit.has(ex.id);
           return `
-            <button onclick="attachExerciseToSplit('${splitId}', '${ex.id}')"
-              class="w-full text-left flex items-center justify-between bg-elevated p-3 rounded-2xl border border-white/10 active:scale-[0.99] transition">
-              <div class="min-w-0 pr-2">
-                <div class="font-bold text-sm text-white truncate">${escapeHTML(ex.name)}</div>
-                <div class="text-xs text-gray-400">${ex.setsCount} подх. • <span class="text-lime">${escapeHTML(ex.repRange)}</span></div>
+            <button type="button" onclick="attachExerciseToSplit('${splitId}', '${ex.id}')"
+              class="w-full text-left bg-elevated/80 hover:bg-elevated border border-white/10 rounded-2xl p-3 flex items-center justify-between gap-2 active:scale-[0.99] transition">
+              <div class="min-w-0">
+                <div class="text-sm font-bold text-white truncate">${escapeHTML(ex.name)}</div>
+                <div class="text-xs text-gray-400">${ex.setsCount} подх. × ${escapeHTML(ex.repRange)}</div>
               </div>
-              <span class="text-xs font-bold ${added ? 'text-gray-400' : 'text-lime'} shrink-0">
-                ${added ? 'Уже в дне +' : '+ Добавить'}
+              <span class="text-xs font-bold px-2.5 py-1 rounded-xl shrink-0 ${added ? 'bg-white/10 text-gray-400' : 'bg-lime/20 text-lime'}">
+                ${added ? 'Добавлено' : '+ Добавить'}
               </span>
             </button>
           `;
@@ -1886,6 +2272,12 @@
     }
 
     // Shared Exercise Library CRUD
+    function stepModalSets(delta) {
+      const setsInput = document.getElementById('ex-modal-sets');
+      const current = parseInt(setsInput.value, 10) || 3;
+      setsInput.value = Math.min(10, Math.max(1, current + delta));
+    }
+
     function openExerciseModal(exId = '', attachToSplitId = '') {
       document.getElementById('ex-modal-ex-id').value = exId;
       document.getElementById('ex-modal-attach-split-id').value = attachToSplitId;
@@ -1893,6 +2285,7 @@
       const nameInput = document.getElementById('ex-modal-name');
       const setsInput = document.getElementById('ex-modal-sets');
       const repsInput = document.getElementById('ex-modal-reps');
+      const linkInput = document.getElementById('ex-modal-link');
 
       if (exId && appState.exercises[exId]) {
         const ex = appState.exercises[exId];
@@ -1900,11 +2293,13 @@
         nameInput.value = ex.name;
         setsInput.value = ex.setsCount;
         repsInput.value = ex.repRange;
+        linkInput.value = ex.link || '';
       } else {
         document.getElementById('ex-modal-title').textContent = 'Новое упражнение в базу';
         nameInput.value = '';
-        setsInput.value = 4;
+        setsInput.value = 3;
         repsInput.value = '8–12';
+        linkInput.value = '';
       }
 
       document.getElementById('exercise-modal').classList.remove('hidden');
@@ -1921,6 +2316,7 @@
       const name = document.getElementById('ex-modal-name').value.trim();
       const setsCount = Math.min(10, Math.max(1, parseInt(document.getElementById('ex-modal-sets').value, 10) || 3));
       const repRange = document.getElementById('ex-modal-reps').value.trim() || '8–12';
+      const link = document.getElementById('ex-modal-link').value.trim();
 
       if (!name) return showToast('Введите название упражнения');
 
@@ -1929,6 +2325,7 @@
         ex.name = name;
         ex.setsCount = setsCount;
         ex.repRange = repRange;
+        ex.link = link;
         syncDraftSets(ex);
       } else {
         const newId = 'ex_' + Date.now();
@@ -1937,6 +2334,7 @@
           name,
           setsCount,
           repRange,
+          link,
           notes: '',
           history: [],
           draftSets: []
@@ -1957,35 +2355,30 @@
     }
 
     function deleteExerciseFromLibrary(exId) {
-      openConfirmModal(
-        'Удалить упражнение из базы?',
-        'Оно будет удалено из всех тренировочных дней вместе со всей историей.',
-        () => {
-          delete appState.exercises[exId];
-          appState.splits.forEach(s => {
-            s.exerciseIds = (s.exerciseIds || []).filter(id => id !== exId);
-          });
-          saveState();
-          renderProgramsScreen();
-          showToast('Упражнение удалено из базы');
-        }
-      );
+      const ex = appState.exercises[exId];
+      if (!ex) return;
+      openConfirmDialog('Удалить из базы?', `Удалить «${ex.name}» и всю его историю тренировок навсегда?`, () => {
+        delete appState.exercises[exId];
+        appState.splits.forEach(s => {
+          s.exerciseIds = (s.exerciseIds || []).filter(id => id !== exId);
+        });
+        saveState();
+        renderProgramsScreen();
+        showToast('Удалено из базы');
+      });
     }
 
     // =========================================================================
-    // DEVELOPER / UI SETTINGS MODAL
+    // DEVELOPER / UI SETTINGS & BACKUP
     // =========================================================================
-    const DEV_SLIDERS_CONFIG = [
-      { key: 'titleFontSize',  label: 'Размер шрифта названия',     min: 18, max: 34 },
-      { key: 'goalFontSize',   label: 'Размер шрифта цели',         min: 10, max: 20 },
-      { key: 'noteFontSize',   label: 'Размер шрифта заметки',      min: 10, max: 20 },
-      { key: 'navHeight',      label: 'Высота нижней панели',       min: 32, max: 64 },
-      { key: 'timerBtnHeight', label: 'Высота кнопок таймера',      min: 30, max: 60 },
-      { key: 'inputRowHeight', label: 'Высота строки ввода весов',  min: 44, max: 80 },
-      { key: 'tableRowHeight', label: 'Высота ряда таблицы',        min: 24, max: 52 },
-      { key: 'topOffset',      label: 'Верхний отступ экрана',      min: 0,  max: 50 },
-      { key: 'bottomOffset',   label: 'Нижний отступ панели',       min: 0,  max: 34 }
-    ];
+    function openProgramsSettingsModal() {
+      applyDevSettingsToCSS();
+      document.getElementById('programs-settings-modal').classList.remove('hidden');
+    }
+
+    function closeProgramsSettingsModal() {
+      document.getElementById('programs-settings-modal').classList.add('hidden');
+    }
 
     function toggleGearVisibility() {
       appState.devSettings.showGear = !appState.devSettings.showGear;
@@ -1994,24 +2387,32 @@
     }
 
     function openDevSettingsModal() {
-      const dateInput = document.getElementById('dev-date-input');
-      dateInput.value = getActiveDateISO();
+      const s = appState.devSettings;
+      document.getElementById('dev-date-input').value = s.customDate || getTodayISO();
 
-      const container = document.getElementById('dev-sliders-container');
-      container.innerHTML = DEV_SLIDERS_CONFIG.map(cfg => {
-        const val = appState.devSettings[cfg.key];
-        return `
-          <div class="bg-elevated/70 p-3 rounded-2xl border border-white/10">
-            <div class="flex items-center justify-between text-xs mb-1.5">
-              <span class="font-semibold text-gray-300">${cfg.label}</span>
-              <span id="dev-val-${cfg.key}" class="font-mono font-bold text-lime">${val} px</span>
-            </div>
-            <input type="range" min="${cfg.min}" max="${cfg.max}" value="${val}"
-              oninput="updateDevSetting('${cfg.key}', parseInt(this.value, 10))"
-              class="w-full accent-lime" />
+      const slidersConfig = [
+        { key: 'topOffset', label: 'Верхний отступ экрана', min: 0, max: 60, unit: 'px' },
+        { key: 'bottomOffset', label: 'Нижний отступ панели', min: 0, max: 34, unit: 'px' },
+        { key: 'titleFontSize', label: 'Размер заголовка упражнения', min: 18, max: 34, unit: 'px' },
+        { key: 'goalFontSize', label: 'Размер текста «Цель»', min: 10, max: 18, unit: 'px' },
+        { key: 'noteFontSize', label: 'Размер шрифта заметки', min: 10, max: 20, unit: 'px' },
+        { key: 'inputRowHeight', label: 'Высота строки подходов', min: 48, max: 76, unit: 'px' },
+        { key: 'tableRowHeight', label: 'Высота ряда таблицы', min: 26, max: 48, unit: 'px' },
+        { key: 'timerBtnHeight', label: 'Высота кнопок таймера', min: 32, max: 56, unit: 'px' },
+        { key: 'navHeight', label: 'Высота нижней панели', min: 34, max: 64, unit: 'px' }
+      ];
+
+      document.getElementById('dev-sliders-container').innerHTML = slidersConfig.map(item => `
+        <div class="bg-elevated/70 p-3 rounded-2xl border border-white/10">
+          <div class="flex items-center justify-between text-xs mb-1.5">
+            <span class="font-semibold text-gray-300">${item.label}</span>
+            <span id="slider-val-${item.key}" class="font-mono font-bold text-lime">${s[item.key]}${item.unit}</span>
           </div>
-        `;
-      }).join('');
+          <input type="range" min="${item.min}" max="${item.max}" value="${s[item.key]}"
+            oninput="updateDevSetting('${item.key}', Number(this.value)); document.getElementById('slider-val-${item.key}').textContent = this.value + '${item.unit}'"
+            class="w-full accent-[#CCFF00]" />
+        </div>
+      `).join('');
 
       document.getElementById('dev-modal').classList.remove('hidden');
     }
@@ -2020,20 +2421,19 @@
       document.getElementById('dev-modal').classList.add('hidden');
     }
 
-    function updateDevSetting(key, value) {
-      appState.devSettings[key] = value;
-      const labelEl = document.getElementById(`dev-val-${key}`);
-      if (labelEl) labelEl.textContent = `${value} px`;
+    function updateDevSetting(key, val) {
+      appState.devSettings[key] = val;
       saveState();
       applyDevSettingsToCSS();
-      renderWorkoutScreen();
+      if (!document.getElementById('tab-workout').classList.contains('hidden')) {
+        renderWorkoutScreen();
+      }
     }
 
     function resetDevDateToToday() {
-      appState.devSettings.customDate = '';
-      document.getElementById('dev-date-input').value = getTodayISO();
-      saveState();
-      renderWorkoutScreen();
+      const today = getTodayISO();
+      document.getElementById('dev-date-input').value = today;
+      updateDevSetting('customDate', '');
       showToast('Установлена сегодняшняя дата');
     }
 
@@ -2043,25 +2443,23 @@
       saveState();
       applyDevSettingsToCSS();
       openDevSettingsModal();
-      renderWorkoutScreen();
+      if (!document.getElementById('tab-workout').classList.contains('hidden')) {
+        renderWorkoutScreen();
+      }
       showToast('Размеры сброшены');
     }
 
-    // =========================================================================
-    // BACKUP EXPORT / IMPORT / RESET
-    // =========================================================================
     function exportBackupJSON() {
-      const dataStr = JSON.stringify(appState, null, 2);
-      const blob = new Blob([dataStr], { type: 'application/json' });
+      const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `gymlog_backup_${getTodayISO()}.json`;
+      a.download = `gymlog-backup-${getTodayISO()}.json`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      showToast('Файл резервной копии скачан');
+      showToast('Резервная копия скачана');
     }
 
     function importBackupJSON(event) {
@@ -2072,16 +2470,16 @@
         try {
           const parsed = JSON.parse(e.target.result);
           if (!parsed || !parsed.exercises || !Array.isArray(parsed.splits)) {
-            throw new Error('Неверный формат');
+            throw new Error('Invalid format');
           }
           parsed.devSettings = { ...getDefaultDevSettings(), ...(parsed.devSettings || {}) };
           appState = parsed;
           saveState();
           applyDevSettingsToCSS();
           renderProgramsScreen();
-          showToast('База успешно восстановлена!');
+          showToast('База успешно загружена');
         } catch (err) {
-          showToast('Ошибка: некорректный JSON файл');
+          showToast('Ошибка: неверный файл JSON');
         }
       };
       reader.readAsText(file);
@@ -2089,22 +2487,17 @@
     }
 
     function confirmResetDemo() {
-      openConfirmModal(
-        'Сбросить все данные?',
-        'Текущие программы и записи будут заменены стандартными демо-тренировками.',
-        () => {
-          appState = createDemoData();
-          saveState();
-          currentSlideIndex = 0;
-          applyDevSettingsToCSS();
-          renderProgramsScreen();
-          showToast('Демо-данные восстановлены');
-        }
-      );
+      openConfirmDialog('Сбросить базу?', 'Все ваши тренировки будут заменены демонстрационными данными.', () => {
+        appState = createDemoData();
+        saveState();
+        applyDevSettingsToCSS();
+        renderProgramsScreen();
+        showToast('Сброшено к демо-данным');
+      });
     }
 
-    // Custom Confirm Modal
-    function openConfirmModal(title, desc, onConfirm) {
+    // Confirm Modal Helpers
+    function openConfirmDialog(title, desc, onConfirm) {
       document.getElementById('confirm-title').textContent = title;
       document.getElementById('confirm-desc').textContent = desc;
       confirmCallback = onConfirm;
@@ -2127,6 +2520,12 @@
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;');
+    }
+
+    function normalizeUrl(url) {
+      const trimmed = String(url || '').trim();
+      if (!trimmed) return '';
+      return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
     }
 
     // Block iOS Safari pinch-zoom gestures
