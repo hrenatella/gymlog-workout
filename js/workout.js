@@ -716,3 +716,63 @@ function commitWorkoutSession(exId, targetDate) {
   refreshExerciseSlide(exId);
   showToast(`Записано за ${formatShortDate(targetDate)}`);
 }
+
+// Keyboard: put the focused field right above the on-screen keyboard.
+// iOS scrolls a focused field to the middle of the free area, which leaves a big gap above the keyboard.
+const KEYBOARD_GAP_PX = 4;   // space between the field and the keyboard (0 = flush)
+const KEYBOARD_MIN_PX = 80;  // smaller changes of the visual viewport are not a keyboard
+
+function getKeyboardHeight() {
+  const vv = window.visualViewport;
+  if (!vv) return 0;
+  return Math.max(0, window.innerHeight - (vv.offsetTop + vv.height));
+}
+
+function getFocusedSlideField() {
+  const el = document.activeElement;
+  if (!el || !el.matches || !el.matches('input, textarea')) return null;
+  return el.closest('.swipe-slide') ? el : null;
+}
+
+function releaseKeyboardSpace() {
+  document.querySelectorAll('.swipe-slide').forEach(slide => {
+    if (slide.style.paddingBottom) slide.style.paddingBottom = '';
+  });
+}
+
+function alignFocusedField() {
+  const vv = window.visualViewport;
+  const el = getFocusedSlideField();
+  if (!vv || !el) return;
+  const slide = el.closest('.swipe-slide');
+  const kb = getKeyboardHeight();
+  if (kb < KEYBOARD_MIN_PX) {
+    releaseKeyboardSpace();
+    return;
+  }
+  // Extra scroll room, so even the last row can rise above the keyboard
+  slide.style.paddingBottom = `${kb + 16}px`;
+  // The field's box (not the whole row) goes right above the free area; both measured in the same coordinates
+  const box = el.parentElement.getBoundingClientRect();
+  const delta = box.bottom - (vv.offsetTop + vv.height) + KEYBOARD_GAP_PX;
+  if (Math.abs(delta) > 1) slide.scrollTop += delta;
+}
+
+(function setupKeyboardAlignment() {
+  const vv = window.visualViewport;
+  if (!vv) return;
+  let timers = [];
+  // iOS finishes its own scrolling after the keyboard animation, so we correct it a few times
+  const schedule = () => {
+    timers.forEach(clearTimeout);
+    timers = [0, 120, 350].map(ms => setTimeout(() => requestAnimationFrame(alignFocusedField), ms));
+  };
+  vv.addEventListener('resize', schedule);
+  vv.addEventListener('scroll', schedule);
+  document.addEventListener('focusin', e => {
+    if (e.target.closest && e.target.closest('.swipe-slide')) schedule();
+  });
+  document.addEventListener('focusout', () => {
+    setTimeout(() => { if (!getFocusedSlideField()) releaseKeyboardSpace(); }, 100);
+  });
+})();
