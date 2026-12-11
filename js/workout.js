@@ -719,26 +719,33 @@ function commitWorkoutSession(exId, targetDate) {
   showToast(`Записано за ${formatShortDate(targetDate)}`);
 }
 
-// Клавиатура: нижние панели уходят под неё, поле стоит над ней с зазором в одну строку ввода.
-const KEYBOARD_MIN_PX = 80;       // меньшее изменение visualViewport — не клавиатура
-const KEYBOARD_SETTLE_MS = 120;   // тишина событий, после которой считаем клавиатуру установившейся
-const INPUT_ROW_SPACING_PX = 8;   // space-y-2 между строками
+// Клавиатура: приложение подгоняется под видимую область над ней.
+const KEYBOARD_MIN_PX = 80;
+const KEYBOARD_SETTLE_MS = 120;
+const RELEASE_DELAY_MS = 350;
+const INPUT_ROW_SPACING_PX = 8;
 const GAP_TOLERANCE_PX = 6;
+const SLIDE_BASE_PAD_PX = 64; // pb-16 у .swipe-slide
 const KB_HEIGHT_KEY = 'gymlog_kb_height';
 
 let keyboardOpen = false;
 let aligning = false;
-let panResetDone = false;
 let lockedScrollLeft = 0;
+let baseHeight = window.innerHeight;
+let releaseTimer = null;
+let keyboardAlignTimer = null;
 let lastKeyboardHeight = (() => {
   const v = parseInt(localStorage.getItem(KB_HEIGHT_KEY), 10);
   return v >= 200 && v <= 600 ? v : 0;
 })();
 
+window.addEventListener('resize', () => { if (!keyboardOpen) baseHeight = window.innerHeight; });
+window.addEventListener('orientationchange', () => { if (!keyboardOpen) setTimeout(() => { baseHeight = window.innerHeight; }, 300); });
+
 function getKeyboardHeight() {
   const vv = window.visualViewport;
   if (!vv) return 0;
-  return Math.max(0, window.innerHeight - (vv.offsetTop + vv.height));
+  return Math.max(0, baseHeight - (vv.offsetTop + vv.height));
 }
 
 function getFocusedSlideField() {
@@ -752,16 +759,22 @@ function getInputRowStride() {
   return (h > 0 ? h : 62) + INPUT_ROW_SPACING_PX;
 }
 
-function setKeyboardOpen(open) {
-  if (keyboardOpen === open) return;
-  keyboardOpen = open;
-  document.documentElement.classList.toggle('keyboard-open', open);
-  if (!open) releaseKeyboardSpace();
+// body = видимая область: высота visualViewport и сдвиг на его offsetTop (гасит панорамирование iOS)
+function fitAppToViewport() {
+  const vv = window.visualViewport;
+  if (!vv) return;
+  document.body.style.height = vv.height + 'px';
+  document.body.style.transform = `translateY(${vv.offsetTop}px)`;
 }
 
-// Запас снизу, чтобы даже последняя строка могла подняться над клавиатурой
-function reserveKeyboardSpace(slide, kb) {
-  slide.style.paddingBottom = `${kb + getInputRowStride() + 16}px`;
+function resetAppViewport() {
+  document.body.style.height = '';
+  document.body.style.transform = '';
+}
+
+// Запас снизу ровно в одну строку ввода: последняя строка может подняться, лишнего скролла нет
+function reserveKeyboardSpace(slide) {
+  slide.style.paddingBottom = getInputRowStride() + 'px';
   slide.style.overflowY = 'auto';
 }
 
@@ -770,6 +783,49 @@ function releaseKeyboardSpace() {
     slide.style.paddingBottom = '';
     slide.style.overflowY = '';
   });
+  if (typeof updateSlideScrollLock === 'function') updateSlideScrollLock();
+}
+
+function openKeyboardUI(slide) {
+  clearTimeout(releaseTimer);
+  const wasOpen = keyboardOpen;
+  keyboardOpen = true;
+  document.documentElement.classList.add('keyboard-open');
+
+  if (getKeyboardHeight() >= KEYBOARD_MIN_PX) {
+    fitAppToViewport();
+  } else if (!wasOpen) {
+    // Клавиатура ещё не выехала: берём последнюю известную высоту
+    const kb = lastKeyboardHeight || Math.round(baseHeight * 0.4);
+    document.body.style.height = (baseHeight - kb) + 'px';
+  }
+  reserveKeyboardSpace(slide);
+}
+
+// Вызывается в начале закрытия клавиатуры: панели возвращаются, пока клавиатура ещё их закрывает
+function closeKeyboardUI() {
+  if (!keyboardOpen) return;
+  keyboardOpen = false;
+  clearTimeout(keyboardAlignTimer);
+
+  const extra = lastKeyboardHeight || 300;
+  const slides = [...document.querySelectorAll('.swipe-slide')].filter(s => s.style.paddingBottom);
+  // Временно держим запас, чтобы расширение слайда не дёрнуло контент
+  slides.forEach(s => {
+    s.style.paddingBottom = ((parseFloat(s.style.paddingBottom) || 0) + extra) + 'px';
+  });
+
+  document.documentElement.classList.remove('keyboard-open');
+  resetAppViewport();
+
+  slides.forEach(s => {
+    const pad = parseFloat(s.style.paddingBottom) || 0;
+    const natural = Math.max(0, s.scrollHeight - pad + SLIDE_BASE_PAD_PX - s.clientHeight);
+    if (s.scrollTop > natural + 1) s.scrollTo({ top: natural, behavior: 'smooth' });
+  });
+
+  clearTimeout(releaseTimer);
+  releaseTimer = setTimeout(() => { if (!keyboardOpen) releaseKeyboardSpace(); }, RELEASE_DELAY_MS);
 }
 
 // Оставлено для совместимости с другими файлами
@@ -777,30 +833,20 @@ function updateKeyboardState() {
   return keyboardOpen;
 }
 
-// Один раз после того, как iOS закончил анимацию и панорамирование
 function alignFocusedField() {
   const vv = window.visualViewport;
   const el = getFocusedSlideField();
-  if (!vv || !el) return;
+  if (!vv || !el || !keyboardOpen) return;
 
   const kb = getKeyboardHeight();
   if (kb < KEYBOARD_MIN_PX) return;
-  setKeyboardOpen(true);
 
   if (kb !== lastKeyboardHeight) {
     lastKeyboardHeight = kb;
     try { localStorage.setItem(KB_HEIGHT_KEY, String(kb)); } catch (e) {}
   }
+  fitAppToViewport();
 
-  // iOS сам сдвинул страницу целиком: возвращаем один раз, шапка остаётся на месте
-  if (vv.offsetTop > 1 && !panResetDone) {
-    panResetDone = true;
-    window.scrollTo(0, 0);
-    scheduleKeyboardAlign();
-    return;
-  }
-
-  // Горизонтальная карусель не должна уезжать из-за фокуса
   const carousel = document.getElementById('exercise-carousel');
   if (carousel && Math.abs(carousel.scrollLeft - lockedScrollLeft) > 1) {
     carousel.scrollTo({ left: lockedScrollLeft, behavior: 'instant' });
@@ -808,19 +854,18 @@ function alignFocusedField() {
 
   const slide = el.closest('.swipe-slide');
   const stride = getInputRowStride();
-  reserveKeyboardSpace(slide, kb);
+  reserveKeyboardSpace(slide);
 
-  // Зазор между низом строки с полем и верхом клавиатуры должен быть не меньше одной строки
+  // Между низом строки с полем и клавиатурой должна помещаться ещё одна строка ввода
   const gap = (vv.offsetTop + vv.height) - el.parentElement.getBoundingClientRect().bottom;
   const delta = stride - gap;
-  if (delta <= GAP_TOLERANCE_PX) return; // поле уже достаточно высоко: не двигаем (нет прыжков между полями)
+  if (delta <= GAP_TOLERANCE_PX) return;
 
   aligning = true;
   slide.scrollTo({ top: slide.scrollTop + delta, behavior: 'smooth' });
   setTimeout(() => { aligning = false; }, 450);
 }
 
-let keyboardAlignTimer = null;
 function scheduleKeyboardAlign() {
   if (aligning) return;
   clearTimeout(keyboardAlignTimer);
@@ -831,29 +876,30 @@ function scheduleKeyboardAlign() {
   const vv = window.visualViewport;
   if (!vv) return;
 
+  let rafId = 0;
   const onViewportChange = () => {
-    if (keyboardOpen || getFocusedSlideField()) scheduleKeyboardAlign();
+    if (!keyboardOpen) return;
+    cancelAnimationFrame(rafId);
+    rafId = requestAnimationFrame(() => {
+      if (getKeyboardHeight() >= KEYBOARD_MIN_PX) fitAppToViewport();
+    });
+    scheduleKeyboardAlign();
   };
   vv.addEventListener('resize', onViewportChange);
   vv.addEventListener('scroll', onViewportChange);
 
-  document.addEventListener('focusin', e => {
+  document.addEventListener('focusin', () => {
     const field = getFocusedSlideField();
-    if (!field || !e.target.closest || !e.target.closest('.swipe-slide')) return;
+    if (!field) return;
     const carousel = document.getElementById('exercise-carousel');
     lockedScrollLeft = carousel ? carousel.scrollLeft : 0;
-    panResetDone = false;
-    // Сразу, не дожидаясь клавиатуры: прячем панели и готовим запас прокрутки
-    const kb = getKeyboardHeight();
-    const estimate = kb >= KEYBOARD_MIN_PX ? kb : (lastKeyboardHeight || Math.round(window.innerHeight * 0.4));
-    setKeyboardOpen(true);
-    reserveKeyboardSpace(field.closest('.swipe-slide'), estimate);
+    openKeyboardUI(field.closest('.swipe-slide'));
     scheduleKeyboardAlign();
   });
 
-  document.addEventListener('focusout', () => {
-    setTimeout(() => {
-      if (!getFocusedSlideField()) setKeyboardOpen(false);
-    }, 120);
+  document.addEventListener('focusout', e => {
+    const next = e.relatedTarget;
+    if (next && next.matches && next.matches('input, textarea') && next.closest && next.closest('.swipe-slide')) return;
+    setTimeout(() => { if (!getFocusedSlideField()) closeKeyboardUI(); }, 0);
   });
 })();
