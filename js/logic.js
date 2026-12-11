@@ -1,0 +1,167 @@
+// GYM LOG: бизнес-логика без работы с DOM: черновики подходов, шаг веса, данные графиков, статус копии.
+// Обычный (не модульный) скрипт: общая глобальная область видимости, порядок загрузки задан в index.html.
+
+// Sort history chronologically (oldest -> newest at bottom)
+function getSortedHistory(ex) {
+  if (!Array.isArray(ex.history)) return [];
+  return [...ex.history].sort((a, b) => a.date.localeCompare(b.date));
+}
+
+// Smart Draft Sets Initialization:
+// Resets ONLY when activeDate differs from last recorded date & draftDate (new day).
+// On reset: Set 1 uses planned workout (w, r, or both) if available, otherwise max weight from last workout.
+// Plain data in, plain data out: no DOM and no clock (the date is a parameter).
+// Brings the exercise's draft to the state for `activeDate`. Returns true if anything changed.
+function syncDraftSets(ex, activeDate = getActiveDateISO()) {
+  const draftSnapshot = () => JSON.stringify([ex.draftSets, ex.draftDate, ex.draftSetsCustom, ex.planSet, ex.planEnabled, ex.nextPlan]);
+  const before = draftSnapshot();
+
+  if (!Array.isArray(ex.draftSets)) ex.draftSets = [];
+  if (!ex.planSet || typeof ex.planSet !== 'object') {
+    ex.planSet = { w: '', r: '', mod: 'rir1' };
+  }
+
+  const sorted = getSortedHistory(ex);
+  const lastSession = sorted.length > 0 ? sorted[sorted.length - 1] : null;
+  const isLastSessionToday = lastSession && lastSession.date === activeDate;
+  const isNewDay = ex.draftDate && ex.draftDate !== activeDate && !isLastSessionToday;
+
+  if (isNewDay) {
+    ex.draftSets = [];
+    ex.draftSetsCustom = false; // a new day starts from the template set count
+    ex.draftDate = activeDate;
+
+    const plan = (ex.nextPlan && (ex.nextPlan.w !== '' || ex.nextPlan.r !== ''))
+      ? ex.nextPlan
+      : (ex.planEnabled && (ex.planSet.w !== '' || ex.planSet.r !== '') ? ex.planSet : null);
+
+    if (plan) {
+      ex.draftSets.push({
+        w: plan.w !== '' && plan.w !== undefined ? plan.w : '',
+        r: plan.r !== '' && plan.r !== undefined ? plan.r : '',
+        mod: plan.mod || 'rir1'
+      });
+      ex.nextPlan = null;
+      ex.planEnabled = false;
+      ex.planSet = { w: '', r: '', mod: 'rir1' };
+    }
+  } else if (!ex.draftDate) {
+    ex.draftDate = activeDate;
+    if (isLastSessionToday && ex.draftSets.length === 0) {
+      ex.draftSets = lastSession.sets.map(s => ({
+        w: s.w !== undefined ? s.w : '',
+        r: s.r !== undefined ? s.r : '',
+        mod: s.mod || 'rir1'
+      }));
+      ex.draftSetsCustom = ex.draftSets.length !== ex.setsCount;
+    }
+  }
+
+  const prevSessions = sorted.filter(h => h.date !== activeDate);
+  const refSession = prevSessions.length > 0 ? prevSessions[prevSessions.length - 1].sets : [];
+  const maxLastWeight = refSession.length > 0
+    ? Math.max(...refSession.map(s => parseFloat(s.w) || 0))
+    : '';
+
+  // Today's set count follows the template unless the user changed it on the card (+/- set)
+  const targetCount = ex.draftSetsCustom
+    ? Math.min(MAX_SETS, Math.max(1, ex.draftSets.length))
+    : ex.setsCount;
+  while (ex.draftSets.length < targetCount) {
+    const idx = ex.draftSets.length;
+    ex.draftSets.push({
+      w: idx === 0 && maxLastWeight !== '' ? maxLastWeight : '',
+      r: '',
+      mod: 'rir1'
+    });
+  }
+  if (ex.draftSets.length > targetCount) {
+    ex.draftSets = ex.draftSets.slice(0, targetCount);
+  }
+
+  return draftSnapshot() !== before;
+}
+
+// Called before drawing: the draft is prepared (and saved if it changed) outside of the render functions
+function syncExerciseDraft(ex) {
+  if (syncDraftSets(ex)) saveState();
+}
+
+function getActiveSplit() {
+  let split = appState.splits.find(s => s.id === appState.activeSplitId);
+  if (!split && appState.splits.length > 0) {
+    split = appState.splits[0];
+    appState.activeSplitId = split.id;
+  }
+  return split;
+}
+
+function getPeriodCutoffISO(period) {
+  const days = PERIOD_DAYS[period];
+  if (!days) return null; // 'all'
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() - days);
+  return dateToISO(d);
+}
+
+function getValidChartSets(session) {
+  return (session.sets || []).filter(s => (parseFloat(s.w) || 0) > 0 && (parseInt(s.r, 10) || 0) > 0);
+}
+
+function computeSessionMetric(session, metric) {
+  const validSets = getValidChartSets(session);
+  if (validSets.length === 0) return null;
+  if (metric === 'tonnage') {
+    return round2(validSets.reduce((acc, s) => acc + parseFloat(s.w) * parseInt(s.r, 10), 0));
+  }
+  if (metric === 'e1rm') {
+    return Math.max(...validSets.map(s => Math.round(parseFloat(s.w) * (1 + parseInt(s.r, 10) / 30) * 10) / 10));
+  }
+  return Math.max(...validSets.map(s => parseFloat(s.w)));
+}
+
+// pr: best value over the WHOLE history; points: only sessions inside the selected period
+function computeChartData(ex, metric, period) {
+  const all = getSortedHistory(ex)
+    .map(session => ({ session, val: computeSessionMetric(session, metric) }))
+    .filter(p => p.val !== null);
+  const pr = all.length > 0 ? Math.max(...all.map(p => p.val)) : null;
+  const cutoff = getPeriodCutoffISO(period);
+  const points = cutoff ? all.filter(p => p.session.date >= cutoff) : all;
+  return { pr, points, hasAny: all.length > 0 };
+}
+
+function getStepW(ex) {
+  const v = parseFloat(ex && ex.stepW);
+  return v > 0 ? v : DEFAULT_STEP_W;
+}
+
+function normalizeStepW(raw) {
+  const v = parseDecimal(raw);
+  if (!(v > 0)) return DEFAULT_STEP_W;
+  return round2(Math.min(50, Math.max(0.25, v)));
+}
+
+// First number of a range like "6–8" -> 6
+function parseRangeLow(rangeStr) {
+  const m = String(rangeStr || '').match(/\d+/);
+  return m ? parseInt(m[0], 10) : 0;
+}
+
+function getDaysSince(timestamp) {
+  const startOf = t => {
+    const d = new Date(t);
+    d.setHours(0, 0, 0, 0);
+    return d.getTime();
+  };
+  return Math.round((startOf(Date.now()) - startOf(timestamp)) / 86400000);
+}
+
+function getBackupStatus() {
+  const ts = appState.devSettings && appState.devSettings.lastBackupAt;
+  if (!ts) return { text: 'Копию ещё не сохраняли', stale: true };
+  const days = getDaysSince(ts);
+  const when = days <= 0 ? 'сегодня' : days === 1 ? 'вчера' : `${days} дн. назад`;
+  return { text: `Последняя копия: ${when}`, stale: days >= BACKUP_STALE_DAYS };
+}

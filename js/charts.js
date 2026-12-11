@@ -1,0 +1,367 @@
+// GYM LOG: экран графиков.
+// Обычный (не модульный) скрипт: общая глобальная область видимости, порядок загрузки задан в index.html.
+
+let activeChartMetric = 'maxWeight';
+
+let activeChartPeriod = 'all';
+
+let chartInstance = null;
+
+let chartSessionsData = [];
+
+let chartValuesData = [];
+
+let selectedChartPointIndex = -1;
+
+function initChartsScreen() {
+  const select = document.getElementById('chart-exercise-select');
+  const allExercises = Object.values(appState.exercises);
+
+  if (allExercises.length === 0) {
+    select.innerHTML = `<option value="">Нет упражнений</option>`;
+    document.getElementById('chart-exercise-pos').textContent = '';
+    renderChartView();
+    return;
+  }
+
+  const prevSelected = select.value;
+  select.innerHTML = allExercises.map(ex =>
+    `<option value="${ex.id}" ${ex.id === prevSelected ? 'selected' : ''}>${escapeHTML(ex.name)}</option>`
+  ).join('');
+
+  updateChartExerciseCounter();
+  renderChartView();
+}
+
+function updateChartExerciseCounter() {
+  const select = document.getElementById('chart-exercise-select');
+  const posEl = document.getElementById('chart-exercise-pos');
+  if (!select || !posEl) return;
+  const total = select.options.length;
+  const idx = select.selectedIndex;
+  posEl.textContent = total > 0 && idx >= 0 ? `${idx + 1} / ${total}` : '';
+}
+
+function handleChartExerciseSelect() {
+  selectedChartPointIndex = -1;
+  updateChartExerciseCounter();
+  renderChartView();
+}
+
+function stepChartExercise(delta) {
+  const select = document.getElementById('chart-exercise-select');
+  if (!select || select.options.length <= 1) return;
+  const total = select.options.length;
+  const nextIdx = (select.selectedIndex + delta + total) % total;
+  select.selectedIndex = nextIdx;
+  if (navigator.vibrate) {
+    try { navigator.vibrate(10); } catch (e) {}
+  }
+  handleChartExerciseSelect();
+}
+
+function setChartMetric(metric) {
+  activeChartMetric = metric;
+  ['maxWeight', 'tonnage', 'e1rm'].forEach(m => {
+    const btn = document.getElementById(`metric-btn-${m}`);
+    if (m === metric) {
+      btn.classList.add('bg-lime', 'text-black');
+      btn.classList.remove('text-gray-400');
+    } else {
+      btn.classList.remove('bg-lime', 'text-black');
+      btn.classList.add('text-gray-400');
+    }
+  });
+  renderChartView();
+}
+
+function setChartPeriod(period) {
+  activeChartPeriod = period;
+  selectedChartPointIndex = -1;
+  ['1m', '3m', '6m', '1y', 'all'].forEach(p => {
+    const btn = document.getElementById(`period-btn-${p}`);
+    if (!btn) return;
+    if (p === period) {
+      btn.classList.add('bg-elevated', 'text-white');
+      btn.classList.remove('text-gray-400');
+    } else {
+      btn.classList.remove('bg-elevated', 'text-white');
+      btn.classList.add('text-gray-400');
+    }
+  });
+  renderChartView();
+}
+
+function selectChartPoint(idx, triggerHaptic = false) {
+  if (idx < 0 || idx >= chartSessionsData.length) return;
+  if (triggerHaptic && idx !== selectedChartPointIndex && navigator.vibrate) {
+    try { navigator.vibrate(8); } catch (e) {}
+  }
+  selectedChartPointIndex = idx;
+
+  const session = chartSessionsData[idx];
+  const val = chartValuesData[idx];
+  const lastEl = document.getElementById('chart-stat-last');
+  const lastLabelEl = document.getElementById('chart-stat-last-label');
+  const detailsCard = document.getElementById('chart-point-details');
+  const dateBadge = document.getElementById('chart-detail-date');
+  const metricBadge = document.getElementById('chart-detail-metric-badge');
+  const setsWrap = document.getElementById('chart-detail-sets');
+
+  if (lastEl) lastEl.textContent = `${val} кг`;
+  if (lastLabelEl) lastLabelEl.textContent = `Точка (${formatShortDate(session.date)})`;
+
+  if (detailsCard && session) {
+    detailsCard.classList.remove('hidden');
+    dateBadge.textContent = formatShortDate(session.date);
+    const metricNames = { maxWeight: 'Макс. вес', tonnage: 'Тоннаж', e1rm: '1ПМ' };
+    metricBadge.textContent = `${metricNames[activeChartMetric] || ''}: ${val} кг`;
+
+    const validSets = (session.sets || []).filter(s => s.w !== '' || s.r !== '');
+    setsWrap.innerHTML = validSets.map((s, setIdx) => {
+      const modMeta = getModifierMeta(s.mod);
+      return `
+            <span class="inline-flex items-center bg-oled border border-white/10 rounded-xl px-2.5 py-1 text-xs font-mono">
+              <span class="text-gray-500 mr-1">${setIdx + 1}:</span>
+              <span class="font-extrabold text-white">${s.w || 0}</span>
+              <span class="text-gray-500 mx-0.5">×</span>
+              <span class="font-extrabold ${modMeta.colorClass}">${s.r || 0}</span>
+            </span>
+          `;
+    }).join('');
+  }
+
+  if (chartInstance) {
+    chartInstance.draw();
+  }
+}
+
+// Custom Chart.js Crosshair & Active Point Highlight Plugin
+const chartScrubCrosshairPlugin = {
+  id: 'chartScrubCrosshair',
+  afterDatasetsDraw(chart) {
+    if (selectedChartPointIndex < 0) return;
+    const meta = chart.getDatasetMeta(0);
+    if (!meta || !meta.data || !meta.data[selectedChartPointIndex]) return;
+
+    const point = meta.data[selectedChartPointIndex];
+    const { ctx, chartArea } = chart;
+    if (!chartArea) return;
+
+    ctx.save();
+    // Vertical dashed crosshair line
+    ctx.beginPath();
+    ctx.setLineDash([4, 4]);
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = 'rgba(204, 255, 0, 0.55)';
+    ctx.moveTo(point.x, chartArea.top);
+    ctx.lineTo(point.x, chartArea.bottom);
+    ctx.stroke();
+
+    // Outer glow ring around selected point
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.arc(point.x, point.y, 8, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(204, 255, 0, 0.25)';
+    ctx.fill();
+
+    // Inner bright point
+    ctx.beginPath();
+    ctx.arc(point.x, point.y, 5, 0, Math.PI * 2);
+    ctx.fillStyle = '#CCFF00';
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#000000';
+    ctx.stroke();
+    ctx.restore();
+  }
+};
+
+function renderChartView() {
+  const exId = document.getElementById('chart-exercise-select').value;
+  const ex = appState.exercises[exId];
+  const emptyMsg = document.getElementById('chart-empty-msg');
+  const canvasWrap = document.getElementById('chart-canvas-container');
+  const detailsCard = document.getElementById('chart-point-details');
+
+  const prEl = document.getElementById('chart-stat-pr');
+  const lastEl = document.getElementById('chart-stat-last');
+  const diffEl = document.getElementById('chart-stat-diff');
+
+  if (!ex || !ex.history || ex.history.length === 0) {
+    emptyMsg.textContent = 'Недостаточно записей для построения графика';
+    emptyMsg.classList.remove('hidden');
+    canvasWrap.classList.add('hidden');
+    if (detailsCard) detailsCard.classList.add('hidden');
+    chartSessionsData = [];
+    chartValuesData = [];
+    prEl.textContent = '—';
+    lastEl.textContent = '—';
+    diffEl.textContent = '—';
+    return;
+  }
+
+  const data = computeChartData(ex, activeChartMetric, activeChartPeriod);
+  const labels = data.points.map(p => formatShortDate(p.session.date));
+  const values = data.points.map(p => p.val);
+
+  chartSessionsData = data.points.map(p => p.session);
+  chartValuesData = values;
+
+  if (values.length === 0) {
+    emptyMsg.textContent = data.hasAny
+      ? 'За выбранный период тренировок нет'
+      : 'Недостаточно записей для построения графика';
+    emptyMsg.classList.remove('hidden');
+    canvasWrap.classList.add('hidden');
+    if (detailsCard) detailsCard.classList.add('hidden');
+    prEl.textContent = data.pr !== null ? `${data.pr} кг` : '—';
+    lastEl.textContent = '—';
+    diffEl.textContent = '—';
+    return;
+  }
+
+  emptyMsg.classList.add('hidden');
+  canvasWrap.classList.remove('hidden');
+
+  const pr = data.pr; // all-time record, independent of the selected period
+  const first = values[0];
+  const last = values[values.length - 1];
+  const diff = round2(last - first);
+
+  prEl.textContent = `${pr} кг`;
+  diffEl.textContent = `${diff >= 0 ? '+' : ''}${diff} кг`;
+  diffEl.className = `text-base font-extrabold font-mono mt-0.5 ${diff >= 0 ? 'text-emerald-400' : 'text-red-400'}`;
+
+  const ctx = document.getElementById('progress-chart').getContext('2d');
+  if (chartInstance) chartInstance.destroy();
+
+  chartInstance = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        data: values,
+        borderColor: '#CCFF00',
+        backgroundColor: 'rgba(204, 255, 0, 0.14)',
+        borderWidth: 3,
+        pointBackgroundColor: '#CCFF00',
+        pointBorderColor: '#000000',
+        pointBorderWidth: 2,
+        pointRadius: values.length > 20 ? 3 : 4.5,
+        pointHoverRadius: 6,
+        fill: true,
+        tension: 0.3
+      }]
+    },
+    plugins: [chartScrubCrosshairPlugin],
+    options: {
+      locale: 'en-US', // dot as decimal separator on axes
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: { duration: 180 },
+      interaction: {
+        mode: 'index',
+        intersect: false
+      },
+      plugins: {
+        legend: { display: false },
+        tooltip: { enabled: false }
+      },
+      scales: {
+        x: {
+          grid: { color: 'rgba(255,255,255,0.06)' },
+          ticks: {
+            color: '#9CA3AF',
+            maxTicksLimit: 7,
+            font: { size: 11, family: 'Inter' }
+          }
+        },
+        y: {
+          grid: { color: 'rgba(255,255,255,0.06)' },
+          ticks: { color: '#9CA3AF', font: { size: 11, family: 'Inter' } }
+        }
+      }
+    }
+  });
+
+  const defaultIdx = (selectedChartPointIndex >= 0 && selectedChartPointIndex < values.length)
+    ? selectedChartPointIndex
+    : values.length - 1;
+  selectChartPoint(defaultIdx, false);
+}
+
+// Touch / Mouse Scrubbing on Chart Canvas (Stocks-style finger drag)
+(function setupChartTouchInteractions() {
+  const container = document.getElementById('chart-canvas-container');
+  const swipeZone = document.getElementById('charts-swipe-zone');
+
+  function scrubAtClientX(clientX) {
+    if (!chartInstance || chartSessionsData.length === 0) return;
+    const canvas = chartInstance.canvas;
+    const rect = canvas.getBoundingClientRect();
+    const x = clientX - rect.left;
+    const meta = chartInstance.getDatasetMeta(0);
+    if (!meta || !meta.data || meta.data.length === 0) return;
+
+    let closestIdx = 0;
+    let minDist = Infinity;
+    meta.data.forEach((pt, idx) => {
+      const d = Math.abs(pt.x - x);
+      if (d < minDist) {
+        minDist = d;
+        closestIdx = idx;
+      }
+    });
+    selectChartPoint(closestIdx, true);
+  }
+
+  if (container) {
+    let isScrubbing = false;
+    container.addEventListener('touchstart', (e) => {
+      if (e.touches && e.touches.length === 1) {
+        isScrubbing = true;
+        scrubAtClientX(e.touches[0].clientX);
+      }
+    }, { passive: true });
+
+    container.addEventListener('touchmove', (e) => {
+      if (!isScrubbing || !e.touches || e.touches.length !== 1) return;
+      e.preventDefault();
+      scrubAtClientX(e.touches[0].clientX);
+    }, { passive: false });
+
+    container.addEventListener('touchend', () => { isScrubbing = false; });
+    container.addEventListener('touchcancel', () => { isScrubbing = false; });
+
+    container.addEventListener('mousedown', (e) => {
+      isScrubbing = true;
+      scrubAtClientX(e.clientX);
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (isScrubbing) scrubAtClientX(e.clientX);
+    });
+    window.addEventListener('mouseup', () => { isScrubbing = false; });
+  }
+
+  // Horizontal swipe on top chart controls to switch exercises
+  if (swipeZone) {
+    let startX = 0;
+    let startY = 0;
+    swipeZone.addEventListener('touchstart', (e) => {
+      if (e.touches && e.touches.length === 1) {
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+      }
+    }, { passive: true });
+
+    swipeZone.addEventListener('touchend', (e) => {
+      if (!e.changedTouches || e.changedTouches.length !== 1) return;
+      const dx = e.changedTouches[0].clientX - startX;
+      const dy = e.changedTouches[0].clientY - startY;
+      if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        stepChartExercise(dx < 0 ? 1 : -1);
+      }
+    }, { passive: true });
+  }
+})();
