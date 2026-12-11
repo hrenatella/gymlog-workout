@@ -100,11 +100,14 @@
       padding-bottom: var(--ui-bottom-offset);
     }
 
-    /* While the keyboard is open on the workout screen, the record button and the tab bar stay hidden under it */
+    /* Пока открыта клавиатура, «Записать» и нижняя панель уходят под неё.
+       visibility вместо display:none — раскладка не меняется, карусель не прыгает */
     html.keyboard-open #workout-record-bar,
     html.keyboard-open body > nav {
-      visibility: hidden !important;
-      pointer-events: none !important;
+      visibility: hidden;
+      opacity: 0;
+      pointer-events: none;
+      transition: none !important;
     }
 
     /* Prevent iOS Safari input auto-zoom (requires >=16px) */
