@@ -717,10 +717,10 @@ function commitWorkoutSession(exId, targetDate) {
   showToast(`Записано за ${formatShortDate(targetDate)}`);
 }
 
-// Keyboard: put the focused field right above the on-screen keyboard.
-// iOS scrolls a focused field to the middle of the free area, which leaves a big gap above the keyboard.
-const KEYBOARD_GAP_PX = 4;   // space between the field and the keyboard (0 = flush)
-const KEYBOARD_MIN_PX = 80;  // smaller changes of the visual viewport are not a keyboard
+// Keyboard: the bottom bars go under it, and the focused field stands above it with room for one more row.
+const KEYBOARD_MIN_PX = 80;      // smaller changes of the visual viewport are not a keyboard
+const KEYBOARD_SETTLE_MS = 150;  // wait until iOS stops scrolling/animating before correcting anything
+const INPUT_ROW_SPACING_PX = 8;  // space-y-2 between the set rows
 
 function getKeyboardHeight() {
   const vv = window.visualViewport;
@@ -734,38 +734,52 @@ function getFocusedSlideField() {
   return el.closest('.swipe-slide') ? el : null;
 }
 
+function getInputRowStride() {
+  const h = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ui-input-row-h'));
+  return (h > 0 ? h : 62) + INPUT_ROW_SPACING_PX;
+}
+
+// Hides the record button and the tab bar while the keyboard is open on the workout screen
+function updateKeyboardState() {
+  const open = Boolean(getFocusedSlideField()) && getKeyboardHeight() >= KEYBOARD_MIN_PX;
+  document.documentElement.classList.toggle('keyboard-open', open);
+  if (!open) releaseKeyboardSpace();
+  return open;
+}
+
 function releaseKeyboardSpace() {
   document.querySelectorAll('.swipe-slide').forEach(slide => {
     if (slide.style.paddingBottom) slide.style.paddingBottom = '';
   });
 }
 
+// Puts the field's box above the keyboard with a gap of one input row.
+// Fields that already stand between "one row" and "two rows" above the keyboard are left alone (no jumping between rows).
 function alignFocusedField() {
   const vv = window.visualViewport;
   const el = getFocusedSlideField();
-  if (!vv || !el) return;
+  if (!vv || !el || !updateKeyboardState()) return;
   const slide = el.closest('.swipe-slide');
-  const kb = getKeyboardHeight();
-  if (kb < KEYBOARD_MIN_PX) {
-    releaseKeyboardSpace();
-    return;
-  }
+  const stride = getInputRowStride();
+  const gapWanted = stride + 2;
+
   // Extra scroll room, so even the last row can rise above the keyboard
-  slide.style.paddingBottom = `${kb + 16}px`;
-  // The field's box (not the whole row) goes right above the free area; both measured in the same coordinates
-  const box = el.parentElement.getBoundingClientRect();
-  const delta = box.bottom - (vv.offsetTop + vv.height) + KEYBOARD_GAP_PX;
-  if (Math.abs(delta) > 1) slide.scrollTop += delta;
+  slide.style.paddingBottom = `${getKeyboardHeight() + stride + 16}px`;
+
+  const gap = (vv.offsetTop + vv.height) - el.parentElement.getBoundingClientRect().bottom;
+  if (gap >= gapWanted - 2 && gap <= gapWanted + stride) return;
+  slide.scrollTop += gapWanted - gap; // field too low: content goes up; too high: content goes down
 }
 
 (function setupKeyboardAlignment() {
   const vv = window.visualViewport;
   if (!vv) return;
-  let timers = [];
-  // iOS finishes its own scrolling after the keyboard animation, so we correct it a few times
+  let timer = null;
+  // Every event restarts the wait, so the correction runs once, after iOS has finished
   const schedule = () => {
-    timers.forEach(clearTimeout);
-    timers = [0, 120, 350].map(ms => setTimeout(() => requestAnimationFrame(alignFocusedField), ms));
+    updateKeyboardState();
+    clearTimeout(timer);
+    timer = setTimeout(() => requestAnimationFrame(alignFocusedField), KEYBOARD_SETTLE_MS);
   };
   vv.addEventListener('resize', schedule);
   vv.addEventListener('scroll', schedule);
@@ -773,6 +787,6 @@ function alignFocusedField() {
     if (e.target.closest && e.target.closest('.swipe-slide')) schedule();
   });
   document.addEventListener('focusout', () => {
-    setTimeout(() => { if (!getFocusedSlideField()) releaseKeyboardSpace(); }, 100);
+    setTimeout(updateKeyboardState, 100);
   });
 })();
