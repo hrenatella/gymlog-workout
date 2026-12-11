@@ -102,9 +102,10 @@
 
     /* Пока открыта клавиатура, «Записать» и нижняя панель уходят под неё.
        visibility вместо display:none — раскладка не меняется, карусель не прыгает */
-    html.keyboard-open #workout-record-bar { display: none !important; }
-    html.keyboard-open body > nav { visibility: hidden; opacity: 0; pointer-events: none; }
-
+    html.keyboard-open #workout-record-bar,
+    html.keyboard-open body > nav {
+      display: none !important;
+    }
     /* Prevent iOS Safari input auto-zoom (requires >=16px) */
     input, select, textarea {
       font-size: 16px !important;
