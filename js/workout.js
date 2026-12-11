@@ -784,7 +784,7 @@ function alignFocusedField() {
   if (!vv || !el) return;
 
   const kb = getKeyboardHeight();
-  if (kb < KEYBOARD_MIN_PX) { setKeyboardOpen(false); return; }
+  if (kb < KEYBOARD_MIN_PX) return;
   setKeyboardOpen(true);
 
   if (kb !== lastKeyboardHeight) {
