@@ -3,48 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>GYM LOG — Трекер тренировок</title>
-
-  <!-- iOS PWA Meta Tags -->
+  <title>GYM LOG: стенд клавиатуры</title>
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="GYM LOG" />
   <meta name="theme-color" content="#000000" />
-  <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22GYM%20LOG%22%2C%22short_name%22%3A%22GYM%20LOG%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23000000%22%2C%22theme_color%22%3A%22%23000000%22%7D" />
-
-  <!-- Inline SVG App Icon -->
-  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%231C1C1E'/%3E%3Cpath d='M42 90h96M58 66v48M122 66v48M44 74v32M136 74v32' stroke='%23CCFF00' stroke-width='12' stroke-linecap='round'/%3E%3C/svg%3E" />
-
-  <!-- Tailwind CSS & Chart.js -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-
-  <!-- Google Fonts: Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style id="tailwind-compiled">*,:after,:before{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/*! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com*/*,:after,:before{box-sizing:border-box;border:0 solid #e5e7eb}:after,:before{--tw-content:""}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;-o-tab-size:4;tab-size:4;font-family:Inter,-apple-system,BlinkMacSystemFont,sans-serif;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0}fieldset,legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::-moz-placeholder,textarea::-moz-placeholder{opacity:1;color:#9ca3af}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.pointer-events-none{pointer-events:none}.pointer-events-auto{pointer-events:auto}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.sticky{position:sticky}.inset-y-0{top:0;bottom:0}.-top-12{top:-3rem}.left-0{left:0}.right-0{right:0}.right-2\.5{right:.625rem}.top-full{top:100%}.z-20{z-index:20}.z-30{z-index:30}.z-40{z-index:40}.mx-0\.5{margin-left:.125rem;margin-right:.125rem}.mx-auto{margin-left:auto;margin-right:auto}.mb-1\.5{margin-bottom:.375rem}.ml-3{margin-left:.75rem}.mt-1\.5{margin-top:.375rem}.mt-2\.5{margin-top:.625rem}.block{display:block}.flex{display:flex}.table{display:table}.grid{display:grid}.hidden{display:none}.h-1\.5{height:.375rem}.h-10{height:2.5rem}.h-12{height:3rem}.h-3\.5{height:.875rem}.h-4{height:1rem}.h-5{height:1.25rem}.h-8{height:2rem}.h-full{height:100%}.min-h-0{min-height:0}.w-1{width:.25rem}.w-1\.5{width:.375rem}.w-10{width:2.5rem}.w-11{width:2.75rem}.w-12{width:3rem}.w-3\.5{width:.875rem}.w-4{width:1rem}.w-5{width:1.25rem}.w-full{width:100%}.min-w-0{min-width:0}.min-w-\[1\.75rem\]{min-width:1.75rem}.min-w-\[104px\]{min-width:104px}.max-w-lg{max-width:32rem}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.border-collapse{border-collapse:collapse}.transform{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.resize-none{resize:none}.resize{resize:both}.appearance-none{-webkit-appearance:none;-moz-appearance:none;appearance:none}.grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.flex-col{flex-direction:column}.items-center{align-items:center}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-0\.5{gap:.125rem}.gap-1{gap:.25rem}.gap-1\.5{gap:.375rem}.gap-2{gap:.5rem}.space-y-2>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.5rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.5rem*var(--tw-space-y-reverse))}.overflow-hidden{overflow:hidden}.overflow-x-auto{overflow-x:auto}.overflow-y-auto{overflow-y:auto}.overflow-y-hidden{overflow-y:hidden}.truncate{overflow:hidden;white-space:nowrap}.text-ellipsis,.truncate{text-overflow:ellipsis}.whitespace-nowrap{white-space:nowrap}.rounded-2xl{border-radius:1rem}.rounded-3xl{border-radius:1.5rem}.rounded-full{border-radius:9999px}.rounded-xl{border-radius:.75rem}.rounded-l-2xl{border-top-left-radius:1rem;border-bottom-left-radius:1rem}.rounded-r-2xl{border-top-right-radius:1rem;border-bottom-right-radius:1rem}.border{border-width:1px}.border-b{border-bottom-width:1px}.border-t{border-top-width:1px}.border-emerald-500\/30{border-color:rgba(16,185,129,.3)}.border-iosBlue{--tw-border-opacity:1;border-color:rgb(10 132 255/var(--tw-border-opacity,1))}.border-iosBlue\/40{border-color:rgba(10,132,255,.4)}.border-lime{--tw-border-opacity:1;border-color:rgb(204 255 0/var(--tw-border-opacity,1))}.border-lime\/40{border-color:rgba(204,255,0,.4)}.border-orange-500\/30{border-color:rgba(249,115,22,.3)}.border-red-500\/30{border-color:rgba(239,68,68,.3)}.border-white\/10{border-color:hsla(0,0%,100%,.1)}.border-white\/15{border-color:hsla(0,0%,100%,.15)}.border-white\/20{border-color:hsla(0,0%,100%,.2)}.border-white\/5{border-color:hsla(0,0%,100%,.05)}.border-yellow-400{--tw-border-opacity:1;border-color:rgb(250 204 21/var(--tw-border-opacity,1))}.bg-card{--tw-bg-opacity:1;background-color:rgb(28 28 30/var(--tw-bg-opacity,1))}.bg-card\/95{background-color:rgba(28,28,30,.95)}.bg-elevated{--tw-bg-opacity:1;background-color:rgb(44 44 46/var(--tw-bg-opacity,1))}.bg-elevated\/40{background-color:rgba(44,44,46,.4)}.bg-elevated\/70{background-color:rgba(44,44,46,.7)}.bg-emerald-500\/15{background-color:rgba(16,185,129,.15)}.bg-iosBlue\/15{background-color:rgba(10,132,255,.15)}.bg-iosBlue\/25{background-color:rgba(10,132,255,.25)}.bg-lime{--tw-bg-opacity:1;background-color:rgb(204 255 0/var(--tw-bg-opacity,1))}.bg-lime\/15{background-color:rgba(204,255,0,.15)}.bg-lime\/20{background-color:rgba(204,255,0,.2)}.bg-oled{--tw-bg-opacity:1;background-color:rgb(0 0 0/var(--tw-bg-opacity,1))}.bg-oled\/90{background-color:rgba(0,0,0,.9)}.bg-oled\/95{background-color:rgba(0,0,0,.95)}.bg-orange-500\/15{background-color:rgba(249,115,22,.15)}.bg-red-500\/15{background-color:rgba(239,68,68,.15)}.bg-transparent{background-color:transparent}.bg-white\/25{background-color:hsla(0,0%,100%,.25)}.bg-white\/\[0\.03\]{background-color:hsla(0,0%,100%,.03)}.bg-yellow-500\/35{background-color:rgba(234,179,8,.35)}.p-1\.5{padding:.375rem}.p-3\.5{padding:.875rem}.px-1{padding-left:.25rem;padding-right:.25rem}.px-1\.5{padding-left:.375rem;padding-right:.375rem}.px-2{padding-left:.5rem;padding-right:.5rem}.px-2\.5{padding-left:.625rem;padding-right:.625rem}.px-3{padding-left:.75rem;padding-right:.75rem}.px-3\.5{padding-left:.875rem;padding-right:.875rem}.py-0\.5{padding-top:.125rem;padding-bottom:.125rem}.py-1\.5{padding-top:.375rem;padding-bottom:.375rem}.py-2{padding-top:.5rem;padding-bottom:.5rem}.pb-1\.5{padding-bottom:.375rem}.pb-16{padding-bottom:4rem}.pb-2{padding-bottom:.5rem}.pl-3{padding-left:.75rem}.pr-8{padding-right:2rem}.pt-1\.5{padding-top:.375rem}.pt-2{padding-top:.5rem}.text-left{text-align:left}.text-center{text-align:center}.font-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace}.text-\[10px\]{font-size:10px}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:.875rem;line-height:1.25rem}.text-xs{font-size:.75rem;line-height:1rem}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.font-medium{font-weight:500}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.leading-none{line-height:1}.leading-normal{line-height:1.5}.leading-tight{line-height:1.25}.tracking-wide{letter-spacing:.025em}.tracking-wider{letter-spacing:.05em}.text-black{--tw-text-opacity:1;color:rgb(0 0 0/var(--tw-text-opacity,1))}.text-emerald-400{--tw-text-opacity:1;color:rgb(52 211 153/var(--tw-text-opacity,1))}.text-gray-200{--tw-text-opacity:1;color:rgb(229 231 235/var(--tw-text-opacity,1))}.text-gray-300{--tw-text-opacity:1;color:rgb(209 213 219/var(--tw-text-opacity,1))}.text-gray-400{--tw-text-opacity:1;color:rgb(156 163 175/var(--tw-text-opacity,1))}.text-gray-500{--tw-text-opacity:1;color:rgb(107 114 128/var(--tw-text-opacity,1))}.text-iosBlue{--tw-text-opacity:1;color:rgb(10 132 255/var(--tw-text-opacity,1))}.text-lime{--tw-text-opacity:1;color:rgb(204 255 0/var(--tw-text-opacity,1))}.text-orange-400{--tw-text-opacity:1;color:rgb(251 146 60/var(--tw-text-opacity,1))}.text-red-400{--tw-text-opacity:1;color:rgb(248 113 113/var(--tw-text-opacity,1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}.text-yellow-200{--tw-text-opacity:1;color:rgb(254 240 138/var(--tw-text-opacity,1))}.text-yellow-400{--tw-text-opacity:1;color:rgb(250 204 21/var(--tw-text-opacity,1))}.placeholder-gray-500::-moz-placeholder{--tw-placeholder-opacity:1;color:rgb(107 114 128/var(--tw-placeholder-opacity,1))}.placeholder-gray-500::placeholder{--tw-placeholder-opacity:1;color:rgb(107 114 128/var(--tw-placeholder-opacity,1))}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgba(0,0,0,.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color)}.shadow-2xl,.shadow-lg{box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgba(0,0,0,.1),0 4px 6px -4px rgba(0,0,0,.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color),0 4px 6px -4px var(--tw-shadow-color)}.shadow-xl{--tw-shadow:0 20px 25px -5px rgba(0,0,0,.1),0 8px 10px -6px rgba(0,0,0,.1);--tw-shadow-colored:0 20px 25px -5px var(--tw-shadow-color),0 8px 10px -6px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-lime\/10{--tw-shadow-color:rgba(204,255,0,.1);--tw-shadow:var(--tw-shadow-colored)}.ring-1{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(1px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow,0 0 #0000)}.ring-yellow-400\/50{--tw-ring-color:rgba(250,204,21,.5)}.filter{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.backdrop-blur-md{--tw-backdrop-blur:blur(12px)}.backdrop-blur-md,.backdrop-blur-xl{-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.backdrop-blur-xl{--tw-backdrop-blur:blur(24px)}.transition{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,-webkit-backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter,-webkit-backdrop-filter;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.hover\:bg-elevated:hover{--tw-bg-opacity:1;background-color:rgb(44 44 46/var(--tw-bg-opacity,1))}.focus\:border-lime:focus{--tw-border-opacity:1;border-color:rgb(204 255 0/var(--tw-border-opacity,1))}.focus\:outline-none:focus{outline:2px solid transparent;outline-offset:2px}.active\:scale-95:active{--tw-scale-x:.95;--tw-scale-y:.95}.active\:scale-95:active,.active\:scale-\[0\.98\]:active{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.active\:scale-\[0\.98\]:active{--tw-scale-x:0.98;--tw-scale-y:0.98}.active\:bg-iosBlue\/15:active{background-color:rgba(10,132,255,.15)}.active\:bg-white\/10:active{background-color:hsla(0,0%,100%,.1)}.active\:opacity-70:active{opacity:.7}.disabled\:opacity-30:disabled{opacity:.3}</style>
+  <style id="app-geometry">
 
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
-          },
-          colors: {
-            oled: '#000000',
-            card: '#1C1C1E',
-            elevated: '#2C2C2E',
-            lime: '#CCFF00',
-            iosBlue: '#0A84FF',
-          }
-        }
-      }
-    };
-  </script>
-
-  <style>
     :root {
       --sat: env(safe-area-inset-top, 0px);
       --sab: env(safe-area-inset-bottom, 0px);
@@ -100,12 +68,6 @@
       padding-bottom: var(--ui-bottom-offset);
     }
 
-    /* Пока открыта клавиатура, «Записать» и нижняя панель уходят под неё.
-       visibility вместо display:none — раскладка не меняется, карусель не прыгает */
-    html.keyboard-open #workout-record-bar,
-    html.keyboard-open body > nav {
-      display: none !important;
-    }
     /* Prevent iOS Safari input auto-zoom (requires >=16px) */
     input, select, textarea {
       font-size: 16px !important;
@@ -189,533 +151,1383 @@
     .popover-enter {
       animation: popIn 0.16s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
+  
+  </style>
+  <style id="lab">
+/* ---- стенд: всё, чего нет в приложении ---- */
+html.lab-kb-open #workout-record-bar,
+html.lab-kb-open body > nav { display: none !important; }
+
+#lab-bar {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 99999;
+  height: 16px; line-height: 16px; padding: 0 6px;
+  background: rgba(0, 0, 0, .8); color: #CCFF00;
+  font: 10px/16px ui-monospace, Menlo, monospace; white-space: nowrap; overflow: hidden;
+  -webkit-user-select: none; user-select: none;
+}
+#lab-bar b { color: #fff; }
+
+/* режим B: приложение = видимая область над клавиатурой */
+html.lab-kb-open, html.lab-kb-open body { height: var(--lab-h) !important; top: var(--lab-top) !important; }
+#lab-sim { position: absolute; right: 0; top: 0; padding: 0 6px; background: #333; color: #fff; }
+#lab-fake-kb { display: none; position: fixed; left: 0; right: 0; bottom: 0; height: 336px; z-index: 99998;
+  align-items: center; justify-content: center; background: #2a2a2c; color: #888; font: 12px ui-monospace, monospace;
+  border-top: 1px solid #444; }
+
   </style>
 </head>
 <body class="bg-oled text-white flex flex-col overflow-hidden">
-
-  <!-- Toast Notification -->
-  <div id="toast" class="fixed top-3 left-1/2 -translate-x-1/2 z-[60] hidden pointer-events-none header-safe-top">
-    <div class="bg-elevated/95 backdrop-blur-md border border-white/15 text-white px-4 py-2 rounded-full shadow-2xl text-xs font-semibold flex items-center gap-2">
-      <span class="w-2 h-2 rounded-full bg-lime"></span>
-      <span id="toast-text">Сохранено</span>
-    </div>
-  </div>
-
-  <!-- =====================================================================
-       TAB 1: ТРЕНИРОВКА (MAIN WORKOUT SCREEN)
-  ====================================================================== -->
-  <div id="tab-workout" class="relative flex-1 min-h-0 flex flex-col h-full overflow-hidden">    
+  <div id="lab-bar"><span id="lab-text">…</span></div>
+<div id="tab-workout" class="flex-1 min-h-0 flex flex-col h-full overflow-hidden">
+    
     <!-- Top Header -->
     <header class="header-safe-top px-3.5 pb-1.5 bg-oled/95 backdrop-blur-md border-b border-white/10 z-20 shrink-0">
       <div class="flex items-center justify-between gap-2 mb-1.5">
         <!-- Split Selector -->
         <div class="relative flex-1 min-w-0">
-          <select id="split-select" onchange="handleSplitChange(this.value)"
-            class="w-full appearance-none bg-card text-white font-bold pl-3 pr-8 py-2 rounded-2xl border border-white/10 focus:outline-none focus:border-lime truncate">
-          </select>
+          <select id="split-select" class="w-full appearance-none bg-card text-white font-bold pl-3 pr-8 py-2 rounded-2xl border border-white/10 focus:outline-none focus:border-lime truncate"><option value="s1" selected="">Push</option></select>
           <div class="pointer-events-none absolute inset-y-0 right-2.5 flex items-center text-gray-400">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"></path>
             </svg>
           </div>
         </div>
 
         <!-- Optional UI Settings Gear Button -->
-        <button id="header-gear-btn" onclick="openDevSettingsModal()" aria-label="Настройки интерфейса"
-          class="hidden shrink-0 w-10 h-10 rounded-2xl bg-card hover:bg-elevated border border-white/10 flex items-center justify-center text-gray-300 active:scale-95 transition">
+        <button id="header-gear-btn" aria-label="Настройки интерфейса" class="hidden shrink-0 w-10 h-10 rounded-2xl bg-card hover:bg-elevated border border-white/10 flex items-center justify-center text-gray-300 active:scale-95 transition">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-            <circle cx="12" cy="12" r="3" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+            <circle cx="12" cy="12" r="3"></circle>
           </svg>
         </button>
 
         <!-- Timer: tap opens a vertical menu with 1-4 minutes; choosing an option starts it -->
         <div class="relative shrink-0">
-          <button onclick="handleTimerPillClick()" id="timer-pill-btn" aria-label="Таймер отдыха"
-            class="flex items-center gap-1.5 bg-card active:scale-95 transition border border-white/10 px-3 py-2 rounded-2xl">
+          <button id="timer-pill-btn" aria-label="Таймер отдыха" class="flex items-center gap-1.5 bg-card active:scale-95 transition border border-white/10 px-3 py-2 rounded-2xl">
             <svg id="timer-pill-icon" class="w-4 h-4 text-lime" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <circle cx="12" cy="13" r="8" />
-              <path stroke-linecap="round" d="M12 9v4l2.5 1.5M9 3h6" />
+              <circle cx="12" cy="13" r="8"></circle>
+              <path stroke-linecap="round" d="M12 9v4l2.5 1.5M9 3h6"></path>
             </svg>
             <span id="header-timer-display" class="font-mono font-extrabold text-sm text-white">02:00</span>
           </button>
 
           <div id="timer-menu" class="hidden popover-enter absolute right-0 top-full mt-1.5 z-40 w-full min-w-[104px] flex flex-col gap-1 bg-card/95 backdrop-blur-md border border-white/15 p-1.5 rounded-2xl shadow-2xl">
-            <button type="button" data-minutes="1" onclick="startTimerWithMinutes(1)" class="timer-menu-item h-10 rounded-xl border text-sm font-bold">1 мин</button>
-            <button type="button" data-minutes="2" onclick="startTimerWithMinutes(2)" class="timer-menu-item h-10 rounded-xl border text-sm font-bold">2 мин</button>
-            <button type="button" data-minutes="3" onclick="startTimerWithMinutes(3)" class="timer-menu-item h-10 rounded-xl border text-sm font-bold">3 мин</button>
-            <button type="button" data-minutes="4" onclick="startTimerWithMinutes(4)" class="timer-menu-item h-10 rounded-xl border text-sm font-bold">4 мин</button>
+            <button type="button" data-minutes="1" class="timer-menu-item h-10 rounded-xl border text-sm font-bold bg-elevated border-white/10 text-gray-200">1 мин</button>
+            <button type="button" data-minutes="2" class="timer-menu-item h-10 rounded-xl border text-sm font-bold bg-lime/20 border-lime text-lime">2 мин</button>
+            <button type="button" data-minutes="3" class="timer-menu-item h-10 rounded-xl border text-sm font-bold bg-elevated border-white/10 text-gray-200">3 мин</button>
+            <button type="button" data-minutes="4" class="timer-menu-item h-10 rounded-xl border text-sm font-bold bg-elevated border-white/10 text-gray-200">4 мин</button>
           </div>
         </div>
       </div>
 
       <!-- Exercise Indicators Row: Dots on Left, Counter on Right -->
       <div class="flex items-center justify-between px-1">
-        <div id="exercise-dots" class="flex items-center gap-1.5 overflow-x-auto py-0.5"></div>
-        <span id="exercise-counter" class="text-xs font-bold text-gray-400 font-mono shrink-0 ml-3">1 / 1</span>
+        <div id="exercise-dots" class="flex items-center gap-1.5 overflow-x-auto py-0.5">
+        <button class="h-1.5 rounded-full transition-all w-5 bg-lime">
+        </button>
+      
+        <button class="h-1.5 rounded-full transition-all w-1.5 bg-white/25">
+        </button>
+      
+        <button class="h-1.5 rounded-full transition-all w-1.5 bg-white/25">
+        </button>
+      </div>
+        <span id="exercise-counter" class="text-xs font-bold text-gray-400 font-mono shrink-0 ml-3">1 / 3</span>
       </div>
     </header>
 
     <!-- Horizontal Swipeable Carousel of Exercise Cards -->
     <main id="exercise-carousel" class="swipe-carousel flex-1 min-h-0 overflow-y-hidden">
-      <!-- Slides rendered dynamically -->
-    </main>
+          <section data-ex-id="e1" class="swipe-slide h-full px-3.5 pt-2 pb-16 overflow-y-auto">
+            <div class="exercise-card-box bg-card border border-white/10 rounded-3xl p-3.5 shadow-xl flex flex-col">
+              
+              <!-- Single-line Exercise Title -->
+              <h2 style="font-size: 26px" class="font-extrabold text-white leading-tight whitespace-nowrap overflow-hidden text-ellipsis">
+                Жим штанги лежа
+              </h2>
 
-    <!-- Bottom Record Action Bar (Anchored inside 100lvh container so keyboard covers it naturally) -->
-    <div class="relative h-0 shrink-0 z-20">
-      <div id="workout-record-bar" class="absolute left-0 right-0 bottom-0 px-3.5 pt-1.5 pb-2 bg-transparent pointer-events-none flex items-center gap-2">
-        <button id="workout-record-btn" onclick="handleSaveCurrentWorkoutClick()"
-          class="pointer-events-auto flex-1 h-12 rounded-2xl bg-lime text-black font-extrabold text-sm tracking-wide flex items-center justify-center active:scale-[0.98] transition shadow-lg shadow-lime/10">
-          Записать
-        </button>
-        <button id="workout-plan-btn" type="button" onclick="toggleCurrentExercisePlan()" aria-label="План на следующую тренировку"
-          class="pointer-events-auto shrink-0 w-12 h-12 rounded-2xl bg-card/90 backdrop-blur-md border border-white/15 text-gray-300 flex items-center justify-center active:scale-95 transition">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-          </svg>
-        </button>
-      </div>
-    </div>
-  </div>
+              <!-- Goal Badge, Technique Link Badge & Full History Button -->
+              <div class="flex items-center justify-between gap-2 mt-1.5">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <span style="font-size: var(--ui-goal-size)" class="bg-lime/15 text-lime border border-lime/40 font-bold px-2.5 py-0.5 rounded-xl shrink-0">
+                    Цель: 6–8
+                  </span>
+                  
+                </div>
 
-  <!-- =====================================================================
-       TAB 2: ГРАФИКИ (WORKING CHARTS SCREEN)
-  ====================================================================== -->
-  <div id="tab-charts" class="hidden flex-1 min-h-0 flex flex-col h-full overflow-y-auto header-safe-top px-4 pb-28">
-    <!-- Swipeable Top Zone for Quick Exercise Switching -->
-    <div id="charts-swipe-zone" class="touch-pan-y">
-      <div class="flex items-center justify-between py-2">
-        <h1 class="text-xl font-extrabold tracking-tight">Прогресс и графики</h1>
-        <span id="chart-exercise-pos" class="text-xs font-mono font-bold text-gray-400"></span>
-      </div>
+                <button class="text-xs font-semibold text-iosBlue active:opacity-70 flex items-center gap-0.5 shrink-0">
+                  <span>Вся таблица (3)</span>
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path>
+                  </svg>
+                </button>
+              </div>
 
-      <!-- Exercise Selector for Chart -->
-      <div class="relative mb-2.5">
-        <select id="chart-exercise-select" onchange="handleChartExerciseSelect()"
-          class="w-full appearance-none bg-card text-white font-bold pl-3.5 pr-9 py-2.5 rounded-2xl border border-white/10 focus:outline-none focus:border-lime truncate">
-        </select>
-        <div class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-400">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
-          </svg>
-        </div>
-      </div>
+              <!-- Auto-Expanding Notes Field (No Label) -->
+              <div class="mt-2.5 bg-elevated/40 border border-white/5 rounded-2xl px-3 py-2">
+                <textarea rows="1" placeholder="Добавить заметку..." class="auto-grow-note block w-full bg-transparent text-gray-200 placeholder-gray-500 focus:outline-none resize-none leading-normal overflow-hidden" style="height: 18px;"></textarea>
+              </div>
 
-      <!-- Metric Switcher -->
-      <div class="grid grid-cols-3 gap-1.5 bg-card p-1 rounded-2xl border border-white/10 mb-2.5">
-        <button onclick="setChartMetric('maxWeight')" id="metric-btn-maxWeight"
-          class="py-2 rounded-xl text-xs font-bold bg-lime text-black transition">Макс. вес</button>
-        <button onclick="setChartMetric('tonnage')" id="metric-btn-tonnage"
-          class="py-2 rounded-xl text-xs font-bold text-gray-400 transition">Тоннаж</button>
-        <button onclick="setChartMetric('e1rm')" id="metric-btn-e1rm"
-          class="py-2 rounded-xl text-xs font-bold text-gray-400 transition">1ПМ (расч.)</button>
-      </div>
+              <!-- Last 3 Workouts Matrix Table (No Header Title, Visually Separated TH) -->
+              <div class="history-scroll mt-2.5 overflow-x-auto rounded-2xl border border-white/10 bg-oled/90 contain-x">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="bg-elevated/70 border-b border-white/10 text-[10px] uppercase tracking-wider text-gray-300">
+                      <th class="py-1.5 px-1.5 w-1 whitespace-nowrap font-bold sticky left-0 bg-elevated">Дата</th>
+                      <th class="py-1.5 px-1.5 text-center font-bold">Подх. 1</th><th class="py-1.5 px-1.5 text-center font-bold">Подх. 2</th><th class="py-1.5 px-1.5 text-center font-bold">Подх. 3</th><th class="py-1.5 px-1.5 text-center font-bold">Подх. 4</th><th class="py-1.5 px-1.5 text-center font-bold">Подх. 5</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    
+              <tr class="border-t border-white/10">
+                <td style="height: var(--ui-table-row-h)" class="px-1.5 w-1 text-xs font-bold text-gray-400 font-mono whitespace-nowrap sticky left-0 bg-oled">
+                  24.11
+                </td>
+                
+                <td style="height: var(--ui-table-row-h)" class="px-1.5 text-center whitespace-nowrap">
+                  <span class="text-sm font-extrabold text-white font-mono">80</span><span class="text-xs text-gray-500 mx-0.5">×</span><span class="text-sm font-extrabold text-yellow-400 font-mono">8</span>
+                </td>
+              
+                <td style="height: var(--ui-table-row-h)" class="px-1.5 text-center whitespace-nowrap">
+                  <span class="text-sm font-extrabold text-white font-mono">80</span><span class="text-xs text-gray-500 mx-0.5">×</span><span class="text-sm font-extrabold text-red-400 font-mono">8</span>
+                </td>
+              
+                <td style="height: var(--ui-table-row-h)" class="px-1.5 text-center whitespace-nowrap">
+                  <span class="text-sm font-extrabold text-white font-mono">80</span><span class="text-xs text-gray-500 mx-0.5">×</span><span class="text-sm font-extrabold text-yellow-400 font-mono">8</span>
+                </td>
+              
+                <td style="height: var(--ui-table-row-h)" class="px-1.5 text-center whitespace-nowrap">
+                  <span class="text-sm font-extrabold text-white font-mono">80</span><span class="text-xs text-gray-500 mx-0.5">×</span><span class="text-sm font-extrabold text-yellow-400 font-mono">7</span>
+                </td>
+              
+                <td style="height: var(--ui-table-row-h)" class="px-1.5 text-center whitespace-nowrap">
+                  <span class="text-sm font-extrabold text-white font-mono">80</span><span class="text-xs text-gray-500 mx-0.5">×</span><span class="text-sm font-extrabold text-yellow-400 font-mono">7</span>
+                </td>
+              
+              </tr>
+            
+              <tr class="border-t border-white/10">
+                <td style="height: var(--ui-table-row-h)" class="px-1.5 w-1 text-xs font-bold text-gray-400 font-mono whitespace-nowrap sticky left-0 bg-oled">
+                  28.11
+                </td>
+                
+                <td style="height: var(--ui-table-row-h)" class="px-1.5 text-center whitespace-nowrap">
+                  <span class="text-sm font-extrabold text-white font-mono">82.5</span><span class="text-xs text-gray-500 mx-0.5">×</span><span class="text-sm font-extrabold text-yellow-400 font-mono">8</span>
+                </td>
+              
+                <td style="height: var(--ui-table-row-h)" class="px-1.5 text-center whitespace-nowrap">
+                  <span class="text-sm font-extrabold text-white font-mono">82.5</span><span class="text-xs text-gray-500 mx-0.5">×</span><span class="text-sm font-extrabold text-yellow-400 font-mono">8</span>
+                </td>
+              
+                <td style="height: var(--ui-table-row-h)" class="px-1.5 text-center whitespace-nowrap">
+                  <span class="text-sm font-extrabold text-white font-mono">82.5</span><span class="text-xs text-gray-500 mx-0.5">×</span><span class="text-sm font-extrabold text-yellow-400 font-mono">7</span>
+                </td>
+              
+                <td style="height: var(--ui-table-row-h)" class="px-1.5 text-center whitespace-nowrap">
+                  <span class="text-sm font-extrabold text-white font-mono">82.5</span><span class="text-xs text-gray-500 mx-0.5">×</span><span class="text-sm font-extrabold text-yellow-400 font-mono">7</span>
+                </td>
+              
+                <td style="height: var(--ui-table-row-h)" class="px-1.5 text-center whitespace-nowrap">
+                  <span class="text-sm font-extrabold text-white font-mono">82.5</span><span class="text-xs text-gray-500 mx-0.5">×</span><span class="text-sm font-extrabold text-yellow-400 font-mono">7</span>
+                </td>
+              
+              </tr>
+            
+              <tr class="border-t border-white/10">
+                <td style="height: var(--ui-table-row-h)" class="px-1.5 w-1 text-xs font-bold text-gray-400 font-mono whitespace-nowrap sticky left-0 bg-oled">
+                  03.12
+                </td>
+                
+                <td style="height: var(--ui-table-row-h)" class="px-1.5 text-center whitespace-nowrap">
+                  <span class="text-sm font-extrabold text-white font-mono">82.5</span><span class="text-xs text-gray-500 mx-0.5">×</span><span class="text-sm font-extrabold text-yellow-400 font-mono">8</span>
+                </td>
+              
+                <td style="height: var(--ui-table-row-h)" class="px-1.5 text-center whitespace-nowrap">
+                  <span class="text-sm font-extrabold text-white font-mono">82.5</span><span class="text-xs text-gray-500 mx-0.5">×</span><span class="text-sm font-extrabold text-yellow-400 font-mono">8</span>
+                </td>
+              
+                <td style="height: var(--ui-table-row-h)" class="px-1.5 text-center whitespace-nowrap">
+                  <span class="text-sm font-extrabold text-white font-mono">82.5</span><span class="text-xs text-gray-500 mx-0.5">×</span><span class="text-sm font-extrabold text-yellow-400 font-mono">8</span>
+                </td>
+              
+                <td style="height: var(--ui-table-row-h)" class="px-1.5 text-center whitespace-nowrap">
+                  <span class="text-sm font-extrabold text-white font-mono">82.5</span><span class="text-xs text-gray-500 mx-0.5">×</span><span class="text-sm font-extrabold text-yellow-400 font-mono">8</span>
+                </td>
+              
+                <td style="height: var(--ui-table-row-h)" class="px-1.5 text-center whitespace-nowrap">
+                  <span class="text-sm font-extrabold text-white font-mono">82.5</span><span class="text-xs text-gray-500 mx-0.5">×</span><span class="text-sm font-extrabold text-emerald-400 font-mono">8</span>
+                </td>
+              
+              </tr>
+            
+                  </tbody>
+                </table>
+              </div>
 
-      <!-- Period Filter Switcher -->
-      <div class="grid grid-cols-5 gap-1 bg-card/80 p-1 rounded-2xl border border-white/10 mb-2.5">
-        <button onclick="setChartPeriod('1m')" id="period-btn-1m"
-          class="py-1.5 rounded-xl text-[11px] font-bold text-gray-400 transition">1М</button>
-        <button onclick="setChartPeriod('3m')" id="period-btn-3m"
-          class="py-1.5 rounded-xl text-[11px] font-bold text-gray-400 transition">3М</button>
-        <button onclick="setChartPeriod('6m')" id="period-btn-6m"
-          class="py-1.5 rounded-xl text-[11px] font-bold text-gray-400 transition">6М</button>
-        <button onclick="setChartPeriod('1y')" id="period-btn-1y"
-          class="py-1.5 rounded-xl text-[11px] font-bold text-gray-400 transition">Год</button>
-        <button onclick="setChartPeriod('all')" id="period-btn-all"
-          class="py-1.5 rounded-xl text-[11px] font-bold bg-elevated text-white transition">Всё</button>
-      </div>
+              <!-- Today's Input Section (Card Ends Right After Last Row) -->
+              <div class="mt-2.5 space-y-2">
+                <!-- Set count stepper, today only (the template in "Программы" is not changed) -->
+                <div class="flex items-center justify-end gap-1.5">
+                  <button type="button" aria-label="Убрать подход" class="w-10 h-8 flex items-center justify-center rounded-xl border border-white/15 bg-white/[0.03] text-gray-300 disabled:opacity-30 active:bg-white/10 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" d="M5 12h14"></path></svg>
+                  </button>
+                  <span class="min-w-[1.75rem] text-center text-sm font-extrabold text-white font-mono">5</span>
+                  <button type="button" aria-label="Добавить подход" class="w-10 h-8 flex items-center justify-center rounded-xl border border-white/15 bg-white/[0.03] text-lime disabled:opacity-30 active:bg-white/10 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" d="M12 5v14M5 12h14"></path></svg>
+                  </button>
+                </div>
 
-      <!-- Summary Metrics Cards -->
-      <div class="grid grid-cols-3 gap-2 mb-2.5">
-        <div class="bg-card border border-white/10 rounded-2xl p-2.5">
-          <div class="text-[11px] text-gray-400">Рекорд (PR)</div>
-          <div id="chart-stat-pr" class="text-base font-extrabold text-lime font-mono mt-0.5">—</div>
-        </div>
-        <div class="bg-card border border-white/10 rounded-2xl p-2.5">
-          <div id="chart-stat-last-label" class="text-[11px] text-gray-400">Выбрано</div>
-          <div id="chart-stat-last" class="text-base font-extrabold text-white font-mono mt-0.5">—</div>
-        </div>
-        <div class="bg-card border border-white/10 rounded-2xl p-2.5">
-          <div class="text-[11px] text-gray-400">Прирост</div>
-          <div id="chart-stat-diff" class="text-base font-extrabold text-emerald-400 font-mono mt-0.5">—</div>
-        </div>
-      </div>
-    </div>
+                
+            <div style="height: var(--ui-input-row-h)" class="relative flex items-center gap-2">
 
-    <!-- Chart Canvas Card (Interactive Touch Scrubbing) -->
-    <div class="bg-card border border-white/10 rounded-3xl p-3.5 min-h-[210px] max-h-[260px] flex flex-col shrink-0">
-      <div id="chart-empty-msg" class="hidden flex-1 flex items-center justify-center text-sm text-gray-500 text-center">
-        Недостаточно записей для построения графика
-      </div>
-      <div id="chart-canvas-container" class="relative flex-1 w-full h-full touch-none">
-        <canvas id="progress-chart"></canvas>
-      </div>
-    </div>
+              
+            <div id="popover-e1-0" data-reps-zone="e1:0" class="hidden popover-enter absolute -top-12 left-0 right-0 w-full z-30 grid grid-cols-4 gap-1.5 bg-card/95 backdrop-blur-md border border-white/20 p-1.5 rounded-2xl shadow-2xl">
+              
+                <button type="button" data-mod-id="failure" class="mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition bg-red-500/15 text-red-400 border-red-500/30 whitespace-nowrap">
+                  Отказ
+                </button>
+              
+                <button type="button" data-mod-id="fail" class="mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition bg-orange-500/15 text-orange-400 border-orange-500/30 whitespace-nowrap">
+                  Не дожал
+                </button>
+              
+                <button type="button" data-mod-id="rir1" class="mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition bg-yellow-500/35 text-yellow-200 border-yellow-400 ring-1 ring-yellow-400/50 whitespace-nowrap">
+                  1 запас
+                </button>
+              
+                <button type="button" data-mod-id="rir2" class="mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition bg-emerald-500/15 text-emerald-400 border-emerald-500/30 whitespace-nowrap">
+                  2+ запас
+                </button>
+              
+            </div>
+          
 
-    <!-- Selected Point Details Card -->
-    <div id="chart-point-details" class="hidden mt-2.5 bg-card border border-white/10 rounded-2xl p-3 shrink-0">
-      <div class="flex items-center justify-between gap-2 mb-2">
-        <div class="flex items-center gap-2">
-          <span id="chart-detail-date" class="text-xs font-extrabold text-lime font-mono bg-lime/15 border border-lime/30 px-2 py-0.5 rounded-lg">—</span>
-          <span id="chart-detail-metric-badge" class="text-xs font-bold text-gray-300 font-mono"></span>
-        </div>
-        <span class="text-[10px] text-gray-500">Ведите пальцем по графику</span>
-      </div>
-      <div id="chart-detail-sets" class="flex flex-wrap items-center gap-1.5"></div>
-    </div>
-  </div>
+              <!-- Set Number -->
+              <span class="w-4 text-center text-xs font-extrabold text-gray-400 font-mono shrink-0">1</span>
 
-  <!-- =====================================================================
-       TAB 3: ПРОГРАММЫ И БАЗА УПРАЖНЕНИЙ
-  ====================================================================== -->
-  <div id="tab-programs" class="hidden flex-1 min-h-0 flex flex-col h-full overflow-y-auto header-safe-top px-4 pb-28">
-    <div class="flex items-center justify-between gap-2 py-2.5">
-      <button onclick="openProgramsSettingsModal()" aria-label="Настройки"
-        class="bg-card hover:bg-elevated text-gray-200 w-9 h-9 rounded-xl border border-white/10 flex items-center justify-center active:scale-95 transition">
-        <svg class="w-4 h-4 text-gray-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-          <circle cx="12" cy="12" r="3" />
+              <!-- Weight Controls -->
+              <div class="flex items-center flex-1 min-w-0 bg-white/[0.03] rounded-2xl border border-white/5 h-12 overflow-hidden">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0">−</button>
+                <input id="input-w-e1-0" type="text" inputmode="decimal" autocomplete="off" placeholder="кг" value="82.5" class="w-full min-w-0 bg-transparent text-center font-extrabold text-white font-mono focus:outline-none">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0">+</button>
+              </div>
+
+              <!-- Reps Controls with Colored Text & Difficulty Popover -->
+              <div data-reps-zone="e1:0" class="relative flex items-center flex-1 min-w-0 bg-white/[0.03] rounded-2xl border border-white/5 h-12">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0 rounded-l-2xl">−</button>
+                <input id="input-r-e1-0" type="number" inputmode="numeric" placeholder="повт" value="" class="w-full min-w-0 bg-transparent text-center font-extrabold text-yellow-400 font-mono focus:outline-none">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0 rounded-r-2xl">+</button>
+              </div>
+            </div>
+          
+            <div style="height: var(--ui-input-row-h)" class="relative flex items-center gap-2">
+
+              
+            <div id="popover-e1-1" data-reps-zone="e1:1" class="hidden popover-enter absolute -top-12 left-0 right-0 w-full z-30 grid grid-cols-4 gap-1.5 bg-card/95 backdrop-blur-md border border-white/20 p-1.5 rounded-2xl shadow-2xl">
+              
+                <button type="button" data-mod-id="failure" class="mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition bg-red-500/15 text-red-400 border-red-500/30 whitespace-nowrap">
+                  Отказ
+                </button>
+              
+                <button type="button" data-mod-id="fail" class="mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition bg-orange-500/15 text-orange-400 border-orange-500/30 whitespace-nowrap">
+                  Не дожал
+                </button>
+              
+                <button type="button" data-mod-id="rir1" class="mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition bg-yellow-500/35 text-yellow-200 border-yellow-400 ring-1 ring-yellow-400/50 whitespace-nowrap">
+                  1 запас
+                </button>
+              
+                <button type="button" data-mod-id="rir2" class="mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition bg-emerald-500/15 text-emerald-400 border-emerald-500/30 whitespace-nowrap">
+                  2+ запас
+                </button>
+              
+            </div>
+          
+
+              <!-- Set Number -->
+              <span class="w-4 text-center text-xs font-extrabold text-gray-400 font-mono shrink-0">2</span>
+
+              <!-- Weight Controls -->
+              <div class="flex items-center flex-1 min-w-0 bg-white/[0.03] rounded-2xl border border-white/5 h-12 overflow-hidden">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0">−</button>
+                <input id="input-w-e1-1" type="text" inputmode="decimal" autocomplete="off" placeholder="кг" value="" class="w-full min-w-0 bg-transparent text-center font-extrabold text-white font-mono focus:outline-none">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0">+</button>
+              </div>
+
+              <!-- Reps Controls with Colored Text & Difficulty Popover -->
+              <div data-reps-zone="e1:1" class="relative flex items-center flex-1 min-w-0 bg-white/[0.03] rounded-2xl border border-white/5 h-12">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0 rounded-l-2xl">−</button>
+                <input id="input-r-e1-1" type="number" inputmode="numeric" placeholder="повт" value="" class="w-full min-w-0 bg-transparent text-center font-extrabold text-yellow-400 font-mono focus:outline-none">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0 rounded-r-2xl">+</button>
+              </div>
+            </div>
+          
+            <div style="height: var(--ui-input-row-h)" class="relative flex items-center gap-2">
+
+              
+            <div id="popover-e1-2" data-reps-zone="e1:2" class="hidden popover-enter absolute -top-12 left-0 right-0 w-full z-30 grid grid-cols-4 gap-1.5 bg-card/95 backdrop-blur-md border border-white/20 p-1.5 rounded-2xl shadow-2xl">
+              
+                <button type="button" data-mod-id="failure" class="mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition bg-red-500/15 text-red-400 border-red-500/30 whitespace-nowrap">
+                  Отказ
+                </button>
+              
+                <button type="button" data-mod-id="fail" class="mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition bg-orange-500/15 text-orange-400 border-orange-500/30 whitespace-nowrap">
+                  Не дожал
+                </button>
+              
+                <button type="button" data-mod-id="rir1" class="mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition bg-yellow-500/35 text-yellow-200 border-yellow-400 ring-1 ring-yellow-400/50 whitespace-nowrap">
+                  1 запас
+                </button>
+              
+                <button type="button" data-mod-id="rir2" class="mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition bg-emerald-500/15 text-emerald-400 border-emerald-500/30 whitespace-nowrap">
+                  2+ запас
+                </button>
+              
+            </div>
+          
+
+              <!-- Set Number -->
+              <span class="w-4 text-center text-xs font-extrabold text-gray-400 font-mono shrink-0">3</span>
+
+              <!-- Weight Controls -->
+              <div class="flex items-center flex-1 min-w-0 bg-white/[0.03] rounded-2xl border border-white/5 h-12 overflow-hidden">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0">−</button>
+                <input id="input-w-e1-2" type="text" inputmode="decimal" autocomplete="off" placeholder="кг" value="" class="w-full min-w-0 bg-transparent text-center font-extrabold text-white font-mono focus:outline-none">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0">+</button>
+              </div>
+
+              <!-- Reps Controls with Colored Text & Difficulty Popover -->
+              <div data-reps-zone="e1:2" class="relative flex items-center flex-1 min-w-0 bg-white/[0.03] rounded-2xl border border-white/5 h-12">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0 rounded-l-2xl">−</button>
+                <input id="input-r-e1-2" type="number" inputmode="numeric" placeholder="повт" value="" class="w-full min-w-0 bg-transparent text-center font-extrabold text-yellow-400 font-mono focus:outline-none">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0 rounded-r-2xl">+</button>
+              </div>
+            </div>
+          
+            <div style="height: var(--ui-input-row-h)" class="relative flex items-center gap-2">
+
+              
+            <div id="popover-e1-3" data-reps-zone="e1:3" class="hidden popover-enter absolute -top-12 left-0 right-0 w-full z-30 grid grid-cols-4 gap-1.5 bg-card/95 backdrop-blur-md border border-white/20 p-1.5 rounded-2xl shadow-2xl">
+              
+                <button type="button" data-mod-id="failure" class="mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition bg-red-500/15 text-red-400 border-red-500/30 whitespace-nowrap">
+                  Отказ
+                </button>
+              
+                <button type="button" data-mod-id="fail" class="mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition bg-orange-500/15 text-orange-400 border-orange-500/30 whitespace-nowrap">
+                  Не дожал
+                </button>
+              
+                <button type="button" data-mod-id="rir1" class="mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition bg-yellow-500/35 text-yellow-200 border-yellow-400 ring-1 ring-yellow-400/50 whitespace-nowrap">
+                  1 запас
+                </button>
+              
+                <button type="button" data-mod-id="rir2" class="mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition bg-emerald-500/15 text-emerald-400 border-emerald-500/30 whitespace-nowrap">
+                  2+ запас
+                </button>
+              
+            </div>
+          
+
+              <!-- Set Number -->
+              <span class="w-4 text-center text-xs font-extrabold text-gray-400 font-mono shrink-0">4</span>
+
+              <!-- Weight Controls -->
+              <div class="flex items-center flex-1 min-w-0 bg-white/[0.03] rounded-2xl border border-white/5 h-12 overflow-hidden">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0">−</button>
+                <input id="input-w-e1-3" type="text" inputmode="decimal" autocomplete="off" placeholder="кг" value="" class="w-full min-w-0 bg-transparent text-center font-extrabold text-white font-mono focus:outline-none">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0">+</button>
+              </div>
+
+              <!-- Reps Controls with Colored Text & Difficulty Popover -->
+              <div data-reps-zone="e1:3" class="relative flex items-center flex-1 min-w-0 bg-white/[0.03] rounded-2xl border border-white/5 h-12">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0 rounded-l-2xl">−</button>
+                <input id="input-r-e1-3" type="number" inputmode="numeric" placeholder="повт" value="" class="w-full min-w-0 bg-transparent text-center font-extrabold text-yellow-400 font-mono focus:outline-none">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0 rounded-r-2xl">+</button>
+              </div>
+            </div>
+          
+            <div style="height: var(--ui-input-row-h)" class="relative flex items-center gap-2">
+
+              
+            <div id="popover-e1-4" data-reps-zone="e1:4" class="hidden popover-enter absolute -top-12 left-0 right-0 w-full z-30 grid grid-cols-4 gap-1.5 bg-card/95 backdrop-blur-md border border-white/20 p-1.5 rounded-2xl shadow-2xl">
+              
+                <button type="button" data-mod-id="failure" class="mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition bg-red-500/15 text-red-400 border-red-500/30 whitespace-nowrap">
+                  Отказ
+                </button>
+              
+                <button type="button" data-mod-id="fail" class="mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition bg-orange-500/15 text-orange-400 border-orange-500/30 whitespace-nowrap">
+                  Не дожал
+                </button>
+              
+                <button type="button" data-mod-id="rir1" class="mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition bg-yellow-500/35 text-yellow-200 border-yellow-400 ring-1 ring-yellow-400/50 whitespace-nowrap">
+                  1 запас
+                </button>
+              
+                <button type="button" data-mod-id="rir2" class="mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition bg-emerald-500/15 text-emerald-400 border-emerald-500/30 whitespace-nowrap">
+                  2+ запас
+                </button>
+              
+            </div>
+          
+
+              <!-- Set Number -->
+              <span class="w-4 text-center text-xs font-extrabold text-gray-400 font-mono shrink-0">5</span>
+
+              <!-- Weight Controls -->
+              <div class="flex items-center flex-1 min-w-0 bg-white/[0.03] rounded-2xl border border-white/5 h-12 overflow-hidden">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0">−</button>
+                <input id="input-w-e1-4" type="text" inputmode="decimal" autocomplete="off" placeholder="кг" value="" class="w-full min-w-0 bg-transparent text-center font-extrabold text-white font-mono focus:outline-none">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0">+</button>
+              </div>
+
+              <!-- Reps Controls with Colored Text & Difficulty Popover -->
+              <div data-reps-zone="e1:4" class="relative flex items-center flex-1 min-w-0 bg-white/[0.03] rounded-2xl border border-white/5 h-12">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0 rounded-l-2xl">−</button>
+                <input id="input-r-e1-4" type="number" inputmode="numeric" placeholder="повт" value="" class="w-full min-w-0 bg-transparent text-center font-extrabold text-yellow-400 font-mono focus:outline-none">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0 rounded-r-2xl">+</button>
+              </div>
+            </div>
+          
+
+                
+            <div style="height: var(--ui-input-row-h)" class="relative flex items-center gap-2">
+
+              <span class="w-4 text-center text-[10px] font-extrabold text-iosBlue uppercase shrink-0">Пл</span>
+
+              <div class="flex items-center flex-1 min-w-0 bg-iosBlue/15 rounded-2xl border border-iosBlue/40 h-12 overflow-hidden">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-iosBlue active:bg-iosBlue/15 text-lg font-bold shrink-0">−</button>
+                <input id="input-w-e1-plan" type="text" inputmode="decimal" autocomplete="off" placeholder="кг" value="" class="w-full min-w-0 bg-transparent text-center font-extrabold text-white font-mono focus:outline-none">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-iosBlue active:bg-iosBlue/15 text-lg font-bold shrink-0">+</button>
+              </div>
+
+              <div class="relative flex items-center flex-1 min-w-0 bg-iosBlue/15 rounded-2xl border border-iosBlue/40 h-12">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-iosBlue active:bg-iosBlue/15 text-lg font-bold shrink-0 rounded-l-2xl">−</button>
+                <input id="input-r-e1-plan" type="number" inputmode="numeric" placeholder="повт" value="" class="w-full min-w-0 bg-transparent text-center font-extrabold text-white font-mono focus:outline-none">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-iosBlue active:bg-iosBlue/15 text-lg font-bold shrink-0 rounded-r-2xl">+</button>
+              </div>
+            </div>
+          
+              </div>
+
+            </div>
+          </section>
+        
+          <section data-ex-id="e2" class="swipe-slide h-full px-3.5 pt-2 pb-16 overflow-y-auto">
+            <div class="exercise-card-box bg-card border border-white/10 rounded-3xl p-3.5 shadow-xl flex flex-col">
+              
+              <!-- Single-line Exercise Title -->
+              <h2 style="font-size: 26px" class="font-extrabold text-white leading-tight whitespace-nowrap overflow-hidden text-ellipsis">
+                Тяга верхнего блока
+              </h2>
+
+              <!-- Goal Badge, Technique Link Badge & Full History Button -->
+              <div class="flex items-center justify-between gap-2 mt-1.5">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <span style="font-size: var(--ui-goal-size)" class="bg-lime/15 text-lime border border-lime/40 font-bold px-2.5 py-0.5 rounded-xl shrink-0">
+                    Цель: 6–8
+                  </span>
+                  
+                </div>
+
+                <button class="text-xs font-semibold text-iosBlue active:opacity-70 flex items-center gap-0.5 shrink-0">
+                  <span>Вся таблица (3)</span>
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path>
+                  </svg>
+                </button>
+              </div>
+
+              <!-- Auto-Expanding Notes Field (No Label) -->
+              <div class="mt-2.5 bg-elevated/40 border border-white/5 rounded-2xl px-3 py-2">
+                <textarea rows="1" placeholder="Добавить заметку..." class="auto-grow-note block w-full bg-transparent text-gray-200 placeholder-gray-500 focus:outline-none resize-none leading-normal overflow-hidden" style="height: 18px;"></textarea>
+              </div>
+
+              <!-- Last 3 Workouts Matrix Table (No Header Title, Visually Separated TH) -->
+              <div class="history-scroll mt-2.5 overflow-x-auto rounded-2xl border border-white/10 bg-oled/90 contain-x">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="bg-elevated/70 border-b border-white/10 text-[10px] uppercase tracking-wider text-gray-300">
+                      <th class="py-1.5 px-1.5 w-1 whitespace-nowrap font-bold sticky left-0 bg-elevated">Дата</th>
+                      <th class="py-1.5 px-1.5 text-center font-bold">Подх. 1</th><th class="py-1.5 px-1.5 text-center font-bold">Подх. 2</th><th class="py-1.5 px-1.5 text-center font-bold">Подх. 3</th><th class="py-1.5 px-1.5 text-center font-bold">Подх. 4</th><th class="py-1.5 px-1.5 text-center font-bold">Подх. 5</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    
+              <tr class="border-t border-white/10">
+                <td style="height: var(--ui-table-row-h)" class="px-1.5 w-1 text-xs font-bold text-gray-400 font-mono whitespace-nowrap sticky left-0 bg-oled">
+                  24.11
+                </td>
+                
+                <td style="height: var(--ui-table-row-h)" class="px-1.5 text-center whitespace-nowrap">
+                  <span class="text-sm font-extrabold text-white font-mono">60</span><span class="text-xs text-gray-500 mx-0.5">×</span><span class="text-sm font-extrabold text-yellow-400 font-mono">8</span>
+                </td>
+              
+                <td style="height: var(--ui-table-row-h)" class="px-1.5 text-center whitespace-nowrap">
+                  <span class="text-sm font-extrabold text-white font-mono">60</span><span class="text-xs text-gray-500 mx-0.5">×</span><span class="text-sm font-extrabold text-red-400 font-mono">8</span>
+                </td>
+              
+                <td style="height: var(--ui-table-row-h)" class="px-1.5 text-center whitespace-nowrap">
+                  <span class="text-sm font-extrabold text-white font-mono">60</span><span class="text-xs text-gray-500 mx-0.5">×</span><span class="text-sm font-extrabold text-yellow-400 font-mono">8</span>
+                </td>
+              
+                <td style="height: var(--ui-table-row-h)" class="px-1.5 text-center whitespace-nowrap">
+                  <span class="text-sm font-extrabold text-white font-mono">60</span><span class="text-xs text-gray-500 mx-0.5">×</span><span class="text-sm font-extrabold text-yellow-400 font-mono">7</span>
+                </td>
+              
+                <td style="height: var(--ui-table-row-h)" class="px-1.5 text-center whitespace-nowrap">
+                  <span class="text-sm font-extrabold text-white font-mono">60</span><span class="text-xs text-gray-500 mx-0.5">×</span><span class="text-sm font-extrabold text-yellow-400 font-mono">7</span>
+                </td>
+              
+              </tr>
+            
+              <tr class="border-t border-white/10">
+                <td style="height: var(--ui-table-row-h)" class="px-1.5 w-1 text-xs font-bold text-gray-400 font-mono whitespace-nowrap sticky left-0 bg-oled">
+                  28.11
+                </td>
+                
+                <td style="height: var(--ui-table-row-h)" class="px-1.5 text-center whitespace-nowrap">
+                  <span class="text-sm font-extrabold text-white font-mono">62.5</span><span class="text-xs text-gray-500 mx-0.5">×</span><span class="text-sm font-extrabold text-yellow-400 font-mono">8</span>
+                </td>
+              
+                <td style="height: var(--ui-table-row-h)" class="px-1.5 text-center whitespace-nowrap">
+                  <span class="text-sm font-extrabold text-white font-mono">62.5</span><span class="text-xs text-gray-500 mx-0.5">×</span><span class="text-sm font-extrabold text-yellow-400 font-mono">8</span>
+                </td>
+              
+                <td style="height: var(--ui-table-row-h)" class="px-1.5 text-center whitespace-nowrap">
+                  <span class="text-sm font-extrabold text-white font-mono">62.5</span><span class="text-xs text-gray-500 mx-0.5">×</span><span class="text-sm font-extrabold text-yellow-400 font-mono">7</span>
+                </td>
+              
+                <td style="height: var(--ui-table-row-h)" class="px-1.5 text-center whitespace-nowrap">
+                  <span class="text-sm font-extrabold text-white font-mono">62.5</span><span class="text-xs text-gray-500 mx-0.5">×</span><span class="text-sm font-extrabold text-yellow-400 font-mono">7</span>
+                </td>
+              
+                <td style="height: var(--ui-table-row-h)" class="px-1.5 text-center whitespace-nowrap">
+                  <span class="text-sm font-extrabold text-white font-mono">62.5</span><span class="text-xs text-gray-500 mx-0.5">×</span><span class="text-sm font-extrabold text-yellow-400 font-mono">7</span>
+                </td>
+              
+              </tr>
+            
+              <tr class="border-t border-white/10">
+                <td style="height: var(--ui-table-row-h)" class="px-1.5 w-1 text-xs font-bold text-gray-400 font-mono whitespace-nowrap sticky left-0 bg-oled">
+                  03.12
+                </td>
+                
+                <td style="height: var(--ui-table-row-h)" class="px-1.5 text-center whitespace-nowrap">
+                  <span class="text-sm font-extrabold text-white font-mono">62.5</span><span class="text-xs text-gray-500 mx-0.5">×</span><span class="text-sm font-extrabold text-yellow-400 font-mono">8</span>
+                </td>
+              
+                <td style="height: var(--ui-table-row-h)" class="px-1.5 text-center whitespace-nowrap">
+                  <span class="text-sm font-extrabold text-white font-mono">62.5</span><span class="text-xs text-gray-500 mx-0.5">×</span><span class="text-sm font-extrabold text-yellow-400 font-mono">8</span>
+                </td>
+              
+                <td style="height: var(--ui-table-row-h)" class="px-1.5 text-center whitespace-nowrap">
+                  <span class="text-sm font-extrabold text-white font-mono">62.5</span><span class="text-xs text-gray-500 mx-0.5">×</span><span class="text-sm font-extrabold text-yellow-400 font-mono">8</span>
+                </td>
+              
+                <td style="height: var(--ui-table-row-h)" class="px-1.5 text-center whitespace-nowrap">
+                  <span class="text-sm font-extrabold text-white font-mono">62.5</span><span class="text-xs text-gray-500 mx-0.5">×</span><span class="text-sm font-extrabold text-yellow-400 font-mono">8</span>
+                </td>
+              
+                <td style="height: var(--ui-table-row-h)" class="px-1.5 text-center whitespace-nowrap">
+                  <span class="text-sm font-extrabold text-white font-mono">62.5</span><span class="text-xs text-gray-500 mx-0.5">×</span><span class="text-sm font-extrabold text-emerald-400 font-mono">8</span>
+                </td>
+              
+              </tr>
+            
+                  </tbody>
+                </table>
+              </div>
+
+              <!-- Today's Input Section (Card Ends Right After Last Row) -->
+              <div class="mt-2.5 space-y-2">
+                <!-- Set count stepper, today only (the template in "Программы" is not changed) -->
+                <div class="flex items-center justify-end gap-1.5">
+                  <button type="button" aria-label="Убрать подход" class="w-10 h-8 flex items-center justify-center rounded-xl border border-white/15 bg-white/[0.03] text-gray-300 disabled:opacity-30 active:bg-white/10 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" d="M5 12h14"></path></svg>
+                  </button>
+                  <span class="min-w-[1.75rem] text-center text-sm font-extrabold text-white font-mono">5</span>
+                  <button type="button" aria-label="Добавить подход" class="w-10 h-8 flex items-center justify-center rounded-xl border border-white/15 bg-white/[0.03] text-lime disabled:opacity-30 active:bg-white/10 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" d="M12 5v14M5 12h14"></path></svg>
+                  </button>
+                </div>
+
+                
+            <div style="height: var(--ui-input-row-h)" class="relative flex items-center gap-2">
+
+              
+            <div id="popover-e2-0" data-reps-zone="e2:0" class="hidden popover-enter absolute -top-12 left-0 right-0 w-full z-30 grid grid-cols-4 gap-1.5 bg-card/95 backdrop-blur-md border border-white/20 p-1.5 rounded-2xl shadow-2xl">
+              
+                <button type="button" data-mod-id="failure" class="mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition bg-red-500/15 text-red-400 border-red-500/30 whitespace-nowrap">
+                  Отказ
+                </button>
+              
+                <button type="button" data-mod-id="fail" class="mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition bg-orange-500/15 text-orange-400 border-orange-500/30 whitespace-nowrap">
+                  Не дожал
+                </button>
+              
+                <button type="button" data-mod-id="rir1" class="mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition bg-yellow-500/35 text-yellow-200 border-yellow-400 ring-1 ring-yellow-400/50 whitespace-nowrap">
+                  1 запас
+                </button>
+              
+                <button type="button" data-mod-id="rir2" class="mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition bg-emerald-500/15 text-emerald-400 border-emerald-500/30 whitespace-nowrap">
+                  2+ запас
+                </button>
+              
+            </div>
+          
+
+              <!-- Set Number -->
+              <span class="w-4 text-center text-xs font-extrabold text-gray-400 font-mono shrink-0">1</span>
+
+              <!-- Weight Controls -->
+              <div class="flex items-center flex-1 min-w-0 bg-white/[0.03] rounded-2xl border border-white/5 h-12 overflow-hidden">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0">−</button>
+                <input id="input-w-e2-0" type="text" inputmode="decimal" autocomplete="off" placeholder="кг" value="62.5" class="w-full min-w-0 bg-transparent text-center font-extrabold text-white font-mono focus:outline-none">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0">+</button>
+              </div>
+
+              <!-- Reps Controls with Colored Text & Difficulty Popover -->
+              <div data-reps-zone="e2:0" class="relative flex items-center flex-1 min-w-0 bg-white/[0.03] rounded-2xl border border-white/5 h-12">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0 rounded-l-2xl">−</button>
+                <input id="input-r-e2-0" type="number" inputmode="numeric" placeholder="повт" value="" class="w-full min-w-0 bg-transparent text-center font-extrabold text-yellow-400 font-mono focus:outline-none">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0 rounded-r-2xl">+</button>
+              </div>
+            </div>
+          
+            <div style="height: var(--ui-input-row-h)" class="relative flex items-center gap-2">
+
+              
+            <div id="popover-e2-1" data-reps-zone="e2:1" class="hidden popover-enter absolute -top-12 left-0 right-0 w-full z-30 grid grid-cols-4 gap-1.5 bg-card/95 backdrop-blur-md border border-white/20 p-1.5 rounded-2xl shadow-2xl">
+              
+                <button type="button" data-mod-id="failure" class="mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition bg-red-500/15 text-red-400 border-red-500/30 whitespace-nowrap">
+                  Отказ
+                </button>
+              
+                <button type="button" data-mod-id="fail" class="mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition bg-orange-500/15 text-orange-400 border-orange-500/30 whitespace-nowrap">
+                  Не дожал
+                </button>
+              
+                <button type="button" data-mod-id="rir1" class="mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition bg-yellow-500/35 text-yellow-200 border-yellow-400 ring-1 ring-yellow-400/50 whitespace-nowrap">
+                  1 запас
+                </button>
+              
+                <button type="button" data-mod-id="rir2" class="mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition bg-emerald-500/15 text-emerald-400 border-emerald-500/30 whitespace-nowrap">
+                  2+ запас
+                </button>
+              
+            </div>
+          
+
+              <!-- Set Number -->
+              <span class="w-4 text-center text-xs font-extrabold text-gray-400 font-mono shrink-0">2</span>
+
+              <!-- Weight Controls -->
+              <div class="flex items-center flex-1 min-w-0 bg-white/[0.03] rounded-2xl border border-white/5 h-12 overflow-hidden">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0">−</button>
+                <input id="input-w-e2-1" type="text" inputmode="decimal" autocomplete="off" placeholder="кг" value="" class="w-full min-w-0 bg-transparent text-center font-extrabold text-white font-mono focus:outline-none">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0">+</button>
+              </div>
+
+              <!-- Reps Controls with Colored Text & Difficulty Popover -->
+              <div data-reps-zone="e2:1" class="relative flex items-center flex-1 min-w-0 bg-white/[0.03] rounded-2xl border border-white/5 h-12">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0 rounded-l-2xl">−</button>
+                <input id="input-r-e2-1" type="number" inputmode="numeric" placeholder="повт" value="" class="w-full min-w-0 bg-transparent text-center font-extrabold text-yellow-400 font-mono focus:outline-none">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0 rounded-r-2xl">+</button>
+              </div>
+            </div>
+          
+            <div style="height: var(--ui-input-row-h)" class="relative flex items-center gap-2">
+
+              
+            <div id="popover-e2-2" data-reps-zone="e2:2" class="hidden popover-enter absolute -top-12 left-0 right-0 w-full z-30 grid grid-cols-4 gap-1.5 bg-card/95 backdrop-blur-md border border-white/20 p-1.5 rounded-2xl shadow-2xl">
+              
+                <button type="button" data-mod-id="failure" class="mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition bg-red-500/15 text-red-400 border-red-500/30 whitespace-nowrap">
+                  Отказ
+                </button>
+              
+                <button type="button" data-mod-id="fail" class="mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition bg-orange-500/15 text-orange-400 border-orange-500/30 whitespace-nowrap">
+                  Не дожал
+                </button>
+              
+                <button type="button" data-mod-id="rir1" class="mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition bg-yellow-500/35 text-yellow-200 border-yellow-400 ring-1 ring-yellow-400/50 whitespace-nowrap">
+                  1 запас
+                </button>
+              
+                <button type="button" data-mod-id="rir2" class="mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition bg-emerald-500/15 text-emerald-400 border-emerald-500/30 whitespace-nowrap">
+                  2+ запас
+                </button>
+              
+            </div>
+          
+
+              <!-- Set Number -->
+              <span class="w-4 text-center text-xs font-extrabold text-gray-400 font-mono shrink-0">3</span>
+
+              <!-- Weight Controls -->
+              <div class="flex items-center flex-1 min-w-0 bg-white/[0.03] rounded-2xl border border-white/5 h-12 overflow-hidden">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0">−</button>
+                <input id="input-w-e2-2" type="text" inputmode="decimal" autocomplete="off" placeholder="кг" value="" class="w-full min-w-0 bg-transparent text-center font-extrabold text-white font-mono focus:outline-none">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0">+</button>
+              </div>
+
+              <!-- Reps Controls with Colored Text & Difficulty Popover -->
+              <div data-reps-zone="e2:2" class="relative flex items-center flex-1 min-w-0 bg-white/[0.03] rounded-2xl border border-white/5 h-12">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0 rounded-l-2xl">−</button>
+                <input id="input-r-e2-2" type="number" inputmode="numeric" placeholder="повт" value="" class="w-full min-w-0 bg-transparent text-center font-extrabold text-yellow-400 font-mono focus:outline-none">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0 rounded-r-2xl">+</button>
+              </div>
+            </div>
+          
+            <div style="height: var(--ui-input-row-h)" class="relative flex items-center gap-2">
+
+              
+            <div id="popover-e2-3" data-reps-zone="e2:3" class="hidden popover-enter absolute -top-12 left-0 right-0 w-full z-30 grid grid-cols-4 gap-1.5 bg-card/95 backdrop-blur-md border border-white/20 p-1.5 rounded-2xl shadow-2xl">
+              
+                <button type="button" data-mod-id="failure" class="mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition bg-red-500/15 text-red-400 border-red-500/30 whitespace-nowrap">
+                  Отказ
+                </button>
+              
+                <button type="button" data-mod-id="fail" class="mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition bg-orange-500/15 text-orange-400 border-orange-500/30 whitespace-nowrap">
+                  Не дожал
+                </button>
+              
+                <button type="button" data-mod-id="rir1" class="mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition bg-yellow-500/35 text-yellow-200 border-yellow-400 ring-1 ring-yellow-400/50 whitespace-nowrap">
+                  1 запас
+                </button>
+              
+                <button type="button" data-mod-id="rir2" class="mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition bg-emerald-500/15 text-emerald-400 border-emerald-500/30 whitespace-nowrap">
+                  2+ запас
+                </button>
+              
+            </div>
+          
+
+              <!-- Set Number -->
+              <span class="w-4 text-center text-xs font-extrabold text-gray-400 font-mono shrink-0">4</span>
+
+              <!-- Weight Controls -->
+              <div class="flex items-center flex-1 min-w-0 bg-white/[0.03] rounded-2xl border border-white/5 h-12 overflow-hidden">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0">−</button>
+                <input id="input-w-e2-3" type="text" inputmode="decimal" autocomplete="off" placeholder="кг" value="" class="w-full min-w-0 bg-transparent text-center font-extrabold text-white font-mono focus:outline-none">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0">+</button>
+              </div>
+
+              <!-- Reps Controls with Colored Text & Difficulty Popover -->
+              <div data-reps-zone="e2:3" class="relative flex items-center flex-1 min-w-0 bg-white/[0.03] rounded-2xl border border-white/5 h-12">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0 rounded-l-2xl">−</button>
+                <input id="input-r-e2-3" type="number" inputmode="numeric" placeholder="повт" value="" class="w-full min-w-0 bg-transparent text-center font-extrabold text-yellow-400 font-mono focus:outline-none">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0 rounded-r-2xl">+</button>
+              </div>
+            </div>
+          
+            <div style="height: var(--ui-input-row-h)" class="relative flex items-center gap-2">
+
+              
+            <div id="popover-e2-4" data-reps-zone="e2:4" class="hidden popover-enter absolute -top-12 left-0 right-0 w-full z-30 grid grid-cols-4 gap-1.5 bg-card/95 backdrop-blur-md border border-white/20 p-1.5 rounded-2xl shadow-2xl">
+              
+                <button type="button" data-mod-id="failure" class="mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition bg-red-500/15 text-red-400 border-red-500/30 whitespace-nowrap">
+                  Отказ
+                </button>
+              
+                <button type="button" data-mod-id="fail" class="mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition bg-orange-500/15 text-orange-400 border-orange-500/30 whitespace-nowrap">
+                  Не дожал
+                </button>
+              
+                <button type="button" data-mod-id="rir1" class="mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition bg-yellow-500/35 text-yellow-200 border-yellow-400 ring-1 ring-yellow-400/50 whitespace-nowrap">
+                  1 запас
+                </button>
+              
+                <button type="button" data-mod-id="rir2" class="mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition bg-emerald-500/15 text-emerald-400 border-emerald-500/30 whitespace-nowrap">
+                  2+ запас
+                </button>
+              
+            </div>
+          
+
+              <!-- Set Number -->
+              <span class="w-4 text-center text-xs font-extrabold text-gray-400 font-mono shrink-0">5</span>
+
+              <!-- Weight Controls -->
+              <div class="flex items-center flex-1 min-w-0 bg-white/[0.03] rounded-2xl border border-white/5 h-12 overflow-hidden">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0">−</button>
+                <input id="input-w-e2-4" type="text" inputmode="decimal" autocomplete="off" placeholder="кг" value="" class="w-full min-w-0 bg-transparent text-center font-extrabold text-white font-mono focus:outline-none">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0">+</button>
+              </div>
+
+              <!-- Reps Controls with Colored Text & Difficulty Popover -->
+              <div data-reps-zone="e2:4" class="relative flex items-center flex-1 min-w-0 bg-white/[0.03] rounded-2xl border border-white/5 h-12">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0 rounded-l-2xl">−</button>
+                <input id="input-r-e2-4" type="number" inputmode="numeric" placeholder="повт" value="" class="w-full min-w-0 bg-transparent text-center font-extrabold text-yellow-400 font-mono focus:outline-none">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0 rounded-r-2xl">+</button>
+              </div>
+            </div>
+          
+
+                
+            <div style="height: var(--ui-input-row-h)" class="relative flex items-center gap-2">
+
+              <span class="w-4 text-center text-[10px] font-extrabold text-iosBlue uppercase shrink-0">Пл</span>
+
+              <div class="flex items-center flex-1 min-w-0 bg-iosBlue/15 rounded-2xl border border-iosBlue/40 h-12 overflow-hidden">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-iosBlue active:bg-iosBlue/15 text-lg font-bold shrink-0">−</button>
+                <input id="input-w-e2-plan" type="text" inputmode="decimal" autocomplete="off" placeholder="кг" value="" class="w-full min-w-0 bg-transparent text-center font-extrabold text-white font-mono focus:outline-none">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-iosBlue active:bg-iosBlue/15 text-lg font-bold shrink-0">+</button>
+              </div>
+
+              <div class="relative flex items-center flex-1 min-w-0 bg-iosBlue/15 rounded-2xl border border-iosBlue/40 h-12">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-iosBlue active:bg-iosBlue/15 text-lg font-bold shrink-0 rounded-l-2xl">−</button>
+                <input id="input-r-e2-plan" type="number" inputmode="numeric" placeholder="повт" value="" class="w-full min-w-0 bg-transparent text-center font-extrabold text-white font-mono focus:outline-none">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-iosBlue active:bg-iosBlue/15 text-lg font-bold shrink-0 rounded-r-2xl">+</button>
+              </div>
+            </div>
+          
+              </div>
+
+            </div>
+          </section>
+        
+          <section data-ex-id="e3" class="swipe-slide h-full px-3.5 pt-2 pb-16 overflow-y-auto">
+            <div class="exercise-card-box bg-card border border-white/10 rounded-3xl p-3.5 shadow-xl flex flex-col">
+              
+              <!-- Single-line Exercise Title -->
+              <h2 style="font-size: 26px" class="font-extrabold text-white leading-tight whitespace-nowrap overflow-hidden text-ellipsis">
+                Жим гантелей сидя
+              </h2>
+
+              <!-- Goal Badge, Technique Link Badge & Full History Button -->
+              <div class="flex items-center justify-between gap-2 mt-1.5">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <span style="font-size: var(--ui-goal-size)" class="bg-lime/15 text-lime border border-lime/40 font-bold px-2.5 py-0.5 rounded-xl shrink-0">
+                    Цель: 6–8
+                  </span>
+                  
+                </div>
+
+                <button class="text-xs font-semibold text-iosBlue active:opacity-70 flex items-center gap-0.5 shrink-0">
+                  <span>Вся таблица (3)</span>
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path>
+                  </svg>
+                </button>
+              </div>
+
+              <!-- Auto-Expanding Notes Field (No Label) -->
+              <div class="mt-2.5 bg-elevated/40 border border-white/5 rounded-2xl px-3 py-2">
+                <textarea rows="1" placeholder="Добавить заметку..." class="auto-grow-note block w-full bg-transparent text-gray-200 placeholder-gray-500 focus:outline-none resize-none leading-normal overflow-hidden" style="height: 18px;"></textarea>
+              </div>
+
+              <!-- Last 3 Workouts Matrix Table (No Header Title, Visually Separated TH) -->
+              <div class="history-scroll mt-2.5 overflow-x-auto rounded-2xl border border-white/10 bg-oled/90 contain-x">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="bg-elevated/70 border-b border-white/10 text-[10px] uppercase tracking-wider text-gray-300">
+                      <th class="py-1.5 px-1.5 w-1 whitespace-nowrap font-bold sticky left-0 bg-elevated">Дата</th>
+                      <th class="py-1.5 px-1.5 text-center font-bold">Подх. 1</th><th class="py-1.5 px-1.5 text-center font-bold">Подх. 2</th><th class="py-1.5 px-1.5 text-center font-bold">Подх. 3</th><th class="py-1.5 px-1.5 text-center font-bold">Подх. 4</th><th class="py-1.5 px-1.5 text-center font-bold">Подх. 5</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    
+              <tr class="border-t border-white/10">
+                <td style="height: var(--ui-table-row-h)" class="px-1.5 w-1 text-xs font-bold text-gray-400 font-mono whitespace-nowrap sticky left-0 bg-oled">
+                  24.11
+                </td>
+                
+                <td style="height: var(--ui-table-row-h)" class="px-1.5 text-center whitespace-nowrap">
+                  <span class="text-sm font-extrabold text-white font-mono">24</span><span class="text-xs text-gray-500 mx-0.5">×</span><span class="text-sm font-extrabold text-yellow-400 font-mono">8</span>
+                </td>
+              
+                <td style="height: var(--ui-table-row-h)" class="px-1.5 text-center whitespace-nowrap">
+                  <span class="text-sm font-extrabold text-white font-mono">24</span><span class="text-xs text-gray-500 mx-0.5">×</span><span class="text-sm font-extrabold text-red-400 font-mono">8</span>
+                </td>
+              
+                <td style="height: var(--ui-table-row-h)" class="px-1.5 text-center whitespace-nowrap">
+                  <span class="text-sm font-extrabold text-white font-mono">24</span><span class="text-xs text-gray-500 mx-0.5">×</span><span class="text-sm font-extrabold text-yellow-400 font-mono">8</span>
+                </td>
+              
+                <td style="height: var(--ui-table-row-h)" class="px-1.5 text-center whitespace-nowrap">
+                  <span class="text-sm font-extrabold text-white font-mono">24</span><span class="text-xs text-gray-500 mx-0.5">×</span><span class="text-sm font-extrabold text-yellow-400 font-mono">7</span>
+                </td>
+              
+                <td style="height: var(--ui-table-row-h)" class="px-1.5 text-center whitespace-nowrap">
+                  <span class="text-sm font-extrabold text-white font-mono">24</span><span class="text-xs text-gray-500 mx-0.5">×</span><span class="text-sm font-extrabold text-yellow-400 font-mono">7</span>
+                </td>
+              
+              </tr>
+            
+              <tr class="border-t border-white/10">
+                <td style="height: var(--ui-table-row-h)" class="px-1.5 w-1 text-xs font-bold text-gray-400 font-mono whitespace-nowrap sticky left-0 bg-oled">
+                  28.11
+                </td>
+                
+                <td style="height: var(--ui-table-row-h)" class="px-1.5 text-center whitespace-nowrap">
+                  <span class="text-sm font-extrabold text-white font-mono">26.5</span><span class="text-xs text-gray-500 mx-0.5">×</span><span class="text-sm font-extrabold text-yellow-400 font-mono">8</span>
+                </td>
+              
+                <td style="height: var(--ui-table-row-h)" class="px-1.5 text-center whitespace-nowrap">
+                  <span class="text-sm font-extrabold text-white font-mono">26.5</span><span class="text-xs text-gray-500 mx-0.5">×</span><span class="text-sm font-extrabold text-yellow-400 font-mono">8</span>
+                </td>
+              
+                <td style="height: var(--ui-table-row-h)" class="px-1.5 text-center whitespace-nowrap">
+                  <span class="text-sm font-extrabold text-white font-mono">26.5</span><span class="text-xs text-gray-500 mx-0.5">×</span><span class="text-sm font-extrabold text-yellow-400 font-mono">7</span>
+                </td>
+              
+                <td style="height: var(--ui-table-row-h)" class="px-1.5 text-center whitespace-nowrap">
+                  <span class="text-sm font-extrabold text-white font-mono">26.5</span><span class="text-xs text-gray-500 mx-0.5">×</span><span class="text-sm font-extrabold text-yellow-400 font-mono">7</span>
+                </td>
+              
+                <td style="height: var(--ui-table-row-h)" class="px-1.5 text-center whitespace-nowrap">
+                  <span class="text-sm font-extrabold text-white font-mono">26.5</span><span class="text-xs text-gray-500 mx-0.5">×</span><span class="text-sm font-extrabold text-yellow-400 font-mono">7</span>
+                </td>
+              
+              </tr>
+            
+              <tr class="border-t border-white/10">
+                <td style="height: var(--ui-table-row-h)" class="px-1.5 w-1 text-xs font-bold text-gray-400 font-mono whitespace-nowrap sticky left-0 bg-oled">
+                  03.12
+                </td>
+                
+                <td style="height: var(--ui-table-row-h)" class="px-1.5 text-center whitespace-nowrap">
+                  <span class="text-sm font-extrabold text-white font-mono">26.5</span><span class="text-xs text-gray-500 mx-0.5">×</span><span class="text-sm font-extrabold text-yellow-400 font-mono">8</span>
+                </td>
+              
+                <td style="height: var(--ui-table-row-h)" class="px-1.5 text-center whitespace-nowrap">
+                  <span class="text-sm font-extrabold text-white font-mono">26.5</span><span class="text-xs text-gray-500 mx-0.5">×</span><span class="text-sm font-extrabold text-yellow-400 font-mono">8</span>
+                </td>
+              
+                <td style="height: var(--ui-table-row-h)" class="px-1.5 text-center whitespace-nowrap">
+                  <span class="text-sm font-extrabold text-white font-mono">26.5</span><span class="text-xs text-gray-500 mx-0.5">×</span><span class="text-sm font-extrabold text-yellow-400 font-mono">8</span>
+                </td>
+              
+                <td style="height: var(--ui-table-row-h)" class="px-1.5 text-center whitespace-nowrap">
+                  <span class="text-sm font-extrabold text-white font-mono">26.5</span><span class="text-xs text-gray-500 mx-0.5">×</span><span class="text-sm font-extrabold text-yellow-400 font-mono">8</span>
+                </td>
+              
+                <td style="height: var(--ui-table-row-h)" class="px-1.5 text-center whitespace-nowrap">
+                  <span class="text-sm font-extrabold text-white font-mono">26.5</span><span class="text-xs text-gray-500 mx-0.5">×</span><span class="text-sm font-extrabold text-emerald-400 font-mono">8</span>
+                </td>
+              
+              </tr>
+            
+                  </tbody>
+                </table>
+              </div>
+
+              <!-- Today's Input Section (Card Ends Right After Last Row) -->
+              <div class="mt-2.5 space-y-2">
+                <!-- Set count stepper, today only (the template in "Программы" is not changed) -->
+                <div class="flex items-center justify-end gap-1.5">
+                  <button type="button" aria-label="Убрать подход" class="w-10 h-8 flex items-center justify-center rounded-xl border border-white/15 bg-white/[0.03] text-gray-300 disabled:opacity-30 active:bg-white/10 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" d="M5 12h14"></path></svg>
+                  </button>
+                  <span class="min-w-[1.75rem] text-center text-sm font-extrabold text-white font-mono">5</span>
+                  <button type="button" aria-label="Добавить подход" class="w-10 h-8 flex items-center justify-center rounded-xl border border-white/15 bg-white/[0.03] text-lime disabled:opacity-30 active:bg-white/10 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" d="M12 5v14M5 12h14"></path></svg>
+                  </button>
+                </div>
+
+                
+            <div style="height: var(--ui-input-row-h)" class="relative flex items-center gap-2">
+
+              
+            <div id="popover-e3-0" data-reps-zone="e3:0" class="hidden popover-enter absolute -top-12 left-0 right-0 w-full z-30 grid grid-cols-4 gap-1.5 bg-card/95 backdrop-blur-md border border-white/20 p-1.5 rounded-2xl shadow-2xl">
+              
+                <button type="button" data-mod-id="failure" class="mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition bg-red-500/15 text-red-400 border-red-500/30 whitespace-nowrap">
+                  Отказ
+                </button>
+              
+                <button type="button" data-mod-id="fail" class="mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition bg-orange-500/15 text-orange-400 border-orange-500/30 whitespace-nowrap">
+                  Не дожал
+                </button>
+              
+                <button type="button" data-mod-id="rir1" class="mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition bg-yellow-500/35 text-yellow-200 border-yellow-400 ring-1 ring-yellow-400/50 whitespace-nowrap">
+                  1 запас
+                </button>
+              
+                <button type="button" data-mod-id="rir2" class="mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition bg-emerald-500/15 text-emerald-400 border-emerald-500/30 whitespace-nowrap">
+                  2+ запас
+                </button>
+              
+            </div>
+          
+
+              <!-- Set Number -->
+              <span class="w-4 text-center text-xs font-extrabold text-gray-400 font-mono shrink-0">1</span>
+
+              <!-- Weight Controls -->
+              <div class="flex items-center flex-1 min-w-0 bg-white/[0.03] rounded-2xl border border-white/5 h-12 overflow-hidden">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0">−</button>
+                <input id="input-w-e3-0" type="text" inputmode="decimal" autocomplete="off" placeholder="кг" value="26.5" class="w-full min-w-0 bg-transparent text-center font-extrabold text-white font-mono focus:outline-none">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0">+</button>
+              </div>
+
+              <!-- Reps Controls with Colored Text & Difficulty Popover -->
+              <div data-reps-zone="e3:0" class="relative flex items-center flex-1 min-w-0 bg-white/[0.03] rounded-2xl border border-white/5 h-12">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0 rounded-l-2xl">−</button>
+                <input id="input-r-e3-0" type="number" inputmode="numeric" placeholder="повт" value="" class="w-full min-w-0 bg-transparent text-center font-extrabold text-yellow-400 font-mono focus:outline-none">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0 rounded-r-2xl">+</button>
+              </div>
+            </div>
+          
+            <div style="height: var(--ui-input-row-h)" class="relative flex items-center gap-2">
+
+              
+            <div id="popover-e3-1" data-reps-zone="e3:1" class="hidden popover-enter absolute -top-12 left-0 right-0 w-full z-30 grid grid-cols-4 gap-1.5 bg-card/95 backdrop-blur-md border border-white/20 p-1.5 rounded-2xl shadow-2xl">
+              
+                <button type="button" data-mod-id="failure" class="mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition bg-red-500/15 text-red-400 border-red-500/30 whitespace-nowrap">
+                  Отказ
+                </button>
+              
+                <button type="button" data-mod-id="fail" class="mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition bg-orange-500/15 text-orange-400 border-orange-500/30 whitespace-nowrap">
+                  Не дожал
+                </button>
+              
+                <button type="button" data-mod-id="rir1" class="mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition bg-yellow-500/35 text-yellow-200 border-yellow-400 ring-1 ring-yellow-400/50 whitespace-nowrap">
+                  1 запас
+                </button>
+              
+                <button type="button" data-mod-id="rir2" class="mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition bg-emerald-500/15 text-emerald-400 border-emerald-500/30 whitespace-nowrap">
+                  2+ запас
+                </button>
+              
+            </div>
+          
+
+              <!-- Set Number -->
+              <span class="w-4 text-center text-xs font-extrabold text-gray-400 font-mono shrink-0">2</span>
+
+              <!-- Weight Controls -->
+              <div class="flex items-center flex-1 min-w-0 bg-white/[0.03] rounded-2xl border border-white/5 h-12 overflow-hidden">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0">−</button>
+                <input id="input-w-e3-1" type="text" inputmode="decimal" autocomplete="off" placeholder="кг" value="" class="w-full min-w-0 bg-transparent text-center font-extrabold text-white font-mono focus:outline-none">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0">+</button>
+              </div>
+
+              <!-- Reps Controls with Colored Text & Difficulty Popover -->
+              <div data-reps-zone="e3:1" class="relative flex items-center flex-1 min-w-0 bg-white/[0.03] rounded-2xl border border-white/5 h-12">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0 rounded-l-2xl">−</button>
+                <input id="input-r-e3-1" type="number" inputmode="numeric" placeholder="повт" value="" class="w-full min-w-0 bg-transparent text-center font-extrabold text-yellow-400 font-mono focus:outline-none">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0 rounded-r-2xl">+</button>
+              </div>
+            </div>
+          
+            <div style="height: var(--ui-input-row-h)" class="relative flex items-center gap-2">
+
+              
+            <div id="popover-e3-2" data-reps-zone="e3:2" class="hidden popover-enter absolute -top-12 left-0 right-0 w-full z-30 grid grid-cols-4 gap-1.5 bg-card/95 backdrop-blur-md border border-white/20 p-1.5 rounded-2xl shadow-2xl">
+              
+                <button type="button" data-mod-id="failure" class="mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition bg-red-500/15 text-red-400 border-red-500/30 whitespace-nowrap">
+                  Отказ
+                </button>
+              
+                <button type="button" data-mod-id="fail" class="mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition bg-orange-500/15 text-orange-400 border-orange-500/30 whitespace-nowrap">
+                  Не дожал
+                </button>
+              
+                <button type="button" data-mod-id="rir1" class="mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition bg-yellow-500/35 text-yellow-200 border-yellow-400 ring-1 ring-yellow-400/50 whitespace-nowrap">
+                  1 запас
+                </button>
+              
+                <button type="button" data-mod-id="rir2" class="mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition bg-emerald-500/15 text-emerald-400 border-emerald-500/30 whitespace-nowrap">
+                  2+ запас
+                </button>
+              
+            </div>
+          
+
+              <!-- Set Number -->
+              <span class="w-4 text-center text-xs font-extrabold text-gray-400 font-mono shrink-0">3</span>
+
+              <!-- Weight Controls -->
+              <div class="flex items-center flex-1 min-w-0 bg-white/[0.03] rounded-2xl border border-white/5 h-12 overflow-hidden">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0">−</button>
+                <input id="input-w-e3-2" type="text" inputmode="decimal" autocomplete="off" placeholder="кг" value="" class="w-full min-w-0 bg-transparent text-center font-extrabold text-white font-mono focus:outline-none">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0">+</button>
+              </div>
+
+              <!-- Reps Controls with Colored Text & Difficulty Popover -->
+              <div data-reps-zone="e3:2" class="relative flex items-center flex-1 min-w-0 bg-white/[0.03] rounded-2xl border border-white/5 h-12">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0 rounded-l-2xl">−</button>
+                <input id="input-r-e3-2" type="number" inputmode="numeric" placeholder="повт" value="" class="w-full min-w-0 bg-transparent text-center font-extrabold text-yellow-400 font-mono focus:outline-none">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0 rounded-r-2xl">+</button>
+              </div>
+            </div>
+          
+            <div style="height: var(--ui-input-row-h)" class="relative flex items-center gap-2">
+
+              
+            <div id="popover-e3-3" data-reps-zone="e3:3" class="hidden popover-enter absolute -top-12 left-0 right-0 w-full z-30 grid grid-cols-4 gap-1.5 bg-card/95 backdrop-blur-md border border-white/20 p-1.5 rounded-2xl shadow-2xl">
+              
+                <button type="button" data-mod-id="failure" class="mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition bg-red-500/15 text-red-400 border-red-500/30 whitespace-nowrap">
+                  Отказ
+                </button>
+              
+                <button type="button" data-mod-id="fail" class="mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition bg-orange-500/15 text-orange-400 border-orange-500/30 whitespace-nowrap">
+                  Не дожал
+                </button>
+              
+                <button type="button" data-mod-id="rir1" class="mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition bg-yellow-500/35 text-yellow-200 border-yellow-400 ring-1 ring-yellow-400/50 whitespace-nowrap">
+                  1 запас
+                </button>
+              
+                <button type="button" data-mod-id="rir2" class="mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition bg-emerald-500/15 text-emerald-400 border-emerald-500/30 whitespace-nowrap">
+                  2+ запас
+                </button>
+              
+            </div>
+          
+
+              <!-- Set Number -->
+              <span class="w-4 text-center text-xs font-extrabold text-gray-400 font-mono shrink-0">4</span>
+
+              <!-- Weight Controls -->
+              <div class="flex items-center flex-1 min-w-0 bg-white/[0.03] rounded-2xl border border-white/5 h-12 overflow-hidden">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0">−</button>
+                <input id="input-w-e3-3" type="text" inputmode="decimal" autocomplete="off" placeholder="кг" value="" class="w-full min-w-0 bg-transparent text-center font-extrabold text-white font-mono focus:outline-none">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0">+</button>
+              </div>
+
+              <!-- Reps Controls with Colored Text & Difficulty Popover -->
+              <div data-reps-zone="e3:3" class="relative flex items-center flex-1 min-w-0 bg-white/[0.03] rounded-2xl border border-white/5 h-12">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0 rounded-l-2xl">−</button>
+                <input id="input-r-e3-3" type="number" inputmode="numeric" placeholder="повт" value="" class="w-full min-w-0 bg-transparent text-center font-extrabold text-yellow-400 font-mono focus:outline-none">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0 rounded-r-2xl">+</button>
+              </div>
+            </div>
+          
+            <div style="height: var(--ui-input-row-h)" class="relative flex items-center gap-2">
+
+              
+            <div id="popover-e3-4" data-reps-zone="e3:4" class="hidden popover-enter absolute -top-12 left-0 right-0 w-full z-30 grid grid-cols-4 gap-1.5 bg-card/95 backdrop-blur-md border border-white/20 p-1.5 rounded-2xl shadow-2xl">
+              
+                <button type="button" data-mod-id="failure" class="mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition bg-red-500/15 text-red-400 border-red-500/30 whitespace-nowrap">
+                  Отказ
+                </button>
+              
+                <button type="button" data-mod-id="fail" class="mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition bg-orange-500/15 text-orange-400 border-orange-500/30 whitespace-nowrap">
+                  Не дожал
+                </button>
+              
+                <button type="button" data-mod-id="rir1" class="mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition bg-yellow-500/35 text-yellow-200 border-yellow-400 ring-1 ring-yellow-400/50 whitespace-nowrap">
+                  1 запас
+                </button>
+              
+                <button type="button" data-mod-id="rir2" class="mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition bg-emerald-500/15 text-emerald-400 border-emerald-500/30 whitespace-nowrap">
+                  2+ запас
+                </button>
+              
+            </div>
+          
+
+              <!-- Set Number -->
+              <span class="w-4 text-center text-xs font-extrabold text-gray-400 font-mono shrink-0">5</span>
+
+              <!-- Weight Controls -->
+              <div class="flex items-center flex-1 min-w-0 bg-white/[0.03] rounded-2xl border border-white/5 h-12 overflow-hidden">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0">−</button>
+                <input id="input-w-e3-4" type="text" inputmode="decimal" autocomplete="off" placeholder="кг" value="" class="w-full min-w-0 bg-transparent text-center font-extrabold text-white font-mono focus:outline-none">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0">+</button>
+              </div>
+
+              <!-- Reps Controls with Colored Text & Difficulty Popover -->
+              <div data-reps-zone="e3:4" class="relative flex items-center flex-1 min-w-0 bg-white/[0.03] rounded-2xl border border-white/5 h-12">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0 rounded-l-2xl">−</button>
+                <input id="input-r-e3-4" type="number" inputmode="numeric" placeholder="повт" value="" class="w-full min-w-0 bg-transparent text-center font-extrabold text-yellow-400 font-mono focus:outline-none">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0 rounded-r-2xl">+</button>
+              </div>
+            </div>
+          
+
+                
+            <div style="height: var(--ui-input-row-h)" class="relative flex items-center gap-2">
+
+              <span class="w-4 text-center text-[10px] font-extrabold text-iosBlue uppercase shrink-0">Пл</span>
+
+              <div class="flex items-center flex-1 min-w-0 bg-iosBlue/15 rounded-2xl border border-iosBlue/40 h-12 overflow-hidden">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-iosBlue active:bg-iosBlue/15 text-lg font-bold shrink-0">−</button>
+                <input id="input-w-e3-plan" type="text" inputmode="decimal" autocomplete="off" placeholder="кг" value="" class="w-full min-w-0 bg-transparent text-center font-extrabold text-white font-mono focus:outline-none">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-iosBlue active:bg-iosBlue/15 text-lg font-bold shrink-0">+</button>
+              </div>
+
+              <div class="relative flex items-center flex-1 min-w-0 bg-iosBlue/15 rounded-2xl border border-iosBlue/40 h-12">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-iosBlue active:bg-iosBlue/15 text-lg font-bold shrink-0 rounded-l-2xl">−</button>
+                <input id="input-r-e3-plan" type="number" inputmode="numeric" placeholder="повт" value="" class="w-full min-w-0 bg-transparent text-center font-extrabold text-white font-mono focus:outline-none">
+                <button type="button" class="w-11 h-full flex items-center justify-center text-iosBlue active:bg-iosBlue/15 text-lg font-bold shrink-0 rounded-r-2xl">+</button>
+              </div>
+            </div>
+          
+              </div>
+
+            </div>
+          </section>
+        </main>
+
+    <!-- Fixed Bottom Record Action Bar (Transparent Overlay + Icon-Only Plan Button) -->
+    <div id="workout-record-bar" class="fixed left-0 right-0 px-3.5 pt-1.5 pb-2 bg-transparent pointer-events-none z-20 flex items-center gap-2" style="bottom: calc(var(--ui-nav-height) + var(--ui-bottom-offset));">
+      <button id="workout-record-btn" class="pointer-events-auto flex-1 h-12 rounded-2xl bg-lime text-black font-extrabold text-sm tracking-wide flex items-center justify-center active:scale-[0.98] transition shadow-lg shadow-lime/10">Записать (11.12)</button>
+      <button id="workout-plan-btn" type="button" aria-label="План на следующую тренировку" class="pointer-events-auto shrink-0 w-12 h-12 rounded-2xl backdrop-blur-md border flex items-center justify-center active:scale-95 transition bg-iosBlue/25 border-iosBlue text-iosBlue">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
         </svg>
       </button>
-
-      <button id="programs-primary-action" onclick="handleProgramsPrimaryAction()"
-        class="bg-lime text-black font-bold text-xs px-3.5 py-2 rounded-xl active:scale-95 transition">
-        + День
-      </button>
     </div>
-
-    <!-- Sub-tabs: Workout Days vs Exercise Library -->
-    <div class="grid grid-cols-2 gap-1.5 bg-card p-1 rounded-2xl border border-white/10 mb-3 shrink-0">
-      <button onclick="switchProgramsSubTab('splits')" id="subtab-splits"
-        class="py-2 rounded-xl text-xs font-bold bg-elevated text-white transition">
-        Тренировочные дни
-      </button>
-      <button onclick="switchProgramsSubTab('library')" id="subtab-library"
-        class="py-2 rounded-xl text-xs font-bold text-gray-400 transition">
-        База упражнений
-      </button>
-    </div>
-
-    <!-- Dynamic Container for Splits or Exercise Library -->
-    <div id="programs-content" class="space-y-3"></div>
   </div>
-
-  <!-- =====================================================================
-       BOTTOM NAVIGATION BAR
-  ====================================================================== -->
-  <nav class="bg-card/95 backdrop-blur-xl border-t border-white/10 nav-safe-bottom px-2 shrink-0 z-30">
+<nav class="bg-card/95 backdrop-blur-xl border-t border-white/10 nav-safe-bottom px-2 shrink-0 z-30">
     <div style="height: var(--ui-nav-height)" class="grid grid-cols-3 max-w-lg mx-auto items-center">
-      <button onclick="switchTab('workout')" id="nav-workout"
-        class="flex flex-col items-center justify-center gap-0.5 text-lime transition h-full">
+      <button id="nav-workout" class="flex flex-col items-center justify-center gap-0.5 text-lime transition h-full">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M4 12h16M7 7v10M17 7v10M4 9v6M20 9v6" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 12h16M7 7v10M17 7v10M4 9v6M20 9v6"></path>
         </svg>
         <span class="text-[10px] font-semibold leading-none">Тренировка</span>
       </button>
 
-      <button onclick="switchTab('charts')" id="nav-charts"
-        class="flex flex-col items-center justify-center gap-0.5 text-gray-400 transition h-full">
+      <button id="nav-charts" class="flex flex-col items-center justify-center gap-0.5 text-gray-400 transition h-full">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M3 17l6-6 4 4 8-8M17 7h4v4" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 17l6-6 4 4 8-8M17 7h4v4"></path>
         </svg>
         <span class="text-[10px] font-medium leading-none">Графики</span>
       </button>
 
-      <button onclick="switchTab('programs')" id="nav-programs"
-        class="flex flex-col items-center justify-center gap-0.5 text-gray-400 transition h-full">
+      <button id="nav-programs" class="flex flex-col items-center justify-center gap-0.5 text-gray-400 transition h-full">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10"></path>
         </svg>
         <span class="text-[10px] font-medium leading-none">Программы</span>
       </button>
     </div>
   </nav>
-
-  <!-- =====================================================================
-       MODAL 1: FULL HISTORY TABLE FOR AN EXERCISE
-  ====================================================================== -->
-  <div id="history-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex flex-col justify-end">
-    <div class="bg-card border-t border-white/15 rounded-t-3xl max-h-[88vh] flex flex-col">
-      <div class="flex items-center justify-between px-5 py-3.5 border-b border-white/10 shrink-0">
-        <div class="min-w-0 pr-3">
-          <div class="text-[10px] uppercase tracking-wider text-lime font-bold">Полная история</div>
-          <h3 id="history-modal-title" class="text-base font-extrabold text-white truncate">Упражнение</h3>
-        </div>
-        <button onclick="closeHistoryModal()"
-          class="w-8 h-8 rounded-full bg-elevated text-gray-300 flex items-center justify-center shrink-0">
-          ✕
-        </button>
-      </div>
-
-      <!-- Scrollable Full Table with Extra Bottom Padding for iPhone Corners -->
-      <div id="history-modal-scroll" class="overflow-auto flex-1 p-4 pb-16 nav-safe-bottom">
-        <div id="history-modal-table-wrap" class="overflow-x-auto rounded-2xl border border-white/10 bg-oled"></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- =====================================================================
-       MODAL 2: ADD / EDIT EXERCISE IN SHARED LIBRARY
-  ====================================================================== -->
-  <div id="exercise-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-card border border-white/15 rounded-3xl w-full max-w-md p-5">
-      <h3 id="ex-modal-title" class="text-lg font-extrabold text-white mb-4">Упражнение</h3>
-      <input type="hidden" id="ex-modal-ex-id" />
-      <input type="hidden" id="ex-modal-attach-split-id" />
-
-      <div class="space-y-3.5">
-        <div>
-          <label class="block text-xs font-semibold text-gray-400 mb-1">Название упражнения</label>
-          <input id="ex-modal-name" type="text" placeholder="Например: Жим штанги лежа"
-            class="w-full bg-elevated text-white rounded-xl px-3.5 py-2.5 border border-white/10 focus:outline-none focus:border-lime" />
-        </div>
-
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-semibold text-gray-400 mb-1">Кол-во подходов</label>
-            <div class="flex items-center bg-elevated rounded-xl border border-white/10 h-11 overflow-hidden">
-              <button type="button" onclick="stepModalSets(-1)"
-                class="w-10 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0">−</button>
-              <input id="ex-modal-sets" type="number" min="1" max="10" value="3"
-                class="w-full min-w-0 bg-transparent text-center font-bold text-white focus:outline-none" />
-              <button type="button" onclick="stepModalSets(1)"
-                class="w-10 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0">+</button>
-            </div>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-gray-400 mb-1">Диапазон повторений</label>
-            <input id="ex-modal-reps" type="text" placeholder="6-8"
-              class="w-full h-11 bg-elevated text-white rounded-xl px-3.5 border border-white/10 focus:outline-none focus:border-lime" />
-          </div>
-        </div>
-
-        <div>
-          <label class="block text-xs font-semibold text-gray-400 mb-1">Шаг веса, кг (кнопки − / +)</label>
-          <div class="flex items-center gap-1.5">
-            <div class="grid grid-cols-4 gap-1.5 flex-1">
-              <button type="button" data-step="1" onclick="setModalStepW(1)" class="stepw-chip h-10 rounded-xl border text-xs font-bold">1</button>
-              <button type="button" data-step="1.25" onclick="setModalStepW(1.25)" class="stepw-chip h-10 rounded-xl border text-xs font-bold">1.25</button>
-              <button type="button" data-step="2.5" onclick="setModalStepW(2.5)" class="stepw-chip h-10 rounded-xl border text-xs font-bold">2.5</button>
-              <button type="button" data-step="5" onclick="setModalStepW(5)" class="stepw-chip h-10 rounded-xl border text-xs font-bold">5</button>
-            </div>
-            <input id="ex-modal-stepw" type="text" inputmode="decimal" autocomplete="off" value="2.5" oninput="sanitizeDecimalInput(this); highlightStepChip()"
-              class="w-16 h-10 shrink-0 bg-elevated text-white text-center font-bold rounded-xl border border-white/10 focus:outline-none focus:border-lime" />
-          </div>
-        </div>
-
-        <div>
-          <label class="block text-xs font-semibold text-gray-400 mb-1">Ссылка на технику (видео / статья)</label>
-          <input id="ex-modal-link" type="url" placeholder="https://..."
-            class="w-full bg-elevated text-white rounded-xl px-3.5 py-2.5 border border-white/10 focus:outline-none focus:border-lime" />
-        </div>
-      </div>
-
-      <div class="flex gap-2.5 mt-6">
-        <button onclick="closeExerciseModal()"
-          class="flex-1 py-2.5 rounded-xl bg-elevated text-gray-300 font-semibold text-sm">
-          Отмена
-        </button>
-        <button onclick="saveExerciseModal()"
-          class="flex-1 py-2.5 rounded-xl bg-lime text-black font-bold text-sm">
-          Сохранить
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- =====================================================================
-       MODAL 3: PICK EXERCISE FROM LIBRARY FOR A SPLIT
-  ====================================================================== -->
-  <div id="pick-exercise-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex flex-col justify-end">
-    <div class="bg-card border-t border-white/15 rounded-t-3xl max-h-[80vh] flex flex-col pb-12 nav-safe-bottom">
-      <div class="flex items-center justify-between px-5 py-4 border-b border-white/10 shrink-0">
-        <h3 class="text-base font-extrabold text-white">Добавить из базы упражнений</h3>
-        <button onclick="closePickExerciseModal()"
-          class="w-8 h-8 rounded-full bg-elevated text-gray-300 flex items-center justify-center">✕</button>
-      </div>
-      <input type="hidden" id="pick-modal-split-id" />
-      <div id="pick-exercise-list" class="overflow-y-auto p-4 space-y-2 flex-1"></div>
-      <div class="px-4 pt-2 shrink-0">
-        <button onclick="createNewAndAttachToSplit()"
-          class="w-full py-3 rounded-xl bg-lime text-black font-bold text-sm">
-          + Создать новое упражнение
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- =====================================================================
-       MODAL 4: ADD / RENAME SPLIT
-  ====================================================================== -->
-  <div id="split-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-card border border-white/15 rounded-3xl w-full max-w-md p-5">
-      <h3 id="split-modal-title" class="text-lg font-extrabold text-white mb-4">Новый тренировочный день</h3>
-      <input type="hidden" id="split-modal-id" />
-
-      <div>
-        <label class="block text-xs font-semibold text-gray-400 mb-1">Название списка / дня</label>
-        <input id="split-modal-name" type="text" placeholder="Например: День 3: Ноги и Плечи"
-          class="w-full bg-elevated text-white rounded-xl px-3.5 py-2.5 border border-white/10 focus:outline-none focus:border-lime" />
-      </div>
-
-      <div class="flex gap-2.5 mt-6">
-        <button onclick="closeSplitModal()"
-          class="flex-1 py-2.5 rounded-xl bg-elevated text-gray-300 font-semibold text-sm">
-          Отмена
-        </button>
-        <button onclick="saveSplitModal()"
-          class="flex-1 py-2.5 rounded-xl bg-lime text-black font-bold text-sm">
-          Сохранить
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- =====================================================================
-       MODAL 5: DEVELOPER / UI TUNING SETTINGS
-  ====================================================================== -->
-  <div id="dev-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex flex-col justify-end">
-    <div class="bg-card border-t border-white/15 rounded-t-3xl max-h-[88vh] flex flex-col">
-      <div class="flex items-center justify-between px-5 py-3.5 border-b border-white/10 shrink-0">
-        <h3 class="text-base font-extrabold text-white">Настройки интерфейса</h3>
-        <button onclick="closeDevSettingsModal()"
-          class="w-8 h-8 rounded-full bg-elevated text-gray-300 flex items-center justify-center">✕</button>
-      </div>
-
-      <div class="overflow-y-auto p-4 pb-12 nav-safe-bottom space-y-4">
-        <!-- Custom Timer Alert Text -->
-        <div class="bg-elevated/70 p-3 rounded-2xl border border-white/10">
-          <label for="dev-alert-text-input" class="block text-xs font-bold text-gray-300 mb-1.5">Текст уведомления таймера</label>
-          <input id="dev-alert-text-input" type="text" placeholder="Отдых окончен! Пора на следующий подход"
-            oninput="updateDevSetting('timerAlertText', this.value)"
-            class="w-full bg-oled text-white rounded-xl px-3 py-2 border border-white/10 focus:outline-none focus:border-lime" />
-        </div>
-
-        <!-- Sliders -->
-        <div id="dev-sliders-container" class="space-y-3"></div>
-
-        <!-- Separate JSON Export / Import for DevSettings -->
-        <div class="grid grid-cols-2 gap-2.5">
-          <button type="button" onclick="exportDevSettingsJSON()"
-            class="py-2.5 px-3 rounded-xl bg-elevated text-xs font-bold text-white border border-white/10 active:scale-95 transition">
-            Скачать настройки JSON
-          </button>
-          <label class="py-2.5 px-3 rounded-xl bg-elevated text-xs font-bold text-white border border-white/10 active:scale-95 transition text-center cursor-pointer flex items-center justify-center">
-            Загрузить настройки JSON
-            <input type="file" accept=".json,application/json" onchange="importDevSettingsJSON(event)" class="hidden" />
-          </label>
-        </div>
-
-        <button onclick="resetDevSettings()"
-          class="w-full py-2.5 rounded-xl bg-elevated text-xs font-bold text-gray-300 border border-white/10">
-          Сбросить размеры по умолчанию
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- =====================================================================
-       MODAL 7: PROGRAMS SETTINGS & BACKUP DRAWER
-  ====================================================================== -->
-  <div id="programs-settings-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex flex-col justify-end">
-    <div class="bg-card border-t border-white/15 rounded-t-3xl max-h-[85vh] flex flex-col">
-      <div class="flex items-center justify-between px-5 py-3.5 border-b border-white/10 shrink-0">
-        <h3 class="text-base font-extrabold text-white">Настройки и резервная копия</h3>
-        <button onclick="closeProgramsSettingsModal()"
-          class="w-8 h-8 rounded-full bg-elevated text-gray-300 flex items-center justify-center">✕</button>
-      </div>
-
-      <div class="overflow-y-auto p-4 pb-12 nav-safe-bottom space-y-3">
-        <!-- UI Settings Gear Toggle + Button -->
-        <div class="bg-elevated/40 border border-white/5 rounded-2xl p-4 space-y-3">
-          <div class="flex items-center justify-between gap-3">
-            <div>
-              <div class="text-sm font-bold text-white">Шестерёнка настроек UI</div>
-              <div class="text-xs text-gray-400 mt-0.5">Показывать кнопку настройки размеров на главном экране</div>
-            </div>
-            <button type="button" onclick="toggleGearVisibility()" id="gear-toggle-switch"
-              class="w-12 h-7 rounded-full bg-elevated p-1 transition-colors duration-200 flex items-center shrink-0">
-              <span id="gear-toggle-knob" class="w-5 h-5 rounded-full bg-white shadow transform transition-transform duration-200"></span>
-            </button>
-          </div>
-          <button onclick="closeProgramsSettingsModal(); openDevSettingsModal();"
-            class="w-full py-2.5 rounded-xl bg-elevated text-xs font-bold text-gray-200 border border-white/10 active:scale-95 transition">
-            Открыть параметры интерфейса
-          </button>
-        </div>
-
-        <!-- Backup & Data Management -->
-        <div class="bg-elevated/40 border border-white/5 rounded-2xl p-4">
-          <h4 class="text-xs font-bold text-white uppercase tracking-wider mb-1">Резервное копирование</h4>
-          <p class="text-xs text-gray-400 mb-1">Данные хранятся только на этом телефоне. Откроется меню «Поделиться»: сохраните копию в «Файлы» или отправьте себе.</p>
-          <p id="backup-status" class="text-xs font-semibold mb-3 text-gray-400"></p>
-          <div class="grid grid-cols-2 gap-2.5">
-            <button onclick="exportBackupJSON()"
-              class="bg-elevated text-white font-semibold text-xs py-2.5 px-3 rounded-xl border border-white/10 active:scale-95 transition">
-              Сохранить копию
-            </button>
-            <label class="bg-elevated text-white font-semibold text-xs py-2.5 px-3 rounded-xl border border-white/10 active:scale-95 transition text-center cursor-pointer flex items-center justify-center">
-              Загрузить JSON
-              <input type="file" accept=".json,application/json" onchange="importBackupJSON(event)" class="hidden" />
-            </label>
-          </div>
-          <button onclick="closeProgramsSettingsModal(); confirmResetAll();"
-            class="w-full mt-2.5 py-1.5 text-xs text-red-400 font-medium">
-            Удалить все данные
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- =====================================================================
-       MODAL 6: CUSTOM CONFIRMATION DIALOG
-  ====================================================================== -->
-  <div id="confirm-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-card border border-white/15 rounded-3xl w-full max-w-sm p-5">
-      <h3 id="confirm-title" class="text-base font-bold text-white">Подтвердите действие</h3>
-      <p id="confirm-desc" class="text-sm text-gray-400 mt-1.5"></p>
-      <div class="flex gap-2.5 mt-5">
-        <button onclick="closeConfirmModal()"
-          class="flex-1 py-2.5 rounded-xl bg-elevated text-gray-300 font-semibold text-sm">
-          Отмена
-        </button>
-        <button id="confirm-ok-btn"
-          class="flex-1 py-2.5 rounded-xl bg-lime text-black font-bold text-sm">
-          Подтвердить
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- =====================================================================
-       APPLICATION LOGIC
-  ====================================================================== -->
-  <!-- Порядок важен: это обычные скрипты с общей областью видимости. При обновлении поменяйте ?v= (иначе iPhone может держать старые файлы). -->
   <script>
-    // Если какой-то файл приложения не загрузился (например, не залит на сайт), покажем понятное сообщение
-    window.__missingFiles = [];
-    function reportMissingFile(name) { window.__missingFiles.push(name); }
-  </script>
-  <script src="js/config.js?v=5" onerror="reportMissingFile('js/config.js')"></script>
-  <script src="js/utils.js?v=5" onerror="reportMissingFile('js/utils.js')"></script>
-  <script src="js/storage.js?v=5" onerror="reportMissingFile('js/storage.js')"></script>
-  <script src="js/logic.js?v=5" onerror="reportMissingFile('js/logic.js')"></script>
-  <script src="js/ui.js?v=5" onerror="reportMissingFile('js/ui.js')"></script>
-  <script src="js/timer.js?v=5" onerror="reportMissingFile('js/timer.js')"></script>
-  <script src="js/workout.js?v=5" onerror="reportMissingFile('js/workout.js')"></script>
-  <script src="js/history.js?v=5" onerror="reportMissingFile('js/history.js')"></script>
-  <script src="js/charts.js?v=5" onerror="reportMissingFile('js/charts.js')"></script>
-  <script src="js/programs.js?v=5" onerror="reportMissingFile('js/programs.js')"></script>
-  <script src="js/settings.js?v=5" onerror="reportMissingFile('js/settings.js')"></script>
-  <script src="js/app.js?v=5" onerror="reportMissingFile('js/app.js')"></script>
-  <script>
-    if (window.__missingFiles.length) {
-      document.body.insertAdjacentHTML('afterbegin',
-        '<div style="position:fixed;inset:0;z-index:99999;background:#000;color:#fff;padding:32px 24px;font:16px/1.5 -apple-system,sans-serif;overflow:auto">' +
-        '<b style="font-size:20px">Не загрузились файлы приложения</b><br><br>' + window.__missingFiles.join('<br>') +
-        '<br><br>Проверьте, что папка <b>js</b> со всеми файлами залита на сайт рядом с index.html, и обновите страницу.</div>');
+// ===================== СТЕНД КЛАВИАТУРЫ =====================
+// Режим A: ничего не делаем (как поведёт себя iOS сама).
+// Режим B: простая логика: панели прячутся, поле встаёт над клавиатурой с зазором в одну строку.
+// Нажмите на верхнюю полоску, чтобы переключить режим.
+
+var ROW_H = 62, ROW_GAP = 8;             // высота строки подхода и отступ между строками (как в приложении)
+var STRIDE = ROW_H + ROW_GAP;            // 70
+var WANT_GAP = STRIDE + 2;               // нужный зазор между полем и клавиатурой: влезает ещё одна строка
+var KB_MIN = 80;                         // изменение viewport меньше этого не считаем клавиатурой
+var SETTLE_MS = 150;                     // ждём, пока iOS закончит свою прокрутку
+
+var realVV = window.visualViewport;
+var mode = 'B';
+var sim = window.matchMedia && matchMedia('(pointer: fine)').matches;   // на компьютере/в панели клавиатуры нет — рисуем её сами
+var SIM_KB = 336;
+var root = document.documentElement;
+var bar = document.getElementById('lab-bar');
+var text = document.getElementById('lab-text');
+
+var fakeKb = document.createElement('div');
+fakeKb.id = 'lab-fake-kb';
+fakeKb.textContent = 'ЭМУЛЯЦИЯ КЛАВИАТУРЫ';
+fakeKb.addEventListener('mousedown', function (e) { e.preventDefault(); });
+document.body.appendChild(fakeKb);
+var simBtn = document.createElement('span');
+simBtn.id = 'lab-sim';
+bar.appendChild(simBtn);
+
+function focusedField() {
+  var el = document.activeElement;
+  return el && el.matches && el.matches('input, textarea') && el.closest('.swipe-slide') ? el : null;
+}
+// «видимая область»: настоящий visualViewport или, в режиме эмуляции, экран минус нарисованная клавиатура
+var vv = { get top() { return sim ? 0 : (realVV ? realVV.offsetTop : 0); },
+           get height() { return sim ? window.innerHeight - (focusedField() ? SIM_KB : 0) : (realVV ? realVV.height : window.innerHeight); } };
+function kbHeight() { return Math.max(0, window.innerHeight - vv.top - vv.height); }
+function fieldGap(el) {   // расстояние от низа строки с полем до верха клавиатуры
+  return vv.top + vv.height - el.parentElement.getBoundingClientRect().bottom;
+}
+
+function apply() {
+  var el = focusedField();
+  var kb = kbHeight();
+  fakeKb.style.display = sim && el ? 'flex' : 'none';
+  var open = mode === 'B' && !!el && kb >= KB_MIN;
+  root.classList.toggle('lab-kb-open', open);
+  if (open) {
+    // приложение занимает ровно видимую область над клавиатурой, где бы iOS её ни сдвинула
+    root.style.setProperty('--lab-h', vv.height + 'px');
+    root.style.setProperty('--lab-top', vv.top + 'px');
+  }
+  document.querySelectorAll('.swipe-slide').forEach(function (s) {
+    var want = open && s.contains(el) ? (STRIDE - 18) + 'px' : '';
+    if (s.style.paddingBottom !== want) s.style.paddingBottom = want;
+  });
+  if (!open) return;
+  var slide = el.closest('.swipe-slide');
+  var gap = fieldGap(el);
+  if (gap < WANT_GAP - 2) {                       // поле слишком низко: поднимаем
+    slide.scrollTop += WANT_GAP - gap;
+  } else {
+    var over = slide.getBoundingClientRect().top - el.parentElement.getBoundingClientRect().top;
+    if (over > 0) slide.scrollTop -= over;        // поле ушло вверх за край: возвращаем
+  }
+}
+
+var timer = null;
+function schedule() { clearTimeout(timer); timer = setTimeout(apply, SETTLE_MS); }
+if (realVV) {
+  realVV.addEventListener('resize', schedule);
+  realVV.addEventListener('scroll', function () { if (root.classList.contains('lab-kb-open')) apply(); else schedule(); });
+}
+document.addEventListener('focusin', schedule);
+document.addEventListener('focusout', function () { setTimeout(apply, 100); });
+
+bar.addEventListener('click', function (e) {
+  if (e.target === simBtn) sim = !sim; else mode = mode === 'A' ? 'B' : 'A';
+  apply();
+});
+
+// ---- строка с цифрами ----
+function refreshBar() {
+  simBtn.textContent = 'сим клав: ' + (sim ? 'вкл' : 'выкл');
+  var el = focusedField();
+  var slide = el ? el.closest('.swipe-slide') : document.querySelector('.swipe-slide');
+  text.innerHTML =
+    'режим <b>' + mode + '</b> (тап) · клав <b>' + Math.round(kbHeight()) + '</b>' +
+    ' · vv ' + Math.round(vv.height) + '/' + Math.round(vv.top) +
+    ' · inner ' + window.innerHeight +
+    ' · scr ' + (slide ? Math.round(slide.scrollTop) : '—') +
+    ' · зазор ' + (el ? '<b>' + Math.round(fieldGap(el)) + '</b>' : '—');
+}
+setInterval(refreshBar, 120);
+
+refreshBar();
+
+// ---- минимальная «жизнь» стенда: план и количество подходов ----
+function setRows(slide) {
+  return Array.prototype.filter.call(slide.querySelectorAll('[style*="--ui-input-row-h"]'), function (row) {
+    return row.querySelector('input') && !row.querySelector('input[id$="-plan"]');
+  });
+}
+function renumber(slide) {
+  setRows(slide).forEach(function (row, i) { row.querySelector('span').textContent = i + 1; });
+  var counter = slide.querySelector('button[aria-label="Убрать подход"]');
+  if (counter) counter.nextElementSibling.textContent = setRows(slide).length;
+}
+var planHidden = false;
+document.addEventListener('click', function (e) {
+  var add = e.target.closest('button[aria-label="Добавить подход"]');
+  var del = e.target.closest('button[aria-label="Убрать подход"]');
+  var plan = e.target.closest('#workout-plan-btn');
+  if (add || del) {
+    var slide = (add || del).closest('.swipe-slide');
+    var rows = setRows(slide);
+    if (add && rows.length < 10) {
+      var clone = rows[rows.length - 1].cloneNode(true);
+      clone.querySelectorAll('[id]').forEach(function (n) { n.removeAttribute('id'); });
+      clone.querySelectorAll('input').forEach(function (n) { n.value = ''; });
+      rows[rows.length - 1].after(clone);
     }
+    if (del && rows.length > 1) rows[rows.length - 1].remove();
+    renumber(slide);
+  }
+  if (plan) {
+    planHidden = !planHidden;
+    document.querySelectorAll('input[id$="-plan"]').forEach(function (i) {
+      i.closest('[style*="--ui-input-row-h"]').style.display = planHidden ? 'none' : '';
+    });
+  }
+});
+
   </script>
 </body>
 </html>
