@@ -466,13 +466,14 @@ function toggleCurrentExercisePlan() {
 }
 
 function updateSlideScrollLock() {
+  const isKeyboardOpen = document.documentElement.classList.contains('keyboard-open');
   const recordBar = document.getElementById('workout-record-bar');
   const barReserve = recordBar ? recordBar.offsetHeight : 62;
   document.querySelectorAll('.swipe-slide').forEach(slide => {
     const card = slide.querySelector('.exercise-card-box');
     if (!card) return;
-    // Enable vertical scroll ONLY when the card extends behind the Record button area
-    const needsScroll = (card.offsetHeight + barReserve + 12) > slide.clientHeight;
+    // Enable vertical scroll when the card is tall OR while the keyboard is open so any row can rise above it
+    const needsScroll = isKeyboardOpen || (card.offsetHeight + barReserve + 12) > slide.clientHeight;
     slide.classList.toggle('overflow-y-auto', needsScroll);
     slide.classList.toggle('overflow-y-hidden', !needsScroll);
   });
@@ -719,13 +720,22 @@ function commitWorkoutSession(exId, targetDate) {
 
 // Keyboard: the bottom bars go under it, and the focused field stands above it with room for one more row.
 const KEYBOARD_MIN_PX = 80;      // smaller changes of the visual viewport are not a keyboard
-const KEYBOARD_SETTLE_MS = 150;  // wait until iOS stops scrolling/animating before correcting anything
+const KEYBOARD_SETTLE_MS = 160;  // wait until iOS stops scrolling/animating before correcting anything
 const INPUT_ROW_SPACING_PX = 8;  // space-y-2 between the set rows
+let fullViewportHeight = Math.max(
+  window.innerHeight,
+  document.documentElement.clientHeight,
+  window.visualViewport ? window.visualViewport.height : 0
+);
 
 function getKeyboardHeight() {
   const vv = window.visualViewport;
   if (!vv) return 0;
-  return Math.max(0, window.innerHeight - (vv.offsetTop + vv.height));
+  const currentMax = Math.max(document.documentElement.clientHeight, vv.height);
+  if (currentMax > fullViewportHeight) fullViewportHeight = currentMax;
+  // Compare against full 100lvh height because iOS may shrink window.innerHeight when keyboard opens
+  const baseHeight = Math.max(fullViewportHeight, document.documentElement.clientHeight);
+  return Math.max(0, baseHeight - (vv.offsetTop + vv.height));
 }
 
 function getFocusedSlideField() {
@@ -742,7 +752,11 @@ function getInputRowStride() {
 // Hides the record button and the tab bar while the keyboard is open on the workout screen
 function updateKeyboardState() {
   const open = Boolean(getFocusedSlideField()) && getKeyboardHeight() >= KEYBOARD_MIN_PX;
+  const wasOpen = document.documentElement.classList.contains('keyboard-open');
   document.documentElement.classList.toggle('keyboard-open', open);
+  if (open !== wasOpen) {
+    updateSlideScrollLock();
+  }
   if (!open) releaseKeyboardSpace();
   return open;
 }
@@ -753,29 +767,42 @@ function releaseKeyboardSpace() {
   });
 }
 
-// Puts the field's box above the keyboard with a gap of one input row.
-// Fields that already stand between "one row" and "two rows" above the keyboard are left alone (no jumping between rows).
+// Puts the field's row above the keyboard with a gap equal to one input row.
 function alignFocusedField() {
   const vv = window.visualViewport;
   const el = getFocusedSlideField();
   if (!vv || !el || !updateKeyboardState()) return;
+
+  // Prevent iOS Safari from pushing the top header off-screen, then measure on next frame in sync
+  if (window.scrollY !== 0 || vv.offsetTop !== 0) {
+    window.scrollTo(0, 0);
+    requestAnimationFrame(alignFocusedField);
+    return;
+  }
+
   const slide = el.closest('.swipe-slide');
   const stride = getInputRowStride();
-  const gapWanted = stride + 2;
+  const kbHeight = getKeyboardHeight();
+  const gapWanted = stride; // 1 full input row clearance above the keyboard
 
-  // Extra scroll room, so even the last row can rise above the keyboard
-  slide.style.paddingBottom = `${getKeyboardHeight() + stride + 16}px`;
+  // Ensure slide is scrollable and has enough bottom space even for the last row
+  slide.classList.add('overflow-y-auto');
+  slide.classList.remove('overflow-y-hidden');
+  slide.style.paddingBottom = `${kbHeight + stride + 24}px`;
 
-  const gap = (vv.offsetTop + vv.height) - el.parentElement.getBoundingClientRect().bottom;
-  if (gap >= gapWanted - 2 && gap <= gapWanted + stride) return;
-  slide.scrollTop += gapWanted - gap; // field too low: content goes up; too high: content goes down
+  const rowBox = el.closest('[style*="--ui-input-row-h"]') || el.parentElement;
+  const visibleBottom = vv.offsetTop + vv.height;
+  const currentGap = visibleBottom - rowBox.getBoundingClientRect().bottom;
+
+  // Keep field inside [1 row, 1.4 rows] above keyboard without unnecessary jumps
+  if (currentGap >= gapWanted - 4 && currentGap <= gapWanted + stride * 0.4) return;
+  slide.scrollTop += gapWanted - currentGap;
 }
 
 (function setupKeyboardAlignment() {
   const vv = window.visualViewport;
   if (!vv) return;
   let timer = null;
-  // Every event restarts the wait, so the correction runs once, after iOS has finished
   const schedule = () => {
     updateKeyboardState();
     clearTimeout(timer);
@@ -784,9 +811,12 @@ function alignFocusedField() {
   vv.addEventListener('resize', schedule);
   vv.addEventListener('scroll', schedule);
   document.addEventListener('focusin', e => {
-    if (e.target.closest && e.target.closest('.swipe-slide')) schedule();
+    if (e.target.closest && e.target.closest('.swipe-slide')) {
+      setTimeout(() => requestAnimationFrame(alignFocusedField), 50);
+      schedule();
+    }
   });
   document.addEventListener('focusout', () => {
-    setTimeout(updateKeyboardState, 100);
+    setTimeout(updateKeyboardState, 120);
   });
 })();
