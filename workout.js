@@ -1,0 +1,718 @@
+// GYM LOG: экран тренировки: карусель упражнений, ввод подходов, запись в историю.
+// Обычный (не модульный) скрипт: общая глобальная область видимости, порядок загрузки задан в index.html.
+
+let currentSlideIndex = 0;
+
+let activePopoverKey = null; // e.g., "ex_bench:0"
+
+let popoverTriggerMode = null; // 'focus' | 'step'
+
+function formatPlanCellHTML(planObj) {
+  const hasW = planObj.w !== '' && planObj.w !== null && planObj.w !== undefined;
+  const hasR = planObj.r !== '' && planObj.r !== null && planObj.r !== undefined;
+  if (hasW && hasR) {
+    return `<span class="text-sm font-extrabold text-white font-mono">${planObj.w}</span><span class="text-xs text-gray-500 mx-0.5">×</span><span class="text-sm font-extrabold text-white font-mono">${planObj.r}</span>`;
+  }
+  if (hasW) {
+    return `<span class="text-sm font-extrabold text-white font-mono">${planObj.w}</span><span class="text-[11px] text-gray-400 ml-0.5">кг</span>`;
+  }
+  if (hasR) {
+    return `<span class="text-xs text-gray-500 mr-0.5">×</span><span class="text-sm font-extrabold text-white font-mono">${planObj.r}</span>`;
+  }
+  return `<span class="text-xs text-gray-500 font-mono">—</span>`;
+}
+
+function handleSplitChange(newSplitId) {
+  appState.activeSplitId = newSplitId;
+  currentSlideIndex = 0;
+  activePopoverKey = null;
+  saveState();
+  renderWorkoutScreen();
+}
+
+function renderExerciseSlideHTML(ex) {
+  const baseTitleSize = appState.devSettings.titleFontSize || 26;
+  const stepW = getStepW(ex);
+  const sortedHistory = getSortedHistory(ex);
+  const last3 = sortedHistory.slice(-3); // Last 3 sessions, newest at bottom
+  // Columns follow the template, but never hide sets of the shown past sessions
+  const colsCount = Math.max(ex.setsCount || 1, ...last3.map(sess => (sess.sets || []).length));
+  const colsArray = Array.from({ length: colsCount }, (_, i) => i + 1);
+
+  // Auto-shrink title slightly if very long so it stays strictly 1 line
+  const computedTitleSize = ex.name.length > 26
+    ? Math.max(17, baseTitleSize - 5)
+    : ex.name.length > 20
+      ? Math.max(19, baseTitleSize - 3)
+      : baseTitleSize;
+
+  // Build Last 3 Workouts Rows
+  let historyRowsHTML = '';
+  const hasNextPlanRow = ex.nextPlan && (ex.nextPlan.w !== '' || ex.nextPlan.r !== '');
+  if (last3.length === 0 && !hasNextPlanRow) {
+    historyRowsHTML = `
+            <tr>
+              <td colspan="${colsCount + 1}" class="py-2.5 px-3 text-center text-xs text-gray-500">
+                Нет прошлых записей
+              </td>
+            </tr>
+          `;
+  } else {
+    historyRowsHTML = last3.map(session => {
+      const cells = colsArray.map((_, setIdx) => {
+        const s = session.sets[setIdx];
+        if (!s || (s.w === '' && s.r === '')) {
+          return `<td style="height: var(--ui-table-row-h)" class="px-1.5 text-center text-xs text-gray-500 font-mono">—</td>`;
+        }
+        const modMeta = getModifierMeta(s.mod);
+        return `
+                <td style="height: var(--ui-table-row-h)" class="px-1.5 text-center whitespace-nowrap">
+                  <span class="text-sm font-extrabold text-white font-mono">${s.w}</span><span class="text-xs text-gray-500 mx-0.5">×</span><span class="text-sm font-extrabold ${modMeta.colorClass} font-mono">${s.r}</span>
+                </td>
+              `;
+      }).join('');
+
+      return `
+              <tr class="border-t border-white/10">
+                <td style="height: var(--ui-table-row-h)" class="px-1.5 w-1 text-xs font-bold text-gray-400 font-mono whitespace-nowrap sticky left-0 bg-oled">
+                  ${formatShortDate(session.date)}
+                </td>
+                ${cells}
+              </tr>
+            `;
+    }).join('');
+
+    if (hasNextPlanRow) {
+      const planCells = colsArray.map((_, setIdx) => {
+        if (setIdx === 0) {
+          return `
+                  <td style="height: var(--ui-table-row-h)" class="px-1.5 text-center whitespace-nowrap">
+                    ${formatPlanCellHTML(ex.nextPlan)}
+                  </td>
+                `;
+        }
+        return `<td style="height: var(--ui-table-row-h)" class="px-1.5 text-center text-xs text-gray-500 font-mono">—</td>`;
+      }).join('');
+
+      historyRowsHTML += `
+              <tr class="border-t border-iosBlue/30 bg-iosBlue/5">
+                <td style="height: var(--ui-table-row-h)" class="px-1.5 w-1 text-xs font-bold text-iosBlue font-mono whitespace-nowrap sticky left-0 bg-oled">
+                  &nbsp;
+                </td>
+                ${planCells}
+              </tr>
+            `;
+    }
+  }
+
+  // Build Today's Input Rows
+  const todayRowsHTML = ex.draftSets.map((setObj, setIdx) => {
+    const modMeta = getModifierMeta(setObj.mod);
+    const key = `${ex.id}:${setIdx}`;
+    const popoverOpen = activePopoverKey === key;
+
+    const popoverHTML = `
+            <div id="popover-${ex.id}-${setIdx}" data-reps-zone="${key}"
+              ontouchstart="event.preventDefault()"
+              onmousedown="event.preventDefault()"
+              class="${popoverOpen ? '' : 'hidden'} popover-enter absolute -top-12 left-0 right-0 w-full z-30 grid grid-cols-4 gap-1.5 bg-card/95 backdrop-blur-md border border-white/20 p-1.5 rounded-2xl shadow-2xl">
+              ${REP_MODIFIERS.map(m => `
+                <button type="button" data-mod-id="${m.id}"
+                  ontouchstart="event.preventDefault(); selectRepModifier('${ex.id}', ${setIdx}, '${m.id}')"
+                  onmousedown="event.preventDefault(); selectRepModifier('${ex.id}', ${setIdx}, '${m.id}')"
+                  class="mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition ${setObj.mod === m.id ? m.activeBg : m.idleBg} whitespace-nowrap">
+                  ${m.label}
+                </button>
+              `).join('')}
+            </div>
+          `;
+
+    return `
+            <div style="height: var(--ui-input-row-h)"
+              class="relative flex items-center gap-2">
+
+              ${popoverHTML}
+
+              <!-- Set Number -->
+              <span class="w-4 text-center text-xs font-extrabold text-gray-400 font-mono shrink-0">${setIdx + 1}</span>
+
+              <!-- Weight Controls -->
+              <div class="flex items-center flex-1 min-w-0 bg-white/[0.03] rounded-2xl border border-white/5 h-12 overflow-hidden">
+                <button type="button" onclick="stepSetValue('${ex.id}', ${setIdx}, 'w', ${-stepW})"
+                  class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0">−</button>
+                <input id="input-w-${ex.id}-${setIdx}" type="text" inputmode="decimal" autocomplete="off" placeholder="кг"
+                  value="${setObj.w}"
+                  onfocus="handleWeightFocus('${ex.id}', ${setIdx})"
+                  oninput="updateSetValue('${ex.id}', ${setIdx}, 'w', sanitizeDecimalInput(this))"
+                  class="w-full min-w-0 bg-transparent text-center font-extrabold text-white font-mono focus:outline-none" />
+                <button type="button" onclick="stepSetValue('${ex.id}', ${setIdx}, 'w', ${stepW})"
+                  class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0">+</button>
+              </div>
+
+              <!-- Reps Controls with Colored Text & Difficulty Popover -->
+              <div data-reps-zone="${key}" class="relative flex items-center flex-1 min-w-0 bg-white/[0.03] rounded-2xl border border-white/5 h-12">
+                <button type="button" onclick="stepSetValue('${ex.id}', ${setIdx}, 'r', -1)"
+                  class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0 rounded-l-2xl">−</button>
+                <input id="input-r-${ex.id}-${setIdx}" type="number" inputmode="numeric" placeholder="повт"
+                  value="${setObj.r}"
+                  onfocus="handleRepsFocus('${ex.id}', ${setIdx})"
+                  onblur="handleRepsBlur('${ex.id}', ${setIdx})"
+                  oninput="updateSetValue('${ex.id}', ${setIdx}, 'r', this.value)"
+                  class="w-full min-w-0 bg-transparent text-center font-extrabold ${modMeta.colorClass} font-mono focus:outline-none" />
+                <button type="button" onclick="stepSetValue('${ex.id}', ${setIdx}, 'r', 1)"
+                  class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0 rounded-r-2xl">+</button>
+              </div>
+            </div>
+          `;
+  }).join('');
+
+  // Optional Plan Input Row Below Main Sets (No Modifiers Popover, White Text)
+  let planInputRowHTML = '';
+  if (ex.planEnabled) {
+    const pSet = ex.planSet || { w: '', r: '' };
+
+    planInputRowHTML = `
+            <div style="height: var(--ui-input-row-h)"
+              class="relative flex items-center gap-2">
+
+              <span class="w-4 text-center text-[10px] font-extrabold text-iosBlue uppercase shrink-0">Пл</span>
+
+              <div class="flex items-center flex-1 min-w-0 bg-iosBlue/15 rounded-2xl border border-iosBlue/40 h-12 overflow-hidden">
+                <button type="button" onclick="stepSetValue('${ex.id}', 'plan', 'w', ${-stepW})"
+                  class="w-11 h-full flex items-center justify-center text-iosBlue active:bg-iosBlue/15 text-lg font-bold shrink-0">−</button>
+                <input id="input-w-${ex.id}-plan" type="text" inputmode="decimal" autocomplete="off" placeholder="кг"
+                  value="${pSet.w}"
+                  oninput="updateSetValue('${ex.id}', 'plan', 'w', sanitizeDecimalInput(this))"
+                  class="w-full min-w-0 bg-transparent text-center font-extrabold text-white font-mono focus:outline-none" />
+                <button type="button" onclick="stepSetValue('${ex.id}', 'plan', 'w', ${stepW})"
+                  class="w-11 h-full flex items-center justify-center text-iosBlue active:bg-iosBlue/15 text-lg font-bold shrink-0">+</button>
+              </div>
+
+              <div class="relative flex items-center flex-1 min-w-0 bg-iosBlue/15 rounded-2xl border border-iosBlue/40 h-12">
+                <button type="button" onclick="stepSetValue('${ex.id}', 'plan', 'r', -1)"
+                  class="w-11 h-full flex items-center justify-center text-iosBlue active:bg-iosBlue/15 text-lg font-bold shrink-0 rounded-l-2xl">−</button>
+                <input id="input-r-${ex.id}-plan" type="number" inputmode="numeric" placeholder="повт"
+                  value="${pSet.r}"
+                  oninput="updateSetValue('${ex.id}', 'plan', 'r', this.value)"
+                  class="w-full min-w-0 bg-transparent text-center font-extrabold text-white font-mono focus:outline-none" />
+                <button type="button" onclick="stepSetValue('${ex.id}', 'plan', 'r', 1)"
+                  class="w-11 h-full flex items-center justify-center text-iosBlue active:bg-iosBlue/15 text-lg font-bold shrink-0 rounded-r-2xl">+</button>
+              </div>
+            </div>
+          `;
+  }
+
+  return `
+          <section data-ex-id="${ex.id}" class="swipe-slide h-full overflow-y-hidden px-3.5 pt-2 pb-16">
+            <div class="exercise-card-box bg-card border border-white/10 rounded-3xl p-3.5 shadow-xl flex flex-col">
+              
+              <!-- Single-line Exercise Title -->
+              <h2 style="font-size: ${computedTitleSize}px"
+                class="font-extrabold text-white leading-tight whitespace-nowrap overflow-hidden text-ellipsis">
+                ${escapeHTML(ex.name)}
+              </h2>
+
+              <!-- Goal Badge, Technique Link Badge & Full History Button -->
+              <div class="flex items-center justify-between gap-2 mt-1.5">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <span style="font-size: var(--ui-goal-size)"
+                    class="bg-lime/15 text-lime border border-lime/40 font-bold px-2.5 py-0.5 rounded-xl shrink-0">
+                    Цель: ${escapeHTML(ex.repRange)}
+                  </span>
+                  ${ex.link ? `
+                    <a href="${escapeHTML(normalizeUrl(ex.link))}" target="_blank" rel="noopener noreferrer"
+                      style="font-size: var(--ui-goal-size)"
+                      class="bg-iosBlue/15 text-iosBlue border border-iosBlue/40 font-bold px-2.5 py-0.5 rounded-xl shrink-0 active:opacity-75 transition">
+                      Ссылка
+                    </a>
+                  ` : ''}
+                </div>
+
+                <button onclick="openHistoryModal('${ex.id}')"
+                  class="text-xs font-semibold text-iosBlue active:opacity-70 flex items-center gap-0.5 shrink-0">
+                  <span>Вся таблица (${sortedHistory.length})</span>
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                  </svg>
+                </button>
+              </div>
+
+              <!-- Auto-Expanding Notes Field (No Label) -->
+              <div class="mt-2.5 bg-elevated/40 border border-white/5 rounded-2xl px-3 py-2">
+                <textarea rows="1" placeholder="Добавить заметку..."
+                  ontouchstart="this.style.fontSize='16px'"
+                  onfocus="requestAnimationFrame(() => { this.style.fontSize=''; autoResizeTextarea(this); })"
+                  oninput="autoResizeTextarea(this); updateSlideScrollLock()"
+                  onchange="updateExerciseNotes('${ex.id}', this.value)"
+                  class="auto-grow-note block w-full bg-transparent text-gray-200 placeholder-gray-500 focus:outline-none resize-none leading-normal overflow-hidden">${escapeHTML(ex.notes || '')}</textarea>
+              </div>
+
+              <!-- Last 3 Workouts Matrix Table (No Header Title, Visually Separated TH) -->
+              <div class="history-scroll mt-2.5 overflow-x-auto rounded-2xl border border-white/10 bg-oled/90">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="bg-elevated/70 border-b border-white/10 text-[10px] uppercase tracking-wider text-gray-300">
+                      <th class="py-1.5 px-1.5 w-1 whitespace-nowrap font-bold sticky left-0 bg-elevated">Дата</th>
+                      ${colsArray.map(n => `<th class="py-1.5 px-1.5 text-center font-bold">Подх. ${n}</th>`).join('')}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${historyRowsHTML}
+                  </tbody>
+                </table>
+              </div>
+
+              <!-- Today's Input Section (Card Ends Right After Last Row) -->
+              <div class="mt-2.5 space-y-2">
+                <!-- Set count stepper, today only (the template in "Программы" is not changed) -->
+                <div class="flex items-center justify-end gap-1.5">
+                  <button type="button" aria-label="Убрать подход" onclick="removeDraftSet('${ex.id}')" ${ex.draftSets.length <= 1 ? 'disabled' : ''}
+                    class="w-10 h-8 flex items-center justify-center rounded-xl border border-white/15 bg-white/[0.03] text-gray-300 disabled:opacity-30 active:bg-white/10 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" d="M5 12h14" /></svg>
+                  </button>
+                  <span class="min-w-[1.75rem] text-center text-sm font-extrabold text-white font-mono">${ex.draftSets.length}</span>
+                  <button type="button" aria-label="Добавить подход" onclick="addDraftSet('${ex.id}')" ${ex.draftSets.length >= MAX_SETS ? 'disabled' : ''}
+                    class="w-10 h-8 flex items-center justify-center rounded-xl border border-white/15 bg-white/[0.03] text-lime disabled:opacity-30 active:bg-white/10 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" d="M12 5v14M5 12h14" /></svg>
+                  </button>
+                </div>
+
+                ${todayRowsHTML}
+
+                ${planInputRowHTML}
+              </div>
+
+            </div>
+          </section>
+        `;
+}
+
+function startFirstSplit() {
+  switchTab('programs');
+  switchProgramsSubTab('splits');
+  openSplitModal();
+}
+
+function renderWorkoutScreen() {
+  const splitSelect = document.getElementById('split-select');
+  splitSelect.innerHTML = appState.splits.length > 0
+    ? appState.splits.map(s =>
+        `<option value="${s.id}" ${s.id === appState.activeSplitId ? 'selected' : ''}>${escapeHTML(s.name)}</option>`
+      ).join('')
+    : `<option value="">Нет тренировочных дней</option>`;
+
+  const split = getActiveSplit();
+  const carousel = document.getElementById('exercise-carousel');
+  const dotsContainer = document.getElementById('exercise-dots');
+  const counterEl = document.getElementById('exercise-counter');
+
+  const splitExercises = split
+    ? (split.exerciseIds || []).map(id => appState.exercises[id]).filter(Boolean)
+    : [];
+
+  const recordBar = document.getElementById('workout-record-bar');
+  const recordBtn = document.getElementById('workout-record-btn');
+
+  if (splitExercises.length === 0) {
+    dotsContainer.innerHTML = '';
+    counterEl.textContent = '0 / 0';
+    if (recordBar) recordBar.classList.add('hidden');
+    carousel.innerHTML = appState.splits.length === 0
+      ? `
+          <div class="w-full h-full flex flex-col items-center justify-center p-6 text-center">
+            <div class="text-white text-base font-bold mb-1">Добро пожаловать в GYM LOG</div>
+            <div class="text-gray-400 text-sm mb-4">Создайте первый тренировочный день, затем добавьте в него упражнения</div>
+            <button onclick="startFirstSplit()" class="bg-lime text-black font-bold text-sm px-4 py-2.5 rounded-xl">
+              Создать день
+            </button>
+          </div>
+        `
+      : `
+          <div class="w-full h-full flex flex-col items-center justify-center p-6 text-center">
+            <div class="text-gray-400 text-sm mb-3">В этом дне пока нет упражнений</div>
+            <button onclick="switchTab('programs')" class="bg-lime text-black font-bold text-sm px-4 py-2.5 rounded-xl">
+              Добавить упражнения
+            </button>
+          </div>
+        `;
+    return;
+  }
+
+  if (recordBar) recordBar.classList.remove('hidden');
+  if (recordBtn) recordBtn.textContent = `Записать (${formatShortDate(getActiveDateISO())})`;
+
+  if (currentSlideIndex >= splitExercises.length) {
+    currentSlideIndex = 0;
+  }
+
+  splitExercises.forEach(syncExerciseDraft);
+  carousel.innerHTML = splitExercises.map(renderExerciseSlideHTML).join('');
+
+  updateSlideIndicators();
+  updatePlanButtonUI();
+
+  requestAnimationFrame(() => {
+    document.querySelectorAll('.auto-grow-note').forEach(autoResizeTextarea);
+    updateSlideScrollLock();
+    updateTableScrollContainment();
+    const slideWidth = carousel.clientWidth;
+    carousel.scrollTo({ left: currentSlideIndex * slideWidth, behavior: 'instant' });
+  });
+}
+
+function updatePlanButtonUI() {
+  const planBtn = document.getElementById('workout-plan-btn');
+  if (!planBtn) return;
+  const split = getActiveSplit();
+  const splitExercises = split
+    ? (split.exerciseIds || []).map(id => appState.exercises[id]).filter(Boolean)
+    : [];
+  const currentEx = splitExercises[currentSlideIndex];
+  const isActive = Boolean(currentEx && currentEx.planEnabled);
+
+  if (isActive) {
+    planBtn.classList.remove('bg-card/90', 'border-white/15', 'text-gray-300');
+    planBtn.classList.add('bg-iosBlue/25', 'border-iosBlue', 'text-iosBlue');
+  } else {
+    planBtn.classList.add('bg-card/90', 'border-white/15', 'text-gray-300');
+    planBtn.classList.remove('bg-iosBlue/25', 'border-iosBlue', 'text-iosBlue');
+  }
+}
+
+// Re-render a single exercise slide in place (keeps carousel position, other slides and focus elsewhere)
+function refreshExerciseSlide(exId) {
+  const ex = appState.exercises[exId];
+  const oldEl = document.querySelector(`.swipe-slide[data-ex-id="${exId}"]`);
+  if (!ex || !oldEl) {
+    renderWorkoutScreen();
+    return;
+  }
+  const prevScroll = oldEl.scrollTop;
+  syncExerciseDraft(ex);
+  const tpl = document.createElement('template');
+  tpl.innerHTML = renderExerciseSlideHTML(ex).trim();
+  const newEl = tpl.content.firstElementChild;
+  oldEl.replaceWith(newEl);
+  updatePlanButtonUI();
+  requestAnimationFrame(() => {
+    newEl.querySelectorAll('.auto-grow-note').forEach(autoResizeTextarea);
+    updateSlideScrollLock();
+    updateTableScrollContainment();
+    newEl.scrollTop = prevScroll;
+  });
+}
+
+// A table that scrolls sideways must not flip the exercise carousel at its edge
+function updateTableScrollContainment() {
+  document.querySelectorAll('.history-scroll').forEach(el => {
+    el.classList.toggle('contain-x', el.scrollWidth > el.clientWidth + 1);
+  });
+}
+
+function addDraftSet(exId) {
+  const ex = appState.exercises[exId];
+  if (!ex) return;
+  if (ex.draftSets.length >= MAX_SETS) {
+    showToast(`Максимум ${MAX_SETS} подходов`);
+    return;
+  }
+  const last = ex.draftSets[ex.draftSets.length - 1];
+  ex.draftSets.push({
+    w: last && last.w !== '' ? last.w : '',
+    r: '',
+    mod: 'rir1'
+  });
+  ex.draftSetsCustom = ex.draftSets.length !== ex.setsCount;
+  saveState();
+  refreshExerciseSlide(exId);
+}
+
+function removeDraftSet(exId) {
+  const ex = appState.exercises[exId];
+  if (!ex || ex.draftSets.length <= 1) return;
+  const idx = ex.draftSets.length - 1;
+  const last = ex.draftSets[idx];
+  const doRemove = () => {
+    ex.draftSets.pop();
+    ex.draftSetsCustom = ex.draftSets.length !== ex.setsCount;
+    if (activePopoverKey && activePopoverKey.startsWith(exId + ':')) activePopoverKey = null;
+    saveState();
+    refreshExerciseSlide(exId);
+  };
+  if (last.w !== '' || last.r !== '') {
+    openConfirmDialog('Убрать подход?', `В подходе ${idx + 1} уже есть данные. Они будут удалены.`, doRemove);
+  } else {
+    doRemove();
+  }
+}
+
+function toggleCurrentExercisePlan() {
+  const split = getActiveSplit();
+  if (!split) return;
+  const splitExercises = (split.exerciseIds || []).map(id => appState.exercises[id]).filter(Boolean);
+  const currentEx = splitExercises[currentSlideIndex];
+  if (!currentEx) return;
+
+  currentEx.planEnabled = !currentEx.planEnabled;
+  if (currentEx.planEnabled) {
+    const validWeights = (currentEx.draftSets || [])
+      .map(s => parseFloat(s.w))
+      .filter(w => !isNaN(w) && w > 0);
+    const maxTodayWeight = validWeights.length > 0 ? Math.max(...validWeights) : '';
+    currentEx.planSet = { w: maxTodayWeight, r: '' };
+  }
+  saveState();
+  refreshExerciseSlide(currentEx.id);
+}
+
+function updateSlideScrollLock() {
+  const recordBar = document.getElementById('workout-record-bar');
+  const barReserve = recordBar ? recordBar.offsetHeight : 62;
+  document.querySelectorAll('.swipe-slide').forEach(slide => {
+    const card = slide.querySelector('.exercise-card-box');
+    if (!card) return;
+    // Enable vertical scroll ONLY when the card extends behind the Record button area
+    const needsScroll = (card.offsetHeight + barReserve + 12) > slide.clientHeight;
+    slide.classList.toggle('overflow-y-auto', needsScroll);
+    slide.classList.toggle('overflow-y-hidden', !needsScroll);
+  });
+}
+
+window.addEventListener('resize', updateSlideScrollLock);
+
+function updateSlideIndicators() {
+  const split = getActiveSplit();
+  if (!split) return;
+  const exercises = (split.exerciseIds || []).map(id => appState.exercises[id]).filter(Boolean);
+  const dotsContainer = document.getElementById('exercise-dots');
+  const counterEl = document.getElementById('exercise-counter');
+  const total = exercises.length;
+
+  counterEl.textContent = `${currentSlideIndex + 1} / ${total}`;
+  dotsContainer.innerHTML = exercises.map((_, idx) => `
+        <button onclick="goToSlide(${idx})"
+          class="h-1.5 rounded-full transition-all ${idx === currentSlideIndex ? 'w-5 bg-lime' : 'w-1.5 bg-white/25'}">
+        </button>
+      `).join('');
+}
+
+function goToSlide(index) {
+  const carousel = document.getElementById('exercise-carousel');
+  currentSlideIndex = index;
+  activePopoverKey = null;
+  carousel.scrollTo({ left: index * carousel.clientWidth, behavior: 'smooth' });
+  updateSlideIndicators();
+  updatePlanButtonUI();
+}
+
+document.getElementById('exercise-carousel').addEventListener('scroll', function () {
+  const width = this.clientWidth;
+  if (width === 0) return;
+  const newIndex = Math.round(this.scrollLeft / width);
+  if (newIndex !== currentSlideIndex) {
+    currentSlideIndex = newIndex;
+    activePopoverKey = null;
+    updateSlideIndicators();
+    updatePlanButtonUI();
+  }
+}, { passive: true });
+
+// Input & Modifier Interactions
+function updateExerciseNotes(exId, val) {
+  const ex = appState.exercises[exId];
+  if (!ex) return;
+  ex.notes = val;
+  saveState();
+  showToast('Заметка сохранена');
+}
+
+// Focus on Set 2+ weight copies previous set's weight if current is empty
+function handleWeightFocus(exId, setIdx) {
+  const ex = appState.exercises[exId];
+  if (!ex || setIdx === 0) return;
+  const currentSet = ex.draftSets[setIdx];
+  const prevSet = ex.draftSets[setIdx - 1];
+  if (currentSet && (currentSet.w === '' || currentSet.w === null) && prevSet && prevSet.w !== '') {
+    currentSet.w = prevSet.w;
+    saveState();
+    const inputEl = document.getElementById(`input-w-${exId}-${setIdx}`);
+    if (inputEl) inputEl.value = prevSet.w;
+  }
+}
+
+function showPopoverDOM(exId, setIdx, mode) {
+  const nextKey = `${exId}:${setIdx}`;
+  if (activePopoverKey && activePopoverKey !== nextKey) {
+    const [prevEx, prevIdx] = activePopoverKey.split(':');
+    const prevPop = document.getElementById(`popover-${prevEx}-${prevIdx}`);
+    if (prevPop) prevPop.classList.add('hidden');
+  }
+  activePopoverKey = nextKey;
+  popoverTriggerMode = mode;
+  const pop = document.getElementById(`popover-${exId}-${setIdx}`);
+  if (pop) pop.classList.remove('hidden');
+}
+
+function hideActivePopoverDOM() {
+  if (!activePopoverKey) return;
+  const [exId, setIdx] = activePopoverKey.split(':');
+  const pop = document.getElementById(`popover-${exId}-${setIdx}`);
+  if (pop) pop.classList.add('hidden');
+  activePopoverKey = null;
+  popoverTriggerMode = null;
+}
+
+function handleRepsFocus(exId, setIdx) {
+  showPopoverDOM(exId, setIdx, 'focus');
+}
+
+function handleRepsBlur(exId, setIdx) {
+  if (activePopoverKey === `${exId}:${setIdx}` && popoverTriggerMode === 'focus') {
+    hideActivePopoverDOM();
+  }
+}
+
+function selectRepModifier(exId, setIdx, modId) {
+  const ex = appState.exercises[exId];
+  if (!ex) return;
+  const targetSet = setIdx === 'plan' ? ex.planSet : ex.draftSets[setIdx];
+  if (!targetSet) return;
+  targetSet.mod = modId;
+  saveState();
+
+  // Update input text color and preserve focus/keyboard on iOS
+  const inputEl = document.getElementById(`input-r-${exId}-${setIdx}`);
+  if (inputEl) {
+    REP_MODIFIERS.forEach(m => inputEl.classList.remove(m.colorClass));
+    inputEl.classList.add(getModifierMeta(modId).colorClass);
+    if (popoverTriggerMode === 'focus' && document.activeElement !== inputEl) {
+      inputEl.focus();
+    }
+  }
+
+  // Update active button state inside popover (all buttons keep colored background)
+  const popEl = document.getElementById(`popover-${exId}-${setIdx}`);
+  if (popEl) {
+    popEl.querySelectorAll('.mod-choice-btn').forEach(btn => {
+      const btnMod = btn.dataset.modId;
+      const meta = getModifierMeta(btnMod);
+      if (btnMod === modId) {
+        btn.className = `mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition ${meta.activeBg} whitespace-nowrap`;
+      } else {
+        btn.className = `mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition ${meta.idleBg} whitespace-nowrap`;
+      }
+    });
+  }
+}
+
+function stepSetValue(exId, setIdx, field, delta) {
+  const ex = appState.exercises[exId];
+  if (!ex) return;
+  const targetSet = setIdx === 'plan' ? ex.planSet : ex.draftSets[setIdx];
+  if (!targetSet) return;
+
+  const current = parseFloat(targetSet[field]);
+  let next;
+  if (!isNaN(current)) {
+    next = Math.max(0, round2(current + delta));
+  } else if (field === 'r') {
+    // Empty reps: the first tap puts a sensible starting value instead of counting from 0
+    const prevReps = setIdx !== 'plan' && setIdx > 0 ? parseInt(ex.draftSets[setIdx - 1].r, 10) : NaN;
+    next = prevReps > 0 ? prevReps : (parseRangeLow(ex.repRange) || Math.max(0, delta));
+  } else {
+    const prevW = setIdx !== 'plan' && setIdx > 0 ? parseFloat(ex.draftSets[setIdx - 1].w) : NaN;
+    next = Math.max(0, round2((isNaN(prevW) ? 0 : prevW) + delta));
+  }
+  targetSet[field] = next;
+  saveState();
+
+  const inputEl = document.getElementById(`input-${field}-${exId}-${setIdx}`);
+  if (inputEl) inputEl.value = next;
+
+  if (field === 'r' && setIdx !== 'plan') {
+    showPopoverDOM(exId, setIdx, 'step');
+  }
+}
+
+// Close step-triggered popover when tapping outside its reps zone
+document.addEventListener('pointerdown', (e) => {
+  if (!activePopoverKey || popoverTriggerMode !== 'step') return;
+  const insideZone = e.target.closest(`[data-reps-zone="${activePopoverKey}"]`);
+  if (!insideZone) {
+    hideActivePopoverDOM();
+  }
+});
+
+function updateSetValue(exId, setIdx, field, rawVal) {
+  const ex = appState.exercises[exId];
+  if (!ex) return;
+  const targetSet = setIdx === 'plan' ? ex.planSet : ex.draftSets[setIdx];
+  if (!targetSet) return;
+
+  if (rawVal === '') {
+    targetSet[field] = '';
+  } else {
+    const num = field === 'w' ? parseDecimal(rawVal) : parseInt(rawVal, 10);
+    targetSet[field] = isNaN(num) ? '' : Math.max(0, num);
+  }
+  saveState();
+}
+
+function handleSaveCurrentWorkoutClick() {
+  const split = getActiveSplit();
+  if (!split) return;
+  const splitExercises = (split.exerciseIds || []).map(id => appState.exercises[id]).filter(Boolean);
+  const currentEx = splitExercises[currentSlideIndex];
+  if (currentEx) {
+    handleSaveWorkoutClick(currentEx.id);
+  }
+}
+
+function handleSaveWorkoutClick(exId) {
+  const ex = appState.exercises[exId];
+  if (!ex) return;
+  const targetDate = getActiveDateISO();
+
+  const hasAnyData = ex.draftSets.some(s => s.w !== '' || s.r !== '');
+  if (!hasAnyData) {
+    showToast('Введите вес или повторения');
+    return;
+  }
+
+  if (!Array.isArray(ex.history)) ex.history = [];
+  commitWorkoutSession(exId, targetDate);
+}
+
+function commitWorkoutSession(exId, targetDate) {
+  const ex = appState.exercises[exId];
+  const setsCopy = ex.draftSets.map(s => ({
+    w: s.w === '' ? '' : Number(s.w),
+    r: s.r === '' ? '' : Number(s.r),
+    mod: s.mod || 'rir1'
+  }));
+
+  const existingIdx = ex.history.findIndex(h => h.date === targetDate);
+  if (existingIdx !== -1) {
+    ex.history[existingIdx].sets = setsCopy;
+  } else {
+    ex.history.push({ date: targetDate, sets: setsCopy });
+  }
+  ex.history.sort((a, b) => a.date.localeCompare(b.date));
+
+  // Keep today's fields intact until the next day; save planned set if enabled
+  ex.draftDate = targetDate;
+  if (ex.planEnabled && ex.planSet && (ex.planSet.w !== '' || ex.planSet.r !== '')) {
+    ex.nextPlan = {
+      w: ex.planSet.w === '' ? '' : Number(ex.planSet.w),
+      r: ex.planSet.r === '' ? '' : Number(ex.planSet.r),
+      mod: 'rir1'
+    };
+  } else if (!ex.planEnabled) {
+    ex.nextPlan = null;
+  }
+
+  activePopoverKey = null;
+  saveState();
+  refreshExerciseSlide(exId);
+  showToast(`Записано за ${formatShortDate(targetDate)}`);
+}
