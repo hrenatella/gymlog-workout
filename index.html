@@ -102,13 +102,8 @@
 
     /* Пока открыта клавиатура, «Записать» и нижняя панель уходят под неё.
        visibility вместо display:none — раскладка не меняется, карусель не прыгает */
-    html.keyboard-open #workout-record-bar,
-    html.keyboard-open body > nav {
-      visibility: hidden;
-      opacity: 0;
-      pointer-events: none;
-      transition: none !important;
-    }
+    html.keyboard-open #workout-record-bar { display: none !important; }
+    html.keyboard-open body > nav { visibility: hidden; opacity: 0; pointer-events: none; }
 
     /* Prevent iOS Safari input auto-zoom (requires >=16px) */
     input, select, textarea {
@@ -266,17 +261,19 @@
     </main>
 
     <!-- Bottom Record Action Bar (Anchored inside 100lvh container so keyboard covers it naturally) -->
-    <div id="workout-record-bar" class="absolute left-0 right-0 px-3.5 pt-1.5 pb-2 bg-transparent pointer-events-none z-20 flex items-center gap-2" style="bottom: var(--ui-bottom-offset);">
-      <button id="workout-record-btn" onclick="handleSaveCurrentWorkoutClick()"
-        class="pointer-events-auto flex-1 h-12 rounded-2xl bg-lime text-black font-extrabold text-sm tracking-wide flex items-center justify-center active:scale-[0.98] transition shadow-lg shadow-lime/10">
-        Записать
-      </button>
-      <button id="workout-plan-btn" type="button" onclick="toggleCurrentExercisePlan()" aria-label="План на следующую тренировку"
-        class="pointer-events-auto shrink-0 w-12 h-12 rounded-2xl bg-card/90 backdrop-blur-md border border-white/15 text-gray-300 flex items-center justify-center active:scale-95 transition">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-        </svg>
-      </button>
+    <div class="relative h-0 shrink-0 z-20">
+      <div id="workout-record-bar" class="absolute left-0 right-0 bottom-0 px-3.5 pt-1.5 pb-2 bg-transparent pointer-events-none flex items-center gap-2">
+        <button id="workout-record-btn" onclick="handleSaveCurrentWorkoutClick()"
+          class="pointer-events-auto flex-1 h-12 rounded-2xl bg-lime text-black font-extrabold text-sm tracking-wide flex items-center justify-center active:scale-[0.98] transition shadow-lg shadow-lime/10">
+          Записать
+        </button>
+        <button id="workout-plan-btn" type="button" onclick="toggleCurrentExercisePlan()" aria-label="План на следующую тренировку"
+          class="pointer-events-auto shrink-0 w-12 h-12 rounded-2xl bg-card/90 backdrop-blur-md border border-white/15 text-gray-300 flex items-center justify-center active:scale-95 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+        </button>
+      </div>
     </div>
   </div>
 
@@ -699,18 +696,18 @@
     window.__missingFiles = [];
     function reportMissingFile(name) { window.__missingFiles.push(name); }
   </script>
-  <script src="js/config.js?v=4" onerror="reportMissingFile('js/config.js')"></script>
-  <script src="js/utils.js?v=4" onerror="reportMissingFile('js/utils.js')"></script>
-  <script src="js/storage.js?v=4" onerror="reportMissingFile('js/storage.js')"></script>
-  <script src="js/logic.js?v=4" onerror="reportMissingFile('js/logic.js')"></script>
-  <script src="js/ui.js?v=4" onerror="reportMissingFile('js/ui.js')"></script>
-  <script src="js/timer.js?v=4" onerror="reportMissingFile('js/timer.js')"></script>
-  <script src="js/workout.js?v=4" onerror="reportMissingFile('js/workout.js')"></script>
-  <script src="js/history.js?v=4" onerror="reportMissingFile('js/history.js')"></script>
-  <script src="js/charts.js?v=4" onerror="reportMissingFile('js/charts.js')"></script>
-  <script src="js/programs.js?v=4" onerror="reportMissingFile('js/programs.js')"></script>
-  <script src="js/settings.js?v=4" onerror="reportMissingFile('js/settings.js')"></script>
-  <script src="js/app.js?v=4" onerror="reportMissingFile('js/app.js')"></script>
+  <script src="js/config.js?v=5" onerror="reportMissingFile('js/config.js')"></script>
+  <script src="js/utils.js?v=5" onerror="reportMissingFile('js/utils.js')"></script>
+  <script src="js/storage.js?v=5" onerror="reportMissingFile('js/storage.js')"></script>
+  <script src="js/logic.js?v=5" onerror="reportMissingFile('js/logic.js')"></script>
+  <script src="js/ui.js?v=5" onerror="reportMissingFile('js/ui.js')"></script>
+  <script src="js/timer.js?v=5" onerror="reportMissingFile('js/timer.js')"></script>
+  <script src="js/workout.js?v=5" onerror="reportMissingFile('js/workout.js')"></script>
+  <script src="js/history.js?v=5" onerror="reportMissingFile('js/history.js')"></script>
+  <script src="js/charts.js?v=5" onerror="reportMissingFile('js/charts.js')"></script>
+  <script src="js/programs.js?v=5" onerror="reportMissingFile('js/programs.js')"></script>
+  <script src="js/settings.js?v=5" onerror="reportMissingFile('js/settings.js')"></script>
+  <script src="js/app.js?v=5" onerror="reportMissingFile('js/app.js')"></script>
   <script>
     if (window.__missingFiles.length) {
       document.body.insertAdjacentHTML('afterbegin',
