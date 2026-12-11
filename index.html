@@ -100,10 +100,11 @@
       padding-bottom: var(--ui-bottom-offset);
     }
 
-    /* While the keyboard is open on the workout screen, the record button and the tab bar go under it */
+    /* While the keyboard is open on the workout screen, the record button and the tab bar stay hidden under it */
     html.keyboard-open #workout-record-bar,
     html.keyboard-open body > nav {
-      display: none !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
     }
 
     /* Prevent iOS Safari input auto-zoom (requires >=16px) */
@@ -204,8 +205,7 @@
   <!-- =====================================================================
        TAB 1: ТРЕНИРОВКА (MAIN WORKOUT SCREEN)
   ====================================================================== -->
-  <div id="tab-workout" class="flex-1 min-h-0 flex flex-col h-full overflow-hidden">
-    
+  <div id="tab-workout" class="relative flex-1 min-h-0 flex flex-col h-full overflow-hidden">    
     <!-- Top Header -->
     <header class="header-safe-top px-3.5 pb-1.5 bg-oled/95 backdrop-blur-md border-b border-white/10 z-20 shrink-0">
       <div class="flex items-center justify-between gap-2 mb-1.5">
@@ -262,8 +262,8 @@
       <!-- Slides rendered dynamically -->
     </main>
 
-    <!-- Fixed Bottom Record Action Bar (Transparent Overlay + Icon-Only Plan Button) -->
-    <div id="workout-record-bar" class="fixed left-0 right-0 px-3.5 pt-1.5 pb-2 bg-transparent pointer-events-none z-20 flex items-center gap-2" style="bottom: calc(var(--ui-nav-height) + var(--ui-bottom-offset));">
+    <!-- Bottom Record Action Bar (Anchored inside 100lvh container so keyboard covers it naturally) -->
+    <div id="workout-record-bar" class="absolute left-0 right-0 px-3.5 pt-1.5 pb-2 bg-transparent pointer-events-none z-20 flex items-center gap-2" style="bottom: var(--ui-bottom-offset);">
       <button id="workout-record-btn" onclick="handleSaveCurrentWorkoutClick()"
         class="pointer-events-auto flex-1 h-12 rounded-2xl bg-lime text-black font-extrabold text-sm tracking-wide flex items-center justify-center active:scale-[0.98] transition shadow-lg shadow-lime/10">
         Записать
