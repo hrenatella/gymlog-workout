@@ -746,7 +746,7 @@ function commitWorkoutSession(exId, targetDate) {
 // So we do it first: on tap we scroll the card ourselves until the field already stands above the keyboard
 // with a gap, and only then give the field focus (without the browser's own scrolling). iOS then has nothing to shift.
 const KEYBOARD_MIN_PX = 80;       // smaller changes of the visual viewport are not a keyboard
-const KEYBOARD_GUESS_PX = 355;    // iPhone keyboard incl. the arrows bar (tuned on the device); used until the real height is visible
+const KEYBOARD_GUESS_PX = 345;    // iPhone keyboard incl. the arrows bar (tuned on the device); used until the real height is visible
 const KEYBOARD_GAP_PX = 76;       // gap between the bottom of the field's row and the effort panel (room for one more row)
 const KEYBOARD_VISIBLE_MARGIN_PX = 8;
 const KEYBOARD_SETTLE_MS = 150;
@@ -755,7 +755,7 @@ const KEYBOARD_RELEASE_MS = 380;  // how long the card scrolls back after the ke
 const EFFORT_PANEL_H = 42;        // effort panel above the keyboard: height, gap to the keyboard
 const EFFORT_PANEL_MARGIN = 8;
 const EFFORT_PANEL_BLOCK = EFFORT_PANEL_H + EFFORT_PANEL_MARGIN;
-const EFFORT_PANEL_DELAY_MS = 350; // appears after the keyboard has come up
+const EFFORT_PANEL_DELAY_MS = 200; // appears after the keyboard has come up
 
 let keyboardBaseInner = window.innerHeight;   // window height without a keyboard
 let keyboardScrollAnim = null;
