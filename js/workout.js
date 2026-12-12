@@ -746,7 +746,7 @@ function commitWorkoutSession(exId, targetDate) {
 // So we do it first: on tap we scroll the card ourselves until the field already stands above the keyboard
 // with a gap, and only then give the field focus (without the browser's own scrolling). iOS then has nothing to shift.
 const KEYBOARD_MIN_PX = 80;       // smaller changes of the visual viewport are not a keyboard
-const KEYBOARD_GUESS_PX = 330;    // iPhone keyboard incl. the arrows bar (tuned on the device); used until the real height is visible
+const KEYBOARD_GUESS_PX = 355;    // iPhone keyboard incl. the arrows bar (tuned on the device); used until the real height is visible
 const KEYBOARD_GAP_PX = 76;       // gap between the bottom of the field's row and the effort panel (room for one more row)
 const KEYBOARD_VISIBLE_MARGIN_PX = 8;
 const KEYBOARD_SETTLE_MS = 150;
@@ -760,6 +760,7 @@ const EFFORT_PANEL_DELAY_MS = 200; // appears after the keyboard has come up
 let keyboardBaseInner = window.innerHeight;   // window height without a keyboard
 let keyboardScrollAnim = null;
 let keyboardReleaseTimer = 0;
+let keyboardSkipPlaceUntil = 0;   // after the focus is given back following a scroll, the card must stay where the user left it
 
 function getMeasuredKeyboardHeight() {
   const vv = window.visualViewport;
@@ -875,6 +876,7 @@ function refreshEffortPanel(el) {
 // The last row needs no gap below it: it stands where the row before it would stand (so the gap is one row smaller).
 function placeFieldAboveKeyboard(el) {
   if (keyboardReleaseTimer) { clearTimeout(keyboardReleaseTimer); keyboardReleaseTimer = 0; }
+  if (Date.now() < keyboardSkipPlaceUntil) return;
   if (keyboardScrollAnim) return; // already moving
   const slide = el.closest('.swipe-slide');
   const kb = getKeyboardHeight();
@@ -961,22 +963,44 @@ function syncKeyboardState() {
     if (el) { placeFieldAboveKeyboard(el); refreshEffortPanel(el); } // also when jumping between fields with the keyboard's arrows
     schedule();
   });
-  document.addEventListener('focusout', () => setTimeout(syncKeyboardState, 100));
+  document.addEventListener('focusout', () => { if (!touching) lastField = null; setTimeout(syncKeyboardState, 100); }); // blurred without a finger: closed on purpose
 
   // Tap on a field: place first, then focus without the browser's own scroll
   const focusPlaced = el => { placeFieldAboveKeyboard(el); el.focus({ preventScroll: true }); refreshEffortPanel(el); };
   let tap = null;
+  let lastField = null;  // the field that had the focus (while the keyboard was up)
+  let dragged = false;   // the finger moved during this touch
+  let touching = false;
+  document.addEventListener('focusin', () => { const f = getFocusedSlideField(); if (f) lastField = f; });
   document.addEventListener('touchstart', e => {
     cancelKeyboardScroll(); // a finger on the screen stops our animation
+    dragged = false;
+    touching = true;
     const el = fieldOf(e.target);
     tap = el ? { el, x: e.touches[0].clientX, y: e.touches[0].clientY, moved: false } : null;
   }, { passive: true });
   document.addEventListener('touchmove', e => {
     if (tap && (Math.abs(e.touches[0].clientX - tap.x) > 8 || Math.abs(e.touches[0].clientY - tap.y) > 8)) tap.moved = true;
+    dragged = true;
   }, { passive: true });
+  document.addEventListener('touchcancel', () => { touching = false; dragged = false; tap = null; });
   document.addEventListener('touchend', e => {
     const t = tap;
     tap = null;
+    // The keyboard was up, the card was dragged vertically and the field lost the focus: give it back, so that typing
+    // goes into the same field (the card stays where the finger left it)
+    const fb = lastField, wasDrag = dragged;
+    dragged = false;
+    touching = false;
+    if (!wasDrag && !t) lastField = null; // an ordinary tap elsewhere: the keyboard is closed on purpose
+    if (wasDrag && fb && fb.isConnected && !getFocusedSlideField()) {
+      setTimeout(() => {
+        const a = document.activeElement;
+        if (a && a.matches && a.matches('input, textarea, select')) return;
+        keyboardSkipPlaceUntil = Date.now() + 700;
+        fb.focus({ preventScroll: true });
+      }, 0);
+    }
     if (!t || t.moved) return;
     e.preventDefault(); // cancels the native focus, after which iOS would shift the screen
     focusPlaced(t.el);
