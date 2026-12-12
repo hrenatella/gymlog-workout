@@ -300,7 +300,7 @@
       </div>
 
       <!-- Metric Switcher -->
-      <div class="grid grid-cols-3 gap-1.5 bg-card p-1 rounded-2xl border border-white/10 mb-2.5">
+      <div id="chart-metric-switcher" class="grid grid-cols-3 gap-1.5 bg-card p-1 rounded-2xl border border-white/10 mb-2.5">
         <button onclick="setChartMetric('maxWeight')" id="metric-btn-maxWeight"
           class="py-2 rounded-xl text-xs font-bold bg-lime text-black transition">Макс. вес</button>
         <button onclick="setChartMetric('tonnage')" id="metric-btn-tonnage"
@@ -350,16 +350,19 @@
       </div>
     </div>
 
-    <!-- Selected Point Details Card -->
-    <div id="chart-point-details" class="hidden mt-2.5 bg-card border border-white/10 rounded-2xl p-3 shrink-0">
-      <div class="flex items-center justify-between gap-2 mb-2">
-        <div class="flex items-center gap-2">
-          <span id="chart-detail-date" class="text-xs font-extrabold text-lime font-mono bg-lime/15 border border-lime/30 px-2 py-0.5 rounded-lg">—</span>
-          <span id="chart-detail-metric-badge" class="text-xs font-bold text-gray-300 font-mono"></span>
+    <!-- Selected Point Details Card (same look as the summary cards above) -->
+    <div id="chart-point-details" class="hidden mt-2.5 bg-card border border-white/10 rounded-2xl p-2.5 shrink-0">
+      <div class="flex items-end justify-between gap-2 mb-2">
+        <div>
+          <div class="text-[11px] text-gray-400">Тренировка</div>
+          <div id="chart-detail-date" class="text-base font-extrabold text-white font-mono mt-0.5">—</div>
         </div>
-        <span class="text-[10px] text-gray-500">Ведите пальцем по графику</span>
+        <div class="text-right">
+          <div id="chart-detail-metric-name" class="text-[11px] text-gray-400"></div>
+          <div id="chart-detail-metric-value" class="text-base font-extrabold text-lime font-mono mt-0.5"></div>
+        </div>
       </div>
-      <div id="chart-detail-sets" class="flex flex-wrap items-center gap-1.5"></div>
+      <div id="chart-detail-sets" class="grid grid-cols-3 gap-2"></div>
     </div>
   </div>
 
@@ -464,7 +467,7 @@
       <div class="space-y-3.5">
         <div>
           <label class="block text-xs font-semibold text-gray-400 mb-1">Название упражнения</label>
-          <input id="ex-modal-name" type="text" placeholder="Например: Жим штанги лежа"
+          <input id="ex-modal-name" type="text"
             class="w-full bg-elevated text-white rounded-xl px-3.5 py-2.5 border border-white/10 focus:outline-none focus:border-lime" />
         </div>
 
@@ -482,20 +485,27 @@
           </div>
           <div>
             <label class="block text-xs font-semibold text-gray-400 mb-1">Диапазон повторений</label>
-            <input id="ex-modal-reps" type="text" placeholder="6-8"
-              class="w-full h-11 bg-elevated text-white rounded-xl px-3.5 border border-white/10 focus:outline-none focus:border-lime" />
+            <div class="flex items-center gap-1.5 h-11">
+              <input id="ex-modal-reps-min" type="text" inputmode="numeric" autocomplete="off" maxlength="3" placeholder="мин" aria-label="Минимум повторений"
+                oninput="this.value = this.value.replace(/\D/g, '')"
+                class="w-full min-w-0 h-full bg-elevated text-white text-center font-bold rounded-xl border border-white/10 focus:outline-none focus:border-lime placeholder:text-gray-500 placeholder:font-medium" />
+              <span class="text-gray-500 font-bold shrink-0">–</span>
+              <input id="ex-modal-reps-max" type="text" inputmode="numeric" autocomplete="off" maxlength="3" placeholder="макс" aria-label="Максимум повторений"
+                oninput="this.value = this.value.replace(/\D/g, '')"
+                class="w-full min-w-0 h-full bg-elevated text-white text-center font-bold rounded-xl border border-white/10 focus:outline-none focus:border-lime placeholder:text-gray-500 placeholder:font-medium" />
+            </div>
           </div>
         </div>
 
         <div>
-          <label class="block text-xs font-semibold text-gray-400 mb-1">Шаг веса, кг (кнопки − / +)</label>
-          <div class="flex items-center gap-1.5">
-            <div class="grid grid-cols-4 gap-1.5 flex-1">
+          <label class="block text-xs font-semibold text-gray-400 mb-1">Шаг веса, кг</label>
+          <div class="flex items-center gap-2.5">
+            <div class="grid grid-cols-3 gap-1.5 flex-1">
               <button type="button" data-step="1" onclick="setModalStepW(1)" class="stepw-chip h-10 rounded-xl border text-xs font-bold">1</button>
-              <button type="button" data-step="1.25" onclick="setModalStepW(1.25)" class="stepw-chip h-10 rounded-xl border text-xs font-bold">1.25</button>
               <button type="button" data-step="2.5" onclick="setModalStepW(2.5)" class="stepw-chip h-10 rounded-xl border text-xs font-bold">2.5</button>
               <button type="button" data-step="5" onclick="setModalStepW(5)" class="stepw-chip h-10 rounded-xl border text-xs font-bold">5</button>
             </div>
+            <div class="w-px h-7 bg-white/15 shrink-0" aria-hidden="true"></div>
             <input id="ex-modal-stepw" type="text" inputmode="decimal" autocomplete="off" value="2.5" oninput="sanitizeDecimalInput(this); highlightStepChip()"
               class="w-16 h-10 shrink-0 bg-elevated text-white text-center font-bold rounded-xl border border-white/10 focus:outline-none focus:border-lime" />
           </div>
@@ -548,7 +558,6 @@
   <div id="split-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-card border border-white/15 rounded-3xl w-full max-w-md p-5">
       <h3 id="split-modal-title" class="text-lg font-extrabold text-white mb-4">Новый тренировочный день</h3>
-      <input type="hidden" id="split-modal-id" />
 
       <div>
         <label class="block text-xs font-semibold text-gray-400 mb-1">Название списка / дня</label>
@@ -695,18 +704,18 @@
     window.__missingFiles = [];
     function reportMissingFile(name) { window.__missingFiles.push(name); }
   </script>
-  <script src="js/config.js?v=4" onerror="reportMissingFile('js/config.js')"></script>
-  <script src="js/utils.js?v=4" onerror="reportMissingFile('js/utils.js')"></script>
-  <script src="js/storage.js?v=4" onerror="reportMissingFile('js/storage.js')"></script>
-  <script src="js/logic.js?v=4" onerror="reportMissingFile('js/logic.js')"></script>
-  <script src="js/ui.js?v=4" onerror="reportMissingFile('js/ui.js')"></script>
-  <script src="js/timer.js?v=4" onerror="reportMissingFile('js/timer.js')"></script>
-  <script src="js/workout.js?v=4" onerror="reportMissingFile('js/workout.js')"></script>
-  <script src="js/history.js?v=4" onerror="reportMissingFile('js/history.js')"></script>
-  <script src="js/charts.js?v=4" onerror="reportMissingFile('js/charts.js')"></script>
-  <script src="js/programs.js?v=4" onerror="reportMissingFile('js/programs.js')"></script>
-  <script src="js/settings.js?v=4" onerror="reportMissingFile('js/settings.js')"></script>
-  <script src="js/app.js?v=4" onerror="reportMissingFile('js/app.js')"></script>
+  <script src="js/config.js?v=12" onerror="reportMissingFile('js/config.js')"></script>
+  <script src="js/utils.js?v=12" onerror="reportMissingFile('js/utils.js')"></script>
+  <script src="js/storage.js?v=12" onerror="reportMissingFile('js/storage.js')"></script>
+  <script src="js/logic.js?v=12" onerror="reportMissingFile('js/logic.js')"></script>
+  <script src="js/ui.js?v=12" onerror="reportMissingFile('js/ui.js')"></script>
+  <script src="js/timer.js?v=12" onerror="reportMissingFile('js/timer.js')"></script>
+  <script src="js/workout.js?v=12" onerror="reportMissingFile('js/workout.js')"></script>
+  <script src="js/history.js?v=12" onerror="reportMissingFile('js/history.js')"></script>
+  <script src="js/charts.js?v=12" onerror="reportMissingFile('js/charts.js')"></script>
+  <script src="js/programs.js?v=12" onerror="reportMissingFile('js/programs.js')"></script>
+  <script src="js/settings.js?v=12" onerror="reportMissingFile('js/settings.js')"></script>
+  <script src="js/app.js?v=12" onerror="reportMissingFile('js/app.js')"></script>
   <script>
     if (window.__missingFiles.length) {
       document.body.insertAdjacentHTML('afterbegin',
