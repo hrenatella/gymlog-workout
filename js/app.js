@@ -13,5 +13,6 @@ window.addEventListener('DOMContentLoaded', async () => {
   updateTimerUI();
   await initStorage();
   applyDevSettingsToCSS();
+  restoreTimerState();
   renderWorkoutScreen();
 });

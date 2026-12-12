@@ -22,6 +22,18 @@ function formatPlanCellHTML(planObj) {
   return `<span class="text-xs text-gray-500 font-mono">—</span>`;
 }
 
+// Next / previous training day (wraps around), for the swipe on the day name
+function stepSplit(delta) {
+  const splits = appState.splits;
+  if (splits.length <= 1) return;
+  const idx = Math.max(0, splits.findIndex(s => s.id === appState.activeSplitId));
+  const next = splits[(idx + delta + splits.length) % splits.length];
+  if (navigator.vibrate) {
+    try { navigator.vibrate(10); } catch (e) {}
+  }
+  handleSplitChange(next.id);
+}
+
 function handleSplitChange(newSplitId) {
   appState.activeSplitId = newSplitId;
   currentSlideIndex = 0;
@@ -736,7 +748,7 @@ const KEYBOARD_GUESS_PX = 340;    // typical iPhone keyboard incl. the arrows ba
 const KEYBOARD_GAP_PX = 72;       // gap between the bottom of the field's row and the top of the keyboard
 const KEYBOARD_VISIBLE_MARGIN_PX = 8;
 const KEYBOARD_SETTLE_MS = 150;
-const KEYBOARD_SCROLL_MS = 450;   // how long we consider a smooth scroll to be running
+const KEYBOARD_SCROLL_MS = 240;
 
 let keyboardBaseInner = window.innerHeight;   // window height without a keyboard
 let keyboardScrollAnim = null;
@@ -759,24 +771,23 @@ function getFocusedSlideField() {
 }
 
 function cancelKeyboardScroll() {
-  if (!keyboardScrollAnim) return;
-  clearTimeout(keyboardScrollAnim.timer);
-  const { slide } = keyboardScrollAnim;
+  if (keyboardScrollAnim) cancelAnimationFrame(keyboardScrollAnim.id);
   keyboardScrollAnim = null;
-  slide.scrollTo({ top: slide.scrollTop, behavior: 'instant' }); // stops a smooth scroll that is still running
 }
 
-// The browser's own smooth scroll: runs off the main thread, so it has far more frames than a hand-made rAF loop
+// Smooth scroll by hand (the version that was checked on the iPhone): ease-out over KEYBOARD_SCROLL_MS
 function animateKeyboardScroll(slide, delta) {
   cancelKeyboardScroll();
-  const target = slide.scrollTop + delta;
-  if (!('scrollBehavior' in document.documentElement.style)) {
-    slide.scrollTop = target;
-    return;
-  }
-  const anim = keyboardScrollAnim = { slide, timer: 0 };
-  anim.timer = setTimeout(() => { if (keyboardScrollAnim === anim) keyboardScrollAnim = null; }, KEYBOARD_SCROLL_MS);
-  slide.scrollTo({ top: target, behavior: 'smooth' });
+  const from = slide.scrollTop;
+  const t0 = performance.now();
+  const anim = keyboardScrollAnim = { id: 0 };
+  const step = now => {
+    const k = Math.min(1, (now - t0) / KEYBOARD_SCROLL_MS);
+    slide.scrollTop = from + delta * (1 - Math.pow(1 - k, 3));
+    if (k < 1) anim.id = requestAnimationFrame(step);
+    else if (keyboardScrollAnim === anim) keyboardScrollAnim = null;
+  };
+  step(t0);
 }
 
 // Puts the bottom of the field's row exactly KEYBOARD_GAP_PX above the keyboard (scrolling the card either way).
@@ -785,21 +796,18 @@ function placeFieldAboveKeyboard(el) {
   if (keyboardScrollAnim) return; // already moving
   const slide = el.closest('.swipe-slide');
   const kb = getKeyboardHeight();
-  let limit = window.innerHeight - kb - KEYBOARD_GAP_PX;
+  const baseLimit = window.innerHeight - kb - KEYBOARD_GAP_PX;
 
+  // How much lower the last row may stand than the others (one row step)
   const rows = Array.from(slide.querySelectorAll('[style*="--ui-input-row-h"]')).filter(r => r.offsetParent !== null);
   const last = rows.length - 1;
-  if (last >= 1 && rows[last].contains(el)) {
-    limit += rows[last].getBoundingClientRect().bottom - rows[last - 1].getBoundingClientRect().bottom;
-  }
+  const lastShift = last >= 1 ? rows[last].getBoundingClientRect().bottom - rows[last - 1].getBoundingClientRect().bottom : 0;
+  const limit = baseLimit + (last >= 1 && rows[last].contains(el) ? lastShift : 0);
 
-  // Scroll room below the card, exactly enough for this row to rise to the line (and no more); the slide must be able to scroll
+  // Scroll room below the card: the same for every field (so the whole card can be scrolled while the keyboard is up),
+  // just enough for the LAST row to rise to its line, and no more
   slide.classList.add('kb-scroll');
-  const slideRect = slide.getBoundingClientRect();
-  const currentPad = parseFloat(getComputedStyle(slide).paddingBottom) || 0;
-  const contentEnd = slideRect.top - slide.scrollTop + slide.scrollHeight - currentPad; // where the card ends, on screen at scrollTop 0 shifted
-  const tail = contentEnd - el.parentElement.getBoundingClientRect().bottom;             // distance from the field's row to the card end
-  slide.style.paddingBottom = `${Math.max(0, slideRect.bottom - limit - tail)}px`;
+  slide.style.paddingBottom = `${Math.max(0, slide.getBoundingClientRect().bottom - (baseLimit + lastShift) - 20)}px`;
 
   let bottom = el.parentElement.getBoundingClientRect().bottom;
   // A row that would sit under the keyboard makes iOS shift the screen: bring it into the visible zone at once first
@@ -875,3 +883,5 @@ function syncKeyboardState() {
     focusPlaced(el);
   });
 })();
+
+attachHorizontalSwipe(document.getElementById('split-swipe-zone'), dir => stepSplit(dir));

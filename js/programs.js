@@ -46,8 +46,6 @@ function startSplitEdit(splitId) {
   editingSplitId = splitId;
   editingSplitName = split.name;
   renderProgramsScreen();
-  const input = document.getElementById('split-edit-name');
-  if (input) input.focus();
 }
 
 function saveSplitEdit() {
@@ -177,7 +175,6 @@ function openSplitModal() {
   document.getElementById('split-modal-title').textContent = 'Новый тренировочный день';
   nameInput.value = '';
   document.getElementById('split-modal').classList.remove('hidden');
-  nameInput.focus();
 }
 
 function closeSplitModal() {
@@ -351,7 +348,6 @@ function openExerciseModal(exId = '', attachToSplitId = '') {
   highlightStepChip();
 
   document.getElementById('exercise-modal').classList.remove('hidden');
-  nameInput.focus();
 }
 
 function closeExerciseModal() {
@@ -420,3 +416,10 @@ function deleteExerciseFromLibrary(exId) {
     showToast('Удалено из базы');
   });
 }
+
+// Swipe left / right anywhere on the tab switches between "Training days" and "Exercise base"
+attachHorizontalSwipe(document.getElementById('tab-programs'), dir => {
+  if (editingSplitId) return; // not while a day is being edited
+  if (dir > 0 && programsSubTab === 'splits') switchProgramsSubTab('library');
+  else if (dir < 0 && programsSubTab === 'library') switchProgramsSubTab('splits');
+});

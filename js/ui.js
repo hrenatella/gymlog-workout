@@ -94,3 +94,28 @@ document.getElementById('confirm-ok-btn').addEventListener('click', () => {
   if (typeof confirmCallback === 'function') confirmCallback();
   closeConfirmModal();
 });
+
+
+// A horizontal swipe on an element: onSwipe(+1) for a swipe to the left (next), onSwipe(-1) to the right (previous).
+// Only clearly horizontal moves count, so vertical scrolling and taps are not affected.
+function attachHorizontalSwipe(el, onSwipe) {
+  if (!el) return;
+  let startX = 0;
+  let startY = 0;
+  let tracking = false;
+  el.addEventListener('touchstart', e => {
+    tracking = !!(e.touches && e.touches.length === 1);
+    if (tracking) {
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+    }
+  }, { passive: true });
+  el.addEventListener('touchend', e => {
+    if (!tracking || !e.changedTouches || e.changedTouches.length !== 1) return;
+    tracking = false;
+    const dx = e.changedTouches[0].clientX - startX;
+    const dy = e.changedTouches[0].clientY - startY;
+    if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) onSwipe(dx < 0 ? 1 : -1);
+  }, { passive: true });
+  el.addEventListener('touchcancel', () => { tracking = false; }, { passive: true });
+}

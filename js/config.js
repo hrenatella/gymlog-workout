@@ -46,6 +46,10 @@ function getDefaultDevSettings() {
     showGear: false,
     lastBackupAt: 0,
     timerAlertText: 'Отдых окончен! Пора на следующий подход',
+    timerShortcutEnabled: false,       // ask the iOS Shortcuts app to send the end-of-rest notification
+    timerShortcutName: 'Таймер отдыха', // name of that shortcut
+    timerEndAt: 0,                     // when the running rest timer ends (ms), so it survives a reload
+    timerSeconds: 120,                 // the chosen rest length
     titleFontSize: 26,
     goalFontSize: 13,
     noteFontSize: 12,

@@ -207,7 +207,7 @@
     
     <!-- Top Header -->
     <header class="header-safe-top px-3.5 pb-1.5 bg-oled/95 backdrop-blur-md border-b border-white/10 z-20 shrink-0">
-      <div class="flex items-center justify-between gap-2 mb-1.5">
+      <div id="split-swipe-zone" class="flex items-center justify-between gap-2 mb-1.5 touch-pan-y">
         <!-- Split Selector -->
         <div class="relative flex-1 min-w-0">
           <select id="split-select" onchange="handleSplitChange(this.value)"
@@ -350,6 +350,8 @@
       </div>
     </div>
 
+    <!-- Swipe zone under the chart: fills the rest of the screen down to the tab bar -->
+    <div id="charts-swipe-bottom" class="flex-1 min-h-[160px] touch-pan-y -mb-28 pb-28">
     <!-- Selected Point Details Card (same look as the summary cards above) -->
     <div id="chart-point-details" class="hidden mt-2.5 bg-card border border-white/10 rounded-2xl p-2.5 shrink-0">
       <div class="flex items-end justify-between gap-2 mb-2">
@@ -363,6 +365,7 @@
         </div>
       </div>
       <div id="chart-detail-sets" class="grid grid-cols-3 gap-2"></div>
+    </div>
     </div>
   </div>
 
@@ -598,6 +601,19 @@
             class="w-full bg-oled text-white rounded-xl px-3 py-2 border border-white/10 focus:outline-none focus:border-lime" />
         </div>
 
+        <!-- Notification through the iOS Shortcuts app -->
+        <div class="bg-elevated/70 p-3 rounded-2xl border border-white/10 space-y-2.5">
+          <div class="flex items-center justify-between gap-3">
+            <label for="dev-shortcut-toggle" class="text-xs font-bold text-gray-300">Уведомление через «Команды»</label>
+            <input id="dev-shortcut-toggle" type="checkbox" onchange="updateDevSetting('timerShortcutEnabled', this.checked)"
+              class="w-5 h-5 accent-lime" />
+          </div>
+          <input id="dev-shortcut-name-input" type="text" placeholder="Название команды" autocomplete="off"
+            oninput="updateDevSetting('timerShortcutName', this.value)"
+            class="w-full bg-oled text-white rounded-xl px-3 py-2 border border-white/10 focus:outline-none focus:border-lime" />
+          <p class="text-[11px] text-gray-400 leading-snug">При запуске таймера откроются «Команды» и запустят команду с этим названием: она ждёт заданное число секунд и показывает уведомление.</p>
+        </div>
+
         <!-- Sliders -->
         <div id="dev-sliders-container" class="space-y-3"></div>
 
@@ -704,18 +720,18 @@
     window.__missingFiles = [];
     function reportMissingFile(name) { window.__missingFiles.push(name); }
   </script>
-  <script src="js/config.js?v=12" onerror="reportMissingFile('js/config.js')"></script>
-  <script src="js/utils.js?v=12" onerror="reportMissingFile('js/utils.js')"></script>
-  <script src="js/storage.js?v=12" onerror="reportMissingFile('js/storage.js')"></script>
-  <script src="js/logic.js?v=12" onerror="reportMissingFile('js/logic.js')"></script>
-  <script src="js/ui.js?v=12" onerror="reportMissingFile('js/ui.js')"></script>
-  <script src="js/timer.js?v=12" onerror="reportMissingFile('js/timer.js')"></script>
-  <script src="js/workout.js?v=12" onerror="reportMissingFile('js/workout.js')"></script>
-  <script src="js/history.js?v=12" onerror="reportMissingFile('js/history.js')"></script>
-  <script src="js/charts.js?v=12" onerror="reportMissingFile('js/charts.js')"></script>
-  <script src="js/programs.js?v=12" onerror="reportMissingFile('js/programs.js')"></script>
-  <script src="js/settings.js?v=12" onerror="reportMissingFile('js/settings.js')"></script>
-  <script src="js/app.js?v=12" onerror="reportMissingFile('js/app.js')"></script>
+  <script src="js/config.js?v=15" onerror="reportMissingFile('js/config.js')"></script>
+  <script src="js/utils.js?v=15" onerror="reportMissingFile('js/utils.js')"></script>
+  <script src="js/storage.js?v=15" onerror="reportMissingFile('js/storage.js')"></script>
+  <script src="js/logic.js?v=15" onerror="reportMissingFile('js/logic.js')"></script>
+  <script src="js/ui.js?v=15" onerror="reportMissingFile('js/ui.js')"></script>
+  <script src="js/timer.js?v=15" onerror="reportMissingFile('js/timer.js')"></script>
+  <script src="js/workout.js?v=15" onerror="reportMissingFile('js/workout.js')"></script>
+  <script src="js/history.js?v=15" onerror="reportMissingFile('js/history.js')"></script>
+  <script src="js/charts.js?v=15" onerror="reportMissingFile('js/charts.js')"></script>
+  <script src="js/programs.js?v=15" onerror="reportMissingFile('js/programs.js')"></script>
+  <script src="js/settings.js?v=15" onerror="reportMissingFile('js/settings.js')"></script>
+  <script src="js/app.js?v=15" onerror="reportMissingFile('js/app.js')"></script>
   <script>
     if (window.__missingFiles.length) {
       document.body.insertAdjacentHTML('afterbegin',

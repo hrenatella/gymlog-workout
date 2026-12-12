@@ -21,6 +21,9 @@ function openDevSettingsModal() {
   const s = appState.devSettings;
   document.getElementById('dev-alert-text-input').value = s.timerAlertText !== undefined ? s.timerAlertText : 'Отдых окончен! Пора на следующий подход';
 
+  document.getElementById('dev-shortcut-toggle').checked = !!s.timerShortcutEnabled;
+  document.getElementById('dev-shortcut-name-input').value = s.timerShortcutName || '';
+
   const slidersConfig = [
     { key: 'topOffset', label: 'Верхний отступ экрана', min: 0, max: 60, unit: 'px' },
     { key: 'bottomOffset', label: 'Нижний отступ панели', min: 0, max: 34, unit: 'px' },
@@ -55,7 +58,7 @@ function updateDevSetting(key, val) {
   appState.devSettings[key] = val;
   saveDevSettings();
   applyDevSettingsToCSS();
-  if (key === 'timerAlertText') return; // used only when the timer fires
+  if (key === 'timerAlertText' || key === 'timerShortcutEnabled' || key === 'timerShortcutName') return; // read only when the timer runs
   if (document.getElementById('tab-workout').classList.contains('hidden')) return;
   if (key === 'titleFontSize') {
     renderWorkoutScreen(); // title size is computed in JS

@@ -392,3 +392,6 @@ function renderChartView() {
     }, { passive: true });
   }
 })();
+
+// The area under the chart (down to the tab bar) also switches exercises with a horizontal swipe
+attachHorizontalSwipe(document.getElementById('charts-swipe-bottom'), dir => stepChartExercise(dir));
