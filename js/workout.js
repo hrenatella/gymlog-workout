@@ -748,7 +748,7 @@ const KEYBOARD_GUESS_PX = 340;    // typical iPhone keyboard incl. the arrows ba
 const KEYBOARD_GAP_PX = 72;       // gap between the bottom of the field's row and the top of the keyboard
 const KEYBOARD_VISIBLE_MARGIN_PX = 8;
 const KEYBOARD_SETTLE_MS = 150;
-const KEYBOARD_SCROLL_MS = 240;
+const KEYBOARD_SCROLL_MS = 450;   // how long a smooth scroll is considered to be running
 
 let keyboardBaseInner = window.innerHeight;   // window height without a keyboard
 let keyboardScrollAnim = null;
@@ -771,23 +771,25 @@ function getFocusedSlideField() {
 }
 
 function cancelKeyboardScroll() {
-  if (keyboardScrollAnim) cancelAnimationFrame(keyboardScrollAnim.id);
+  if (!keyboardScrollAnim) return;
+  clearTimeout(keyboardScrollAnim.timer);
+  const { slide } = keyboardScrollAnim;
   keyboardScrollAnim = null;
+  slide.scrollTo({ top: slide.scrollTop, behavior: 'instant' }); // stops a smooth scroll that is still running
 }
 
-// Smooth scroll by hand (the version that was checked on the iPhone): ease-out over KEYBOARD_SCROLL_MS
+// The browser's own smooth scroll (runs off the main thread). Only this function differs from the hand-made version;
+// the placing logic around it is unchanged.
 function animateKeyboardScroll(slide, delta) {
   cancelKeyboardScroll();
-  const from = slide.scrollTop;
-  const t0 = performance.now();
-  const anim = keyboardScrollAnim = { id: 0 };
-  const step = now => {
-    const k = Math.min(1, (now - t0) / KEYBOARD_SCROLL_MS);
-    slide.scrollTop = from + delta * (1 - Math.pow(1 - k, 3));
-    if (k < 1) anim.id = requestAnimationFrame(step);
-    else if (keyboardScrollAnim === anim) keyboardScrollAnim = null;
-  };
-  step(t0);
+  const target = slide.scrollTop + delta;
+  if (!('scrollBehavior' in document.documentElement.style)) {
+    slide.scrollTop = target;
+    return;
+  }
+  const anim = keyboardScrollAnim = { slide, timer: 0 };
+  anim.timer = setTimeout(() => { if (keyboardScrollAnim === anim) keyboardScrollAnim = null; }, KEYBOARD_SCROLL_MS);
+  slide.scrollTo({ top: target, behavior: 'smooth' });
 }
 
 // Puts the bottom of the field's row exactly KEYBOARD_GAP_PX above the keyboard (scrolling the card either way).
