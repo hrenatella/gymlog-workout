@@ -556,8 +556,12 @@ function handleWeightFocus(exId, setIdx) {
   }
 }
 
+const POPOVER_DELAY_MS = 150;   // the popover under the +/- buttons appears this long after the tap
+let popoverTimer = 0;
+
 function showPopoverDOM(exId, setIdx, mode) {
   const nextKey = `${exId}:${setIdx}`;
+  clearTimeout(popoverTimer);
   if (activePopoverKey && activePopoverKey !== nextKey) {
     const [prevEx, prevIdx] = activePopoverKey.split(':');
     const prevPop = document.getElementById(`popover-${prevEx}-${prevIdx}`);
@@ -565,11 +569,17 @@ function showPopoverDOM(exId, setIdx, mode) {
   }
   activePopoverKey = nextKey;
   popoverTriggerMode = mode;
+  hideEffortPanel();                    // never two effort panels at once
   const pop = document.getElementById(`popover-${exId}-${setIdx}`);
-  if (pop) pop.classList.remove('hidden');
+  if (!pop) return;
+  if (!pop.classList.contains('hidden')) return;   // already visible: stays
+  popoverTimer = setTimeout(() => {
+    if (activePopoverKey === nextKey) pop.classList.remove('hidden');
+  }, POPOVER_DELAY_MS);
 }
 
 function hideActivePopoverDOM() {
+  clearTimeout(popoverTimer);
   if (!activePopoverKey) return;
   const [exId, setIdx] = activePopoverKey.split(':');
   const pop = document.getElementById(`popover-${exId}-${setIdx}`);
@@ -578,15 +588,9 @@ function hideActivePopoverDOM() {
   popoverTriggerMode = null;
 }
 
-function handleRepsFocus(exId, setIdx) {
-  showPopoverDOM(exId, setIdx, 'focus');
-}
-
-function handleRepsBlur(exId, setIdx) {
-  if (activePopoverKey === `${exId}:${setIdx}` && popoverTriggerMode === 'focus') {
-    hideActivePopoverDOM();
-  }
-}
+// The effort panel for a focused field is the fixed panel above the keyboard (see the end of the file)
+function handleRepsFocus() {}
+function handleRepsBlur() {}
 
 function selectRepModifier(exId, setIdx, modId) {
   const ex = appState.exercises[exId];
@@ -601,9 +605,6 @@ function selectRepModifier(exId, setIdx, modId) {
   if (inputEl) {
     REP_MODIFIERS.forEach(m => inputEl.classList.remove(m.colorClass));
     inputEl.classList.add(getModifierMeta(modId).colorClass);
-    if (popoverTriggerMode === 'focus' && document.activeElement !== inputEl) {
-      inputEl.focus();
-    }
   }
 
   // Update active button state inside popover (all buttons keep colored background)
@@ -619,6 +620,7 @@ function selectRepModifier(exId, setIdx, modId) {
       }
     });
   }
+  paintEffortPanel();
 }
 
 function stepSetValue(exId, setIdx, field, delta) {
@@ -744,14 +746,20 @@ function commitWorkoutSession(exId, targetDate) {
 // So we do it first: on tap we scroll the card ourselves until the field already stands above the keyboard
 // with a gap, and only then give the field focus (without the browser's own scrolling). iOS then has nothing to shift.
 const KEYBOARD_MIN_PX = 80;       // smaller changes of the visual viewport are not a keyboard
-const KEYBOARD_GUESS_PX = 340;    // typical iPhone keyboard incl. the arrows bar; used until the real height is visible
-const KEYBOARD_GAP_PX = 72;       // gap between the bottom of the field's row and the top of the keyboard
+const KEYBOARD_GUESS_PX = 355;    // iPhone keyboard incl. the arrows bar (tuned on the device); used until the real height is visible
+const KEYBOARD_GAP_PX = 76;       // gap between the bottom of the field's row and the effort panel (room for one more row)
 const KEYBOARD_VISIBLE_MARGIN_PX = 8;
 const KEYBOARD_SETTLE_MS = 150;
 const KEYBOARD_SCROLL_MS = 450;   // how long a smooth scroll is considered to be running
+const KEYBOARD_RELEASE_MS = 380;  // how long the card scrolls back after the keyboard closes
+const EFFORT_PANEL_H = 42;        // effort panel above the keyboard: height, gap to the keyboard
+const EFFORT_PANEL_MARGIN = 8;
+const EFFORT_PANEL_BLOCK = EFFORT_PANEL_H + EFFORT_PANEL_MARGIN;
+const EFFORT_PANEL_DELAY_MS = 350; // appears after the keyboard has come up
 
 let keyboardBaseInner = window.innerHeight;   // window height without a keyboard
 let keyboardScrollAnim = null;
+let keyboardReleaseTimer = 0;
 
 function getMeasuredKeyboardHeight() {
   const vv = window.visualViewport;
@@ -792,13 +800,85 @@ function animateKeyboardScroll(slide, delta) {
   slide.scrollTo({ top: target, behavior: 'smooth' });
 }
 
+// ---- Effort panel pinned to the top edge of the keyboard (draft rows only; the plan row has none) ----
+const FIELD_ID_RE = /^input-([wr])-(.+)-(\d+|plan)$/;
+let effortPanel = null;
+let effortPanelTimer = 0;
+
+function parseFieldId(el) {
+  const m = el && el.id ? FIELD_ID_RE.exec(el.id) : null;
+  return m ? { field: m[1], exId: m[2], setIdx: m[3] } : null;
+}
+
+function isDraftFieldEl(el) {
+  const f = parseFieldId(el);
+  return !!f && f.setIdx !== 'plan';
+}
+
+function ensureEffortPanel() {
+  if (effortPanel) return effortPanel;
+  effortPanel = document.createElement('div');
+  effortPanel.id = 'effort-panel';
+  effortPanel.className = 'hidden grid grid-cols-4 gap-1.5 bg-card/95 backdrop-blur-md border border-white/20 p-1.5 rounded-2xl shadow-2xl';
+  effortPanel.style.cssText = 'position:fixed;left:14px;right:14px;z-index:90';
+  effortPanel.innerHTML = REP_MODIFIERS.map(m =>
+    `<button type="button" data-mod-id="${m.id}" class="mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition whitespace-nowrap">${m.label}</button>`
+  ).join('');
+  // taps on the panel must not take the focus from the field (the keyboard stays)
+  ['touchstart', 'mousedown'].forEach(evt => effortPanel.addEventListener(evt, e => {
+    e.preventDefault();
+    const btn = e.target.closest('button[data-mod-id]');
+    const f = parseFieldId(getFocusedSlideField());
+    if (btn && f && f.setIdx !== 'plan') selectRepModifier(f.exId, parseInt(f.setIdx, 10), btn.dataset.modId);
+  }, { passive: false }));
+  document.body.appendChild(effortPanel);
+  return effortPanel;
+}
+
+function hideEffortPanel() {
+  clearTimeout(effortPanelTimer);
+  effortPanelTimer = 0;
+  if (effortPanel) effortPanel.classList.add('hidden');
+}
+
+function paintEffortPanel() {
+  if (!effortPanel || effortPanel.classList.contains('hidden')) return;
+  const f = parseFieldId(getFocusedSlideField());
+  const ex = f && appState.exercises[f.exId];
+  const set = ex && f.setIdx !== 'plan' ? ex.draftSets[parseInt(f.setIdx, 10)] : null;
+  if (!set) return;
+  effortPanel.style.bottom = `${getKeyboardHeight() + EFFORT_PANEL_MARGIN}px`;
+  effortPanel.querySelectorAll('button').forEach(btn => {
+    const meta = getModifierMeta(btn.dataset.modId);
+    btn.className = `mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition ${set.mod === btn.dataset.modId ? meta.activeBg : meta.idleBg} whitespace-nowrap`;
+  });
+}
+
+function refreshEffortPanel(el) {
+  // not together with the popover that the +/- buttons show under a row
+  if (!isDraftFieldEl(el) || activePopoverKey) { hideEffortPanel(); return; }
+  const panel = ensureEffortPanel();
+  panel.style.bottom = `${getKeyboardHeight() + EFFORT_PANEL_MARGIN}px`;
+  if (!panel.classList.contains('hidden')) { paintEffortPanel(); return; }   // already visible: just update
+  if (effortPanelTimer) return;                                              // already waiting
+  effortPanelTimer = setTimeout(() => {
+    effortPanelTimer = 0;
+    const f = getFocusedSlideField();
+    if (f && isDraftFieldEl(f) && !activePopoverKey) {
+      panel.classList.remove('hidden');
+      paintEffortPanel();
+    }
+  }, EFFORT_PANEL_DELAY_MS);
+}
+
 // Puts the bottom of the field's row exactly KEYBOARD_GAP_PX above the keyboard (scrolling the card either way).
 // The last row needs no gap below it: it stands where the row before it would stand (so the gap is one row smaller).
 function placeFieldAboveKeyboard(el) {
+  if (keyboardReleaseTimer) { clearTimeout(keyboardReleaseTimer); keyboardReleaseTimer = 0; }
   if (keyboardScrollAnim) return; // already moving
   const slide = el.closest('.swipe-slide');
   const kb = getKeyboardHeight();
-  const baseLimit = window.innerHeight - kb - KEYBOARD_GAP_PX;
+  const baseLimit = window.innerHeight - kb - EFFORT_PANEL_BLOCK - KEYBOARD_GAP_PX;   // the panel's place is always reserved
 
   // How much lower the last row may stand than the others (one row step)
   const rows = Array.from(slide.querySelectorAll('[style*="--ui-input-row-h"]')).filter(r => r.offsetParent !== null);
@@ -818,17 +898,39 @@ function placeFieldAboveKeyboard(el) {
     slide.scrollTop += bottom - visibleEdge;
     bottom = el.parentElement.getBoundingClientRect().bottom; // the real position (the card may not scroll that far)
   }
+  if (!isDraftFieldEl(el)) return; // the plan row stays where it is (no panel for it): only kept above the keyboard
   const delta = bottom - limit; // >0: content up, <0: content down
   if (Math.abs(delta) < 1.5) return;
   animateKeyboardScroll(slide, delta);
 }
 
+// Keyboard closed: first scroll the card smoothly to where it will stand without the extra room below, and only then
+// remove that room (removing it at once would make the card jump).
 function releaseKeyboardSpace() {
   cancelKeyboardScroll();
-  document.querySelectorAll('.swipe-slide').forEach(slide => {
-    slide.classList.remove('kb-scroll');
-    if (slide.style.paddingBottom) slide.style.paddingBottom = '';
+  hideEffortPanel();
+  if (keyboardReleaseTimer) return;
+  const slides = Array.from(document.querySelectorAll('.swipe-slide')).filter(s => s.style.paddingBottom || s.classList.contains('kb-scroll'));
+  if (!slides.length) return;
+  let wait = 0;
+  slides.forEach(slide => {
+    const pad = parseFloat(slide.style.paddingBottom) || 0;
+    const target = Math.max(0, slide.scrollHeight - pad - slide.clientHeight);
+    if (slide.scrollTop > target + 1) {
+      slide.scrollTo({ top: target, behavior: 'smooth' });
+      wait = KEYBOARD_RELEASE_MS;
+    }
   });
+  const clear = () => {
+    keyboardReleaseTimer = 0;
+    if (getFocusedSlideField()) return;
+    slides.forEach(slide => {
+      slide.classList.remove('kb-scroll');
+      if (slide.style.paddingBottom) slide.style.paddingBottom = '';
+    });
+  };
+  if (!wait) { clear(); return; }
+  keyboardReleaseTimer = setTimeout(clear, wait);
 }
 
 function syncKeyboardState() {
@@ -840,6 +942,7 @@ function syncKeyboardState() {
     return;
   }
   placeFieldAboveKeyboard(el);
+  refreshEffortPanel(el);
 }
 
 (function setupKeyboardHandling() {
@@ -854,13 +957,14 @@ function syncKeyboardState() {
   }
   document.addEventListener('focusin', () => {
     const el = getFocusedSlideField();
-    if (el) placeFieldAboveKeyboard(el); // also when jumping between fields with the keyboard's arrows
+    if (activePopoverKey) hideActivePopoverDOM(); // the +/- popover gives way to the keyboard panel
+    if (el) { placeFieldAboveKeyboard(el); refreshEffortPanel(el); } // also when jumping between fields with the keyboard's arrows
     schedule();
   });
   document.addEventListener('focusout', () => setTimeout(syncKeyboardState, 100));
 
   // Tap on a field: place first, then focus without the browser's own scroll
-  const focusPlaced = el => { placeFieldAboveKeyboard(el); el.focus({ preventScroll: true }); };
+  const focusPlaced = el => { placeFieldAboveKeyboard(el); el.focus({ preventScroll: true }); refreshEffortPanel(el); };
   let tap = null;
   document.addEventListener('touchstart', e => {
     cancelKeyboardScroll(); // a finger on the screen stops our animation
