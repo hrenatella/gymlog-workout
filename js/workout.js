@@ -963,19 +963,31 @@ function syncKeyboardState() {
     if (el) { placeFieldAboveKeyboard(el); refreshEffortPanel(el); } // also when jumping between fields with the keyboard's arrows
     schedule();
   });
-  document.addEventListener('focusout', () => { if (!touching) lastField = null; setTimeout(syncKeyboardState, 100); }); // blurred without a finger: closed on purpose
+  document.addEventListener('focusout', () => setTimeout(syncKeyboardState, 100));
+
+  // The card was dragged, the field lost the focus, and now the user types: the focus goes back to that field.
+  // Without typing nothing happens (a plain drag never brings the focus back).
+  const refocusOnTyping = e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key && e.key.length > 1 && e.key !== 'Backspace') return;   // arrows, Tab, Enter... are not input
+    const a = document.activeElement;
+    if (a && a.matches && a.matches('input, textarea, select, [contenteditable="true"]')) return;
+    if (!lastField || !lastField.isConnected || document.querySelector('.modal-open, [role="dialog"]:not(.hidden)')) return;
+    keyboardSkipPlaceUntil = Date.now() + 700;   // the card stays where the user left it
+    lastField.focus({ preventScroll: true });
+  };
+  document.addEventListener('keydown', refocusOnTyping, true);
+  document.addEventListener('beforeinput', e => { if (e.inputType && e.inputType.startsWith('insert')) refocusOnTyping({ key: e.data || 'x' }); }, true);
 
   // Tap on a field: place first, then focus without the browser's own scroll
   const focusPlaced = el => { placeFieldAboveKeyboard(el); el.focus({ preventScroll: true }); refreshEffortPanel(el); };
   let tap = null;
   let lastField = null;  // the field that had the focus (while the keyboard was up)
   let dragged = false;   // the finger moved during this touch
-  let touching = false;
   document.addEventListener('focusin', () => { const f = getFocusedSlideField(); if (f) lastField = f; });
   document.addEventListener('touchstart', e => {
     cancelKeyboardScroll(); // a finger on the screen stops our animation
     dragged = false;
-    touching = true;
     const el = fieldOf(e.target);
     tap = el ? { el, x: e.touches[0].clientX, y: e.touches[0].clientY, moved: false } : null;
   }, { passive: true });
@@ -983,24 +995,12 @@ function syncKeyboardState() {
     if (tap && (Math.abs(e.touches[0].clientX - tap.x) > 8 || Math.abs(e.touches[0].clientY - tap.y) > 8)) tap.moved = true;
     dragged = true;
   }, { passive: true });
-  document.addEventListener('touchcancel', () => { touching = false; dragged = false; tap = null; });
+  document.addEventListener('touchcancel', () => { dragged = false; tap = null; });
   document.addEventListener('touchend', e => {
     const t = tap;
     tap = null;
-    // The keyboard was up, the card was dragged vertically and the field lost the focus: give it back, so that typing
-    // goes into the same field (the card stays where the finger left it)
-    const fb = lastField, wasDrag = dragged;
+    if (!t && !dragged) lastField = null; // an ordinary tap elsewhere: the keyboard is closed on purpose
     dragged = false;
-    touching = false;
-    if (!wasDrag && !t) lastField = null; // an ordinary tap elsewhere: the keyboard is closed on purpose
-    if (wasDrag && fb && fb.isConnected && !getFocusedSlideField()) {
-      setTimeout(() => {
-        const a = document.activeElement;
-        if (a && a.matches && a.matches('input, textarea, select')) return;
-        keyboardSkipPlaceUntil = Date.now() + 700;
-        fb.focus({ preventScroll: true });
-      }, 0);
-    }
     if (!t || t.moved) return;
     e.preventDefault(); // cancels the native focus, after which iOS would shift the screen
     focusPlaced(t.el);
