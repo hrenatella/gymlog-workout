@@ -74,3 +74,38 @@ function normalizeUrl(url) {
   if (!trimmed) return '';
   return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
 }
+
+
+// ---- Reps that can hold two numbers (left / right side): typed as "8 7", the smaller one counts in the statistics ----
+
+// "8 7" -> { min: 7, text: '8/7' }; "9" -> { min: 9, text: '' }; "" -> { min: '', text: '' }. A third number is ignored.
+function parseRepsInput(raw) {
+  const nums = String(raw === undefined || raw === null ? '' : raw).match(/\d+/g) || [];
+  if (nums.length === 0) return { min: '', text: '' };
+  const a = parseInt(nums[0], 10);
+  if (nums.length === 1) return { min: a, text: '' };
+  const b = parseInt(nums[1], 10);
+  return { min: Math.min(a, b), text: `${a}/${b}` };
+}
+
+// Keeps only digits and single spaces (comma, dot, slash and dash from the number pad become a space), at most two numbers
+function sanitizeRepsInput(el) {
+  const original = el.value;
+  let v = original.replace(/[.,/\-]/g, ' ').replace(/[^0-9 ]/g, '').replace(/ {2,}/g, ' ').replace(/^ /, '');
+  const parts = v.split(' ');
+  if (parts.length > 2) v = parts.slice(0, 2).join(' ');
+  v = v.split(' ').map(n => n.slice(0, 3)).join(' '); // at most 3 digits in a number
+  if (v !== original) el.value = v;
+}
+
+// What the draft field holds: a number for one value, "8 7" for two
+function repsDraftValue(raw) {
+  const p = parseRepsInput(raw);
+  return p.text ? p.text.replace('/', ' ') : p.min;
+}
+
+// What to show for a recorded set: "8/7" if two numbers were entered, otherwise the number
+function formatReps(setObj) {
+  if (!setObj) return '';
+  return setObj.rText ? setObj.rText : setObj.r;
+}

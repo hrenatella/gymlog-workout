@@ -7,6 +7,10 @@ let activeChartPeriod = 'all';
 
 let chartInstance = null;
 
+// Metric actually drawn (for a bodyweight exercise the weight metrics become reps) and its unit
+let chartEffectiveMetric = 'maxWeight';
+let chartUnit = 'кг';
+
 let chartSessionsData = [];
 
 let chartValuesData = [];
@@ -15,7 +19,7 @@ let selectedChartPointIndex = -1;
 
 function initChartsScreen() {
   const select = document.getElementById('chart-exercise-select');
-  const allExercises = Object.values(appState.exercises);
+  const allExercises = sortExercisesBySplitOrder(Object.values(appState.exercises), appState.splits);
 
   if (allExercises.length === 0) {
     select.innerHTML = `<option value="">Нет упражнений</option>`;
@@ -62,9 +66,21 @@ function stepChartExercise(delta) {
 
 function setChartMetric(metric) {
   activeChartMetric = metric;
+  renderChartView();
+}
+
+// Highlights the active metric; for a bodyweight exercise the buttons say "reps" and the third one is hidden
+function updateMetricButtons(bodyweight) {
+  if (bodyweight && activeChartMetric === 'e1rm') activeChartMetric = 'maxWeight';
+  const labels = bodyweight
+    ? { maxWeight: 'Макс. повторы', tonnage: 'Всего повторов', e1rm: '1ПМ (расч.)' }
+    : { maxWeight: 'Макс. вес', tonnage: 'Тоннаж', e1rm: '1ПМ (расч.)' };
   ['maxWeight', 'tonnage', 'e1rm'].forEach(m => {
     const btn = document.getElementById(`metric-btn-${m}`);
-    if (m === metric) {
+    if (!btn) return;
+    btn.textContent = labels[m];
+    btn.classList.toggle('hidden', bodyweight && m === 'e1rm');
+    if (m === activeChartMetric) {
       btn.classList.add('bg-lime', 'text-black');
       btn.classList.remove('text-gray-400');
     } else {
@@ -72,7 +88,11 @@ function setChartMetric(metric) {
       btn.classList.add('text-gray-400');
     }
   });
-  renderChartView();
+  const wrap = document.getElementById('chart-metric-switcher');
+  if (wrap) {
+    wrap.classList.toggle('grid-cols-2', bodyweight);
+    wrap.classList.toggle('grid-cols-3', !bodyweight);
+  }
 }
 
 function setChartPeriod(period) {
@@ -105,28 +125,30 @@ function selectChartPoint(idx, triggerHaptic = false) {
   const lastLabelEl = document.getElementById('chart-stat-last-label');
   const detailsCard = document.getElementById('chart-point-details');
   const dateBadge = document.getElementById('chart-detail-date');
-  const metricBadge = document.getElementById('chart-detail-metric-badge');
+  const metricNameEl = document.getElementById('chart-detail-metric-name');
+  const metricValueEl = document.getElementById('chart-detail-metric-value');
   const setsWrap = document.getElementById('chart-detail-sets');
 
-  if (lastEl) lastEl.textContent = `${val} кг`;
+  if (lastEl) lastEl.textContent = `${val} ${chartUnit}`;
   if (lastLabelEl) lastLabelEl.textContent = `Точка (${formatShortDate(session.date)})`;
 
   if (detailsCard && session) {
     detailsCard.classList.remove('hidden');
     dateBadge.textContent = formatShortDate(session.date);
-    const metricNames = { maxWeight: 'Макс. вес', tonnage: 'Тоннаж', e1rm: '1ПМ' };
-    metricBadge.textContent = `${metricNames[activeChartMetric] || ''}: ${val} кг`;
+    const metricNames = { maxWeight: 'Макс. вес', tonnage: 'Тоннаж', e1rm: '1ПМ', maxReps: 'Макс. повторы', totalReps: 'Всего повторов' };
+    metricNameEl.textContent = metricNames[chartEffectiveMetric] || '';
+    metricValueEl.textContent = `${val} ${chartUnit}`;
 
     const validSets = (session.sets || []).filter(s => s.w !== '' || s.r !== '');
     setsWrap.innerHTML = validSets.map((s, setIdx) => {
       const modMeta = getModifierMeta(s.mod);
       return `
-            <span class="inline-flex items-center bg-oled border border-white/10 rounded-xl px-2.5 py-1 text-xs font-mono">
-              <span class="text-gray-500 mr-1">${setIdx + 1}:</span>
-              <span class="font-extrabold text-white">${s.w || 0}</span>
-              <span class="text-gray-500 mx-0.5">×</span>
-              <span class="font-extrabold ${modMeta.colorClass}">${s.r || 0}</span>
-            </span>
+            <div class="bg-oled border border-white/10 rounded-xl px-2.5 py-1.5">
+              <div class="text-[11px] text-gray-400">Подход ${setIdx + 1}</div>
+              <div class="text-base font-extrabold font-mono mt-0.5 whitespace-nowrap">
+                <span class="text-white">${escapeHTML(String(s.w || '—'))}</span><span class="text-gray-500 font-bold mx-0.5">×</span><span class="${modMeta.colorClass}">${escapeHTML(String(formatReps(s) || 0))}</span>
+              </div>
+            </div>
           `;
     }).join('');
   }
@@ -188,6 +210,11 @@ function renderChartView() {
   const lastEl = document.getElementById('chart-stat-last');
   const diffEl = document.getElementById('chart-stat-diff');
 
+  const bodyweight = isBodyweightExercise(ex);
+  updateMetricButtons(bodyweight);
+  chartEffectiveMetric = bodyweight ? BODYWEIGHT_METRIC[activeChartMetric] : activeChartMetric;
+  chartUnit = bodyweight ? 'повт' : 'кг';
+
   if (!ex || !ex.history || ex.history.length === 0) {
     emptyMsg.textContent = 'Недостаточно записей для построения графика';
     emptyMsg.classList.remove('hidden');
@@ -201,7 +228,7 @@ function renderChartView() {
     return;
   }
 
-  const data = computeChartData(ex, activeChartMetric, activeChartPeriod);
+  const data = computeChartData(ex, chartEffectiveMetric, activeChartPeriod);
   const labels = data.points.map(p => formatShortDate(p.session.date));
   const values = data.points.map(p => p.val);
 
@@ -215,7 +242,7 @@ function renderChartView() {
     emptyMsg.classList.remove('hidden');
     canvasWrap.classList.add('hidden');
     if (detailsCard) detailsCard.classList.add('hidden');
-    prEl.textContent = data.pr !== null ? `${data.pr} кг` : '—';
+    prEl.textContent = data.pr !== null ? `${data.pr} ${chartUnit}` : '—';
     lastEl.textContent = '—';
     diffEl.textContent = '—';
     return;
@@ -229,8 +256,8 @@ function renderChartView() {
   const last = values[values.length - 1];
   const diff = round2(last - first);
 
-  prEl.textContent = `${pr} кг`;
-  diffEl.textContent = `${diff >= 0 ? '+' : ''}${diff} кг`;
+  prEl.textContent = `${pr} ${chartUnit}`;
+  diffEl.textContent = `${diff >= 0 ? '+' : ''}${diff} ${chartUnit}`;
   diffEl.className = `text-base font-extrabold font-mono mt-0.5 ${diff >= 0 ? 'text-emerald-400' : 'text-red-400'}`;
 
   const ctx = document.getElementById('progress-chart').getContext('2d');
@@ -279,7 +306,7 @@ function renderChartView() {
         },
         y: {
           grid: { color: 'rgba(255,255,255,0.06)' },
-          ticks: { color: '#9CA3AF', font: { size: 11, family: 'Inter' } }
+          ticks: { color: '#9CA3AF', font: { size: 11, family: 'Inter' }, precision: chartUnit === 'повт' ? 0 : undefined }
         }
       }
     }

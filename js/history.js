@@ -31,7 +31,7 @@ function openHistoryModal(exId) {
         const modMeta = getModifierMeta(s.mod);
         return `
               <td style="height: var(--ui-table-row-h)" class="px-2 text-center whitespace-nowrap">
-                <span class="text-sm font-extrabold text-white font-mono">${s.w}</span><span class="text-xs text-gray-500 mx-0.5">×</span><span class="text-sm font-extrabold ${modMeta.colorClass} font-mono">${s.r}</span>
+                <span class="text-sm font-extrabold text-white font-mono">${s.w}</span><span class="text-xs text-gray-500 mx-0.5">×</span><span class="text-sm font-extrabold ${modMeta.colorClass} font-mono">${formatReps(s)}</span>
               </td>
             `;
       }).join('');

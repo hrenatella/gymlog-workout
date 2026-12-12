@@ -3,6 +3,10 @@
 
 let programsSubTab = 'splits';
 
+// Editing mode of one training day card: the name becomes a field, the exercise rows get edit / remove buttons
+let editingSplitId = '';
+let editingSplitName = '';
+
 function switchProgramsSubTab(sub) {
   programsSubTab = sub;
   const btnSplits = document.getElementById('subtab-splits');
@@ -33,6 +37,35 @@ function handleProgramsPrimaryAction() {
   }
 }
 
+const PENCIL_ICON_SVG = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>';
+const CHECK_ICON_SVG = '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>';
+
+function startSplitEdit(splitId) {
+  const split = appState.splits.find(s => s.id === splitId);
+  if (!split) return;
+  editingSplitId = splitId;
+  editingSplitName = split.name;
+  renderProgramsScreen();
+  const input = document.getElementById('split-edit-name');
+  if (input) input.focus();
+}
+
+function saveSplitEdit() {
+  const split = appState.splits.find(s => s.id === editingSplitId);
+  if (!split) {
+    editingSplitId = '';
+    return renderProgramsScreen();
+  }
+  const name = editingSplitName.trim();
+  if (!name) return showToast('Введите название дня');
+  split.name = name;
+  editingSplitId = '';
+  editingSplitName = '';
+  saveState();
+  renderProgramsScreen();
+  showToast('Сохранено');
+}
+
 function renderProgramsScreen() {
   const container = document.getElementById('programs-content');
 
@@ -44,38 +77,52 @@ function renderProgramsScreen() {
 
     container.innerHTML = appState.splits.map(split => {
       const exIds = split.exerciseIds || [];
+      const editing = split.id === editingSplitId;
       const exRows = exIds.map((exId, idx) => {
         const ex = appState.exercises[exId];
         if (!ex) return '';
+        const buttons = editing
+          ? `
+                  <button onclick="openExerciseModal('${ex.id}', '')" aria-label="Изменить упражнение"
+                    class="w-8 h-8 rounded-xl bg-elevated text-iosBlue flex items-center justify-center active:scale-95 transition">${PENCIL_ICON_SVG}</button>
+                  <button onclick="confirmRemoveExerciseFromSplit('${split.id}', ${idx})" aria-label="Убрать из дня"
+                    class="w-8 h-8 rounded-xl bg-red-500/15 text-red-400 flex items-center justify-center text-xs font-bold active:scale-95 transition">✕</button>`
+          : `
+                  <button onclick="moveExerciseInSplit('${split.id}', ${idx}, -1)" ${idx === 0 ? 'disabled' : ''} aria-label="Выше"
+                    class="w-8 h-8 rounded-xl bg-elevated text-gray-300 disabled:opacity-30 flex items-center justify-center text-xs">↑</button>
+                  <button onclick="moveExerciseInSplit('${split.id}', ${idx}, 1)" ${idx === exIds.length - 1 ? 'disabled' : ''} aria-label="Ниже"
+                    class="w-8 h-8 rounded-xl bg-elevated text-gray-300 disabled:opacity-30 flex items-center justify-center text-xs">↓</button>`;
         return `
               <div class="flex items-center justify-between gap-2 bg-elevated/40 border border-white/5 rounded-2xl px-3.5 py-3">
                 <div class="min-w-0 flex-1">
                   <div class="text-sm font-bold text-white truncate">${escapeHTML(ex.name)}</div>
                   <div class="text-xs text-gray-400 mt-0.5">${ex.setsCount} подх. • <span class="text-lime font-semibold">${escapeHTML(ex.repRange)}</span></div>
                 </div>
-                <div class="flex items-center gap-1.5 shrink-0">
-                  <button onclick="moveExerciseInSplit('${split.id}', ${idx}, -1)" ${idx === 0 ? 'disabled' : ''}
-                    class="w-8 h-8 rounded-xl bg-elevated text-gray-300 disabled:opacity-30 flex items-center justify-center text-xs">↑</button>
-                  <button onclick="moveExerciseInSplit('${split.id}', ${idx}, 1)" ${idx === exIds.length - 1 ? 'disabled' : ''}
-                    class="w-8 h-8 rounded-xl bg-elevated text-gray-300 disabled:opacity-30 flex items-center justify-center text-xs">↓</button>
-                  <button onclick="confirmRemoveExerciseFromSplit('${split.id}', ${idx})"
-                    class="w-8 h-8 rounded-xl bg-red-500/15 text-red-400 flex items-center justify-center text-xs">✕</button>
+                <div class="flex items-center gap-1.5 shrink-0">${buttons}
                 </div>
               </div>
             `;
       }).join('');
 
-      return `
-            <div class="bg-card border border-white/10 rounded-3xl p-4 space-y-2.5">
+      const header = editing
+        ? `
+              <div class="flex items-center gap-2">
+                <input id="split-edit-name" type="text" value="${escapeHTML(editingSplitName)}" autocomplete="off"
+                  oninput="editingSplitName = this.value"
+                  onkeydown="if (event.key === 'Enter') saveSplitEdit()"
+                  class="flex-1 min-w-0 h-9 bg-elevated text-white text-base font-extrabold rounded-xl px-3 border border-white/10 focus:outline-none focus:border-lime" />
+                <button onclick="saveSplitEdit()" aria-label="Сохранить"
+                  class="w-9 h-9 shrink-0 rounded-xl bg-lime text-black flex items-center justify-center active:scale-95 transition">${CHECK_ICON_SVG}</button>
+              </div>`
+        : `
               <div class="flex items-center justify-between gap-2">
                 <h3 class="text-base font-extrabold text-white truncate">${escapeHTML(split.name)}</h3>
-                <div class="flex items-center gap-1.5 shrink-0">
-                  <button onclick="openSplitModal('${split.id}')"
-                    class="px-3 py-1.5 rounded-xl bg-elevated text-xs font-semibold text-gray-200">Изм.</button>
-                  <button onclick="confirmDeleteSplit('${split.id}')"
-                    class="px-3 py-1.5 rounded-xl bg-red-500/15 text-xs font-semibold text-red-400">Удалить</button>
-                </div>
-              </div>
+                <button onclick="startSplitEdit('${split.id}')" aria-label="Изменить день"
+                  class="w-9 h-9 shrink-0 rounded-xl bg-elevated text-iosBlue flex items-center justify-center active:scale-95 transition">${PENCIL_ICON_SVG}</button>
+              </div>`;
+
+      return `
+            <div class="bg-card border border-white/10 rounded-3xl p-4 space-y-2.5">${header}
 
               <div class="space-y-2">
                 ${exRows || '<div class="text-xs text-gray-500 py-2 text-center">Список упражнений пуст</div>'}
@@ -85,11 +132,16 @@ function renderProgramsScreen() {
                 class="w-full py-2.5 rounded-xl bg-elevated/90 border border-dashed border-white/20 text-xs font-bold text-lime active:scale-[0.99] transition">
                 + Добавить из базы упражнений
               </button>
+              ${editing ? `
+              <button onclick="confirmDeleteSplit('${split.id}')"
+                class="w-full py-2.5 rounded-xl bg-red-500/15 text-xs font-bold text-red-400 active:scale-[0.99] transition">
+                Удалить день
+              </button>` : ''}
             </div>
           `;
     }).join('');
   } else {
-    const allExercises = Object.values(appState.exercises);
+    const allExercises = sortExercisesByName(Object.values(appState.exercises));
     if (allExercises.length === 0) {
       container.innerHTML = `<div class="text-center text-sm text-gray-500 py-8">База упражнений пуста</div>`;
       return;
@@ -120,17 +172,10 @@ function renderProgramsScreen() {
 }
 
 // Split CRUD
-function openSplitModal(splitId = '') {
-  document.getElementById('split-modal-id').value = splitId;
+function openSplitModal() {
   const nameInput = document.getElementById('split-modal-name');
-  if (splitId) {
-    const split = appState.splits.find(s => s.id === splitId);
-    document.getElementById('split-modal-title').textContent = 'Переименовать день';
-    nameInput.value = split ? split.name : '';
-  } else {
-    document.getElementById('split-modal-title').textContent = 'Новый тренировочный день';
-    nameInput.value = '';
-  }
+  document.getElementById('split-modal-title').textContent = 'Новый тренировочный день';
+  nameInput.value = '';
   document.getElementById('split-modal').classList.remove('hidden');
   nameInput.focus();
 }
@@ -140,18 +185,12 @@ function closeSplitModal() {
 }
 
 function saveSplitModal() {
-  const splitId = document.getElementById('split-modal-id').value;
   const name = document.getElementById('split-modal-name').value.trim();
   if (!name) return showToast('Введите название дня');
 
-  if (splitId) {
-    const split = appState.splits.find(s => s.id === splitId);
-    if (split) split.name = name;
-  } else {
-    const newId = generateId('split');
-    appState.splits.push({ id: newId, name, exerciseIds: [] });
-    appState.activeSplitId = newId;
-  }
+  const newId = generateId('split');
+  appState.splits.push({ id: newId, name, exerciseIds: [] });
+  appState.activeSplitId = newId;
 
   saveState();
   closeSplitModal();
@@ -162,6 +201,7 @@ function saveSplitModal() {
 function confirmDeleteSplit(splitId) {
   openConfirmDialog('Удалить день?', 'Упражнения останутся в общей базе со всей историей.', () => {
     appState.splits = appState.splits.filter(s => s.id !== splitId);
+    if (editingSplitId === splitId) editingSplitId = '';
     if (appState.activeSplitId === splitId) {
       appState.activeSplitId = appState.splits[0] ? appState.splits[0].id : '';
     }
@@ -200,7 +240,7 @@ function confirmRemoveExerciseFromSplit(splitId, idx) {
 function renderPickExerciseList(splitId) {
   const split = appState.splits.find(s => s.id === splitId);
   const alreadyInSplit = new Set(split ? split.exerciseIds : []);
-  const allExercises = Object.values(appState.exercises);
+  const allExercises = sortExercisesByName(Object.values(appState.exercises));
   const listEl = document.getElementById('pick-exercise-list');
 
   if (allExercises.length === 0) {
@@ -285,7 +325,8 @@ function openExerciseModal(exId = '', attachToSplitId = '') {
 
   const nameInput = document.getElementById('ex-modal-name');
   const setsInput = document.getElementById('ex-modal-sets');
-  const repsInput = document.getElementById('ex-modal-reps');
+  const repsMinInput = document.getElementById('ex-modal-reps-min');
+  const repsMaxInput = document.getElementById('ex-modal-reps-max');
   const linkInput = document.getElementById('ex-modal-link');
 
   if (exId && appState.exercises[exId]) {
@@ -293,14 +334,17 @@ function openExerciseModal(exId = '', attachToSplitId = '') {
     document.getElementById('ex-modal-title').textContent = 'Настроить упражнение';
     nameInput.value = ex.name;
     setsInput.value = ex.setsCount;
-    repsInput.value = ex.repRange;
+    const range = parseRepRange(ex.repRange);
+    repsMinInput.value = range.min || '';
+    repsMaxInput.value = range.max || '';
     linkInput.value = ex.link || '';
     document.getElementById('ex-modal-stepw').value = getStepW(ex);
   } else {
     document.getElementById('ex-modal-title').textContent = 'Новое упражнение в базу';
     nameInput.value = '';
     setsInput.value = 3;
-    repsInput.value = '8–12';
+    repsMinInput.value = 8;
+    repsMaxInput.value = 12;
     linkInput.value = '';
     document.getElementById('ex-modal-stepw').value = DEFAULT_STEP_W;
   }
@@ -319,7 +363,7 @@ function saveExerciseModal() {
   const attachSplitId = document.getElementById('ex-modal-attach-split-id').value;
   const name = document.getElementById('ex-modal-name').value.trim();
   const setsCount = Math.min(10, Math.max(1, parseInt(document.getElementById('ex-modal-sets').value, 10) || 3));
-  const repRange = document.getElementById('ex-modal-reps').value.trim() || '8–12';
+  const repRange = buildRepRange(document.getElementById('ex-modal-reps-min').value, document.getElementById('ex-modal-reps-max').value);
   const link = document.getElementById('ex-modal-link').value.trim();
   const stepW = normalizeStepW(document.getElementById('ex-modal-stepw').value);
 
@@ -359,6 +403,7 @@ function saveExerciseModal() {
   saveState();
   closeExerciseModal();
   renderProgramsScreen();
+  if (exId) refreshExerciseSlide(exId); // changed from the workout card: show the new name/goal there too
   showToast('Упражнение сохранено');
 }
 

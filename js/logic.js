@@ -38,7 +38,7 @@ function syncDraftSets(ex, activeDate = getActiveDateISO()) {
     if (plan) {
       ex.draftSets.push({
         w: plan.w !== '' && plan.w !== undefined ? plan.w : '',
-        r: plan.r !== '' && plan.r !== undefined ? plan.r : '',
+        r: plan.r !== '' && plan.r !== undefined ? repsDraftValue(plan.rText || plan.r) : '',
         mod: plan.mod || 'rir1'
       });
       ex.nextPlan = null;
@@ -50,7 +50,7 @@ function syncDraftSets(ex, activeDate = getActiveDateISO()) {
     if (isLastSessionToday && ex.draftSets.length === 0) {
       ex.draftSets = lastSession.sets.map(s => ({
         w: s.w !== undefined ? s.w : '',
-        r: s.r !== undefined ? s.r : '',
+        r: s.r !== undefined ? repsDraftValue(s.rText || s.r) : '',
         mod: s.mod || 'rir1'
       }));
       ex.draftSetsCustom = ex.draftSets.length !== ex.setsCount;
@@ -109,7 +109,27 @@ function getValidChartSets(session) {
   return (session.sets || []).filter(s => (parseFloat(s.w) || 0) > 0 && (parseInt(s.r, 10) || 0) > 0);
 }
 
+// Sets with reps, whatever the weight (for exercises done with the body weight)
+function getRepsChartSets(session) {
+  return (session.sets || []).filter(s => (parseInt(s.r, 10) || 0) > 0);
+}
+
+// An exercise is "bodyweight" when it has recorded reps but not a single set with a weight
+function isBodyweightExercise(ex) {
+  const sets = (ex && ex.history || []).flatMap(h => h.sets || []);
+  return sets.some(s => (parseInt(s.r, 10) || 0) > 0) && !sets.some(s => (parseFloat(s.w) || 0) > 0);
+}
+
+// Chart metric names for a bodyweight exercise: the same three buttons, reps instead of kilograms
+const BODYWEIGHT_METRIC = { maxWeight: 'maxReps', tonnage: 'totalReps', e1rm: 'maxReps' };
+
 function computeSessionMetric(session, metric) {
+  if (metric === 'maxReps' || metric === 'totalReps') {
+    const repSets = getRepsChartSets(session);
+    if (repSets.length === 0) return null;
+    const reps = repSets.map(s => parseInt(s.r, 10));
+    return metric === 'maxReps' ? Math.max(...reps) : reps.reduce((a, b) => a + b, 0);
+  }
   const validSets = getValidChartSets(session);
   if (validSets.length === 0) return null;
   if (metric === 'tonnage') {
@@ -119,6 +139,30 @@ function computeSessionMetric(session, metric) {
     return Math.max(...validSets.map(s => Math.round(parseFloat(s.w) * (1 + parseInt(s.r, 10) / 30) * 10) / 10));
   }
   return Math.max(...validSets.map(s => parseFloat(s.w)));
+}
+
+// Exercises A→Z (Russian collation, case-insensitive, numbers in natural order)
+function sortExercisesByName(list) {
+  return [...list].sort((a, b) =>
+    String(a.name || '').localeCompare(String(b.name || ''), 'ru', { sensitivity: 'base', numeric: true }));
+}
+
+// Exercises in the order of the training days (day by day, as they stand inside each day).
+// An exercise that is in several days takes its first place; those in no day go to the end, A→Z.
+function sortExercisesBySplitOrder(list, splits) {
+  const byId = new Map(list.map(ex => [ex.id, ex]));
+  const result = [];
+  const seen = new Set();
+  (splits || []).forEach(split => {
+    (split.exerciseIds || []).forEach(id => {
+      const ex = byId.get(id);
+      if (ex && !seen.has(id)) {
+        seen.add(id);
+        result.push(ex);
+      }
+    });
+  });
+  return result.concat(sortExercisesByName(list.filter(ex => !seen.has(ex.id))));
 }
 
 // pr: best value over the WHOLE history; points: only sessions inside the selected period
@@ -144,6 +188,25 @@ function normalizeStepW(raw) {
 }
 
 // First number of a range like "6–8" -> 6
+// "6–8" -> { min: 6, max: 8 }; "10" -> { min: 10, max: 10 }; anything else -> zeros
+function parseRepRange(rangeStr) {
+  const nums = String(rangeStr || '').match(/\d+/g) || [];
+  if (nums.length === 0) return { min: 0, max: 0 };
+  const min = parseInt(nums[0], 10);
+  return { min, max: nums.length > 1 ? parseInt(nums[1], 10) : min };
+}
+
+// Two fields -> the stored string. Swapped bounds are put in order; one filled field is a fixed number; both empty -> default.
+function buildRepRange(minRaw, maxRaw) {
+  let min = parseInt(minRaw, 10);
+  let max = parseInt(maxRaw, 10);
+  if (!(min > 0) && !(max > 0)) return '8–12';
+  if (!(min > 0)) min = max;
+  if (!(max > 0)) max = min;
+  if (min > max) [min, max] = [max, min];
+  return min === max ? String(min) : `${min}–${max}`;
+}
+
 function parseRangeLow(rangeStr) {
   const m = String(rangeStr || '').match(/\d+/);
   return m ? parseInt(m[0], 10) : 0;

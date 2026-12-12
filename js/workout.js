@@ -11,13 +11,13 @@ function formatPlanCellHTML(planObj) {
   const hasW = planObj.w !== '' && planObj.w !== null && planObj.w !== undefined;
   const hasR = planObj.r !== '' && planObj.r !== null && planObj.r !== undefined;
   if (hasW && hasR) {
-    return `<span class="text-sm font-extrabold text-white font-mono">${planObj.w}</span><span class="text-xs text-gray-500 mx-0.5">×</span><span class="text-sm font-extrabold text-white font-mono">${planObj.r}</span>`;
+    return `<span class="text-sm font-extrabold text-white font-mono">${planObj.w}</span><span class="text-xs text-gray-500 mx-0.5">×</span><span class="text-sm font-extrabold text-white font-mono">${formatReps(planObj)}</span>`;
   }
   if (hasW) {
     return `<span class="text-sm font-extrabold text-white font-mono">${planObj.w}</span><span class="text-[11px] text-gray-400 ml-0.5">кг</span>`;
   }
   if (hasR) {
-    return `<span class="text-xs text-gray-500 mr-0.5">×</span><span class="text-sm font-extrabold text-white font-mono">${planObj.r}</span>`;
+    return `<span class="text-xs text-gray-500 mr-0.5">×</span><span class="text-sm font-extrabold text-white font-mono">${formatReps(planObj)}</span>`;
   }
   return `<span class="text-xs text-gray-500 font-mono">—</span>`;
 }
@@ -67,7 +67,7 @@ function renderExerciseSlideHTML(ex) {
         const modMeta = getModifierMeta(s.mod);
         return `
                 <td style="height: var(--ui-table-row-h)" class="px-1.5 text-center whitespace-nowrap">
-                  <span class="text-sm font-extrabold text-white font-mono">${s.w}</span><span class="text-xs text-gray-500 mx-0.5">×</span><span class="text-sm font-extrabold ${modMeta.colorClass} font-mono">${s.r}</span>
+                  <span class="text-sm font-extrabold text-white font-mono">${s.w}</span><span class="text-xs text-gray-500 mx-0.5">×</span><span class="text-sm font-extrabold ${modMeta.colorClass} font-mono">${formatReps(s)}</span>
                 </td>
               `;
       }).join('');
@@ -153,11 +153,11 @@ function renderExerciseSlideHTML(ex) {
               <div data-reps-zone="${key}" class="relative flex items-center flex-1 min-w-0 bg-white/[0.03] rounded-2xl border border-white/5 h-12">
                 <button type="button" onclick="stepSetValue('${ex.id}', ${setIdx}, 'r', -1)"
                   class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0 rounded-l-2xl">−</button>
-                <input id="input-r-${ex.id}-${setIdx}" type="number" inputmode="numeric" placeholder="повт"
+                <input id="input-r-${ex.id}-${setIdx}" type="text" inputmode="decimal" autocomplete="off" placeholder="повт"
                   value="${setObj.r}"
                   onfocus="handleRepsFocus('${ex.id}', ${setIdx})"
                   onblur="handleRepsBlur('${ex.id}', ${setIdx})"
-                  oninput="updateSetValue('${ex.id}', ${setIdx}, 'r', this.value)"
+                  oninput="sanitizeRepsInput(this); updateSetValue('${ex.id}', ${setIdx}, 'r', this.value)"
                   class="w-full min-w-0 bg-transparent text-center font-extrabold ${modMeta.colorClass} font-mono focus:outline-none" />
                 <button type="button" onclick="stepSetValue('${ex.id}', ${setIdx}, 'r', 1)"
                   class="w-11 h-full flex items-center justify-center text-gray-300 active:bg-white/10 text-lg font-bold shrink-0 rounded-r-2xl">+</button>
@@ -191,9 +191,9 @@ function renderExerciseSlideHTML(ex) {
               <div class="relative flex items-center flex-1 min-w-0 bg-iosBlue/15 rounded-2xl border border-iosBlue/40 h-12">
                 <button type="button" onclick="stepSetValue('${ex.id}', 'plan', 'r', -1)"
                   class="w-11 h-full flex items-center justify-center text-iosBlue active:bg-iosBlue/15 text-lg font-bold shrink-0 rounded-l-2xl">−</button>
-                <input id="input-r-${ex.id}-plan" type="number" inputmode="numeric" placeholder="повт"
+                <input id="input-r-${ex.id}-plan" type="text" inputmode="decimal" autocomplete="off" placeholder="повт"
                   value="${pSet.r}"
-                  oninput="updateSetValue('${ex.id}', 'plan', 'r', this.value)"
+                  oninput="sanitizeRepsInput(this); updateSetValue('${ex.id}', 'plan', 'r', this.value)"
                   class="w-full min-w-0 bg-transparent text-center font-extrabold text-white font-mono focus:outline-none" />
                 <button type="button" onclick="stepSetValue('${ex.id}', 'plan', 'r', 1)"
                   class="w-11 h-full flex items-center justify-center text-iosBlue active:bg-iosBlue/15 text-lg font-bold shrink-0 rounded-r-2xl">+</button>
@@ -215,10 +215,14 @@ function renderExerciseSlideHTML(ex) {
               <!-- Goal Badge, Technique Link Badge & Full History Button -->
               <div class="flex items-center justify-between gap-2 mt-1.5">
                 <div class="flex items-center gap-1.5 min-w-0">
-                  <span style="font-size: var(--ui-goal-size)"
-                    class="bg-lime/15 text-lime border border-lime/40 font-bold px-2.5 py-0.5 rounded-xl shrink-0">
-                    Цель: ${escapeHTML(ex.repRange)}
-                  </span>
+                  <button type="button" onclick="openExerciseModal('${ex.id}', '')" aria-label="Изменить упражнение"
+                    style="font-size: var(--ui-goal-size)"
+                    class="bg-lime/15 text-lime border border-lime/40 font-bold pl-2.5 pr-2 py-0.5 rounded-xl shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 active:opacity-75 transition">
+                    <span>Цель: ${escapeHTML(ex.repRange)}</span>
+                    <svg class="w-3.5 h-3.5 opacity-80" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                    </svg>
+                  </button>
                   ${ex.link ? `
                     <a href="${escapeHTML(normalizeUrl(ex.link))}" target="_blank" rel="noopener noreferrer"
                       style="font-size: var(--ui-goal-size)"
@@ -611,13 +615,13 @@ function stepSetValue(exId, setIdx, field, delta) {
   const targetSet = setIdx === 'plan' ? ex.planSet : ex.draftSets[setIdx];
   if (!targetSet) return;
 
-  const current = parseFloat(targetSet[field]);
+  const current = field === 'r' ? parseInt(parseRepsInput(targetSet.r).min, 10) : parseFloat(targetSet[field]);
   let next;
   if (!isNaN(current)) {
     next = Math.max(0, round2(current + delta));
   } else if (field === 'r') {
     // Empty reps: the first tap puts a sensible starting value instead of counting from 0
-    const prevReps = setIdx !== 'plan' && setIdx > 0 ? parseInt(ex.draftSets[setIdx - 1].r, 10) : NaN;
+    const prevReps = setIdx !== 'plan' && setIdx > 0 ? parseInt(parseRepsInput(ex.draftSets[setIdx - 1].r).min, 10) : NaN;
     next = prevReps > 0 ? prevReps : (parseRangeLow(ex.repRange) || Math.max(0, delta));
   } else {
     const prevW = setIdx !== 'plan' && setIdx > 0 ? parseFloat(ex.draftSets[setIdx - 1].w) : NaN;
@@ -649,7 +653,9 @@ function updateSetValue(exId, setIdx, field, rawVal) {
   const targetSet = setIdx === 'plan' ? ex.planSet : ex.draftSets[setIdx];
   if (!targetSet) return;
 
-  if (rawVal === '') {
+  if (field === 'r') {
+    targetSet.r = repsDraftValue(rawVal); // one number, or "8 7" for two (left / right)
+  } else if (rawVal === '') {
     targetSet[field] = '';
   } else {
     const num = field === 'w' ? parseDecimal(rawVal) : parseInt(rawVal, 10);
@@ -683,13 +689,21 @@ function handleSaveWorkoutClick(exId) {
   commitWorkoutSession(exId, targetDate);
 }
 
+// A draft set -> a stored set. For two reps numbers ("8 7") r is the smaller one (it goes to the statistics), rText keeps both for display.
+function toRecordedSet(s) {
+  const reps = parseRepsInput(s.r);
+  const out = {
+    w: s.w === '' ? '' : Number(s.w),
+    r: reps.min,
+    mod: s.mod || 'rir1'
+  };
+  if (reps.text) out.rText = reps.text;
+  return out;
+}
+
 function commitWorkoutSession(exId, targetDate) {
   const ex = appState.exercises[exId];
-  const setsCopy = ex.draftSets.map(s => ({
-    w: s.w === '' ? '' : Number(s.w),
-    r: s.r === '' ? '' : Number(s.r),
-    mod: s.mod || 'rir1'
-  }));
+  const setsCopy = ex.draftSets.map(s => toRecordedSet(s));
 
   const existingIdx = ex.history.findIndex(h => h.date === targetDate);
   if (existingIdx !== -1) {
@@ -702,11 +716,7 @@ function commitWorkoutSession(exId, targetDate) {
   // Keep today's fields intact until the next day; save planned set if enabled
   ex.draftDate = targetDate;
   if (ex.planEnabled && ex.planSet && (ex.planSet.w !== '' || ex.planSet.r !== '')) {
-    ex.nextPlan = {
-      w: ex.planSet.w === '' ? '' : Number(ex.planSet.w),
-      r: ex.planSet.r === '' ? '' : Number(ex.planSet.r),
-      mod: 'rir1'
-    };
+    ex.nextPlan = { ...toRecordedSet(ex.planSet), mod: 'rir1' };
   } else if (!ex.planEnabled) {
     ex.nextPlan = null;
   }
@@ -723,10 +733,10 @@ function commitWorkoutSession(exId, targetDate) {
 // with a gap, and only then give the field focus (without the browser's own scrolling). iOS then has nothing to shift.
 const KEYBOARD_MIN_PX = 80;       // smaller changes of the visual viewport are not a keyboard
 const KEYBOARD_GUESS_PX = 340;    // typical iPhone keyboard incl. the arrows bar; used until the real height is visible
-const KEYBOARD_GAP_PX = 85;       // gap between the bottom of the field's row and the top of the keyboard
+const KEYBOARD_GAP_PX = 72;       // gap between the bottom of the field's row and the top of the keyboard
 const KEYBOARD_VISIBLE_MARGIN_PX = 8;
 const KEYBOARD_SETTLE_MS = 150;
-const KEYBOARD_SCROLL_MS = 240;
+const KEYBOARD_SCROLL_MS = 450;   // how long we consider a smooth scroll to be running
 
 let keyboardBaseInner = window.innerHeight;   // window height without a keyboard
 let keyboardScrollAnim = null;
@@ -749,41 +759,54 @@ function getFocusedSlideField() {
 }
 
 function cancelKeyboardScroll() {
-  if (keyboardScrollAnim) cancelAnimationFrame(keyboardScrollAnim.id);
+  if (!keyboardScrollAnim) return;
+  clearTimeout(keyboardScrollAnim.timer);
+  const { slide } = keyboardScrollAnim;
   keyboardScrollAnim = null;
+  slide.scrollTo({ top: slide.scrollTop, behavior: 'instant' }); // stops a smooth scroll that is still running
 }
 
+// The browser's own smooth scroll: runs off the main thread, so it has far more frames than a hand-made rAF loop
 function animateKeyboardScroll(slide, delta) {
   cancelKeyboardScroll();
-  const from = slide.scrollTop;
-  const t0 = performance.now();
-  const anim = keyboardScrollAnim = { id: 0 };
-  const step = now => {
-    const k = Math.min(1, (now - t0) / KEYBOARD_SCROLL_MS);
-    slide.scrollTop = from + delta * (1 - Math.pow(1 - k, 3)); // ease-out
-    if (k < 1) anim.id = requestAnimationFrame(step);
-    else if (keyboardScrollAnim === anim) keyboardScrollAnim = null;
-  };
-  step(t0);
+  const target = slide.scrollTop + delta;
+  if (!('scrollBehavior' in document.documentElement.style)) {
+    slide.scrollTop = target;
+    return;
+  }
+  const anim = keyboardScrollAnim = { slide, timer: 0 };
+  anim.timer = setTimeout(() => { if (keyboardScrollAnim === anim) keyboardScrollAnim = null; }, KEYBOARD_SCROLL_MS);
+  slide.scrollTo({ top: target, behavior: 'smooth' });
 }
 
-// Puts the bottom of the field's row exactly KEYBOARD_GAP_PX above the keyboard (scrolling the card either way)
+// Puts the bottom of the field's row exactly KEYBOARD_GAP_PX above the keyboard (scrolling the card either way).
+// The last row needs no gap below it: it stands where the row before it would stand (so the gap is one row smaller).
 function placeFieldAboveKeyboard(el) {
   if (keyboardScrollAnim) return; // already moving
   const slide = el.closest('.swipe-slide');
   const kb = getKeyboardHeight();
-  const limit = window.innerHeight - kb - KEYBOARD_GAP_PX;
+  let limit = window.innerHeight - kb - KEYBOARD_GAP_PX;
 
-  // Scroll room below the card, just enough for the last row to rise to the line; the slide must be able to scroll
+  const rows = Array.from(slide.querySelectorAll('[style*="--ui-input-row-h"]')).filter(r => r.offsetParent !== null);
+  const last = rows.length - 1;
+  if (last >= 1 && rows[last].contains(el)) {
+    limit += rows[last].getBoundingClientRect().bottom - rows[last - 1].getBoundingClientRect().bottom;
+  }
+
+  // Scroll room below the card, exactly enough for this row to rise to the line (and no more); the slide must be able to scroll
   slide.classList.add('kb-scroll');
-  slide.style.paddingBottom = `${Math.max(0, slide.getBoundingClientRect().bottom - limit - 20)}px`;
+  const slideRect = slide.getBoundingClientRect();
+  const currentPad = parseFloat(getComputedStyle(slide).paddingBottom) || 0;
+  const contentEnd = slideRect.top - slide.scrollTop + slide.scrollHeight - currentPad; // where the card ends, on screen at scrollTop 0 shifted
+  const tail = contentEnd - el.parentElement.getBoundingClientRect().bottom;             // distance from the field's row to the card end
+  slide.style.paddingBottom = `${Math.max(0, slideRect.bottom - limit - tail)}px`;
 
   let bottom = el.parentElement.getBoundingClientRect().bottom;
   // A row that would sit under the keyboard makes iOS shift the screen: bring it into the visible zone at once first
   const visibleEdge = window.innerHeight - kb - KEYBOARD_VISIBLE_MARGIN_PX;
   if (bottom > visibleEdge) {
     slide.scrollTop += bottom - visibleEdge;
-    bottom = visibleEdge;
+    bottom = el.parentElement.getBoundingClientRect().bottom; // the real position (the card may not scroll that far)
   }
   const delta = bottom - limit; // >0: content up, <0: content down
   if (Math.abs(delta) < 1.5) return;
