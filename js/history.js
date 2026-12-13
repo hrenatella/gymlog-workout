@@ -43,9 +43,13 @@ function openHistoryModal(exId) {
               </td>
               ${cells}
               <td style="height: var(--ui-table-row-h)" class="px-1.5 w-1 text-center">
-                <button type="button" aria-label="Удалить запись"
-                  onclick="confirmDeleteHistoryEntry('${ex.id}', '${session.date}')"
-                  class="w-7 h-7 rounded-lg bg-red-500/15 text-red-400 text-xs font-bold active:scale-95 transition">✕</button>
+                <button type="button" aria-label="Изменить запись"
+                  onclick="openHistoryEditModal('${ex.id}', '${session.date}')"
+                  class="w-7 h-7 rounded-lg bg-iosBlue/15 text-iosBlue flex items-center justify-center active:scale-95 transition">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                  </svg>
+                </button>
               </td>
             </tr>
           `;
@@ -76,6 +80,16 @@ function openHistoryModal(exId) {
   }
 }
 
+// Rebuilds the full-history table after a change and keeps its scroll position
+function reopenHistoryModalKeepScroll(exId) {
+  const scrollEl = document.getElementById('history-modal-scroll');
+  const prevTop = scrollEl ? scrollEl.scrollTop : 0;
+  openHistoryModal(exId);
+  if (scrollEl) {
+    requestAnimationFrame(() => requestAnimationFrame(() => { scrollEl.scrollTop = prevTop; }));
+  }
+}
+
 function confirmDeleteHistoryEntry(exId, date) {
   const ex = appState.exercises[exId];
   if (!ex) return;
@@ -83,16 +97,133 @@ function confirmDeleteHistoryEntry(exId, date) {
     ex.history = (ex.history || []).filter(h => h.date !== date);
     saveState();
     flushSave();
-
-    const scrollEl = document.getElementById('history-modal-scroll');
-    const prevTop = scrollEl ? scrollEl.scrollTop : 0;
-    openHistoryModal(exId);
-    if (scrollEl) {
-      requestAnimationFrame(() => requestAnimationFrame(() => { scrollEl.scrollTop = prevTop; }));
-    }
+    closeHistoryEditModal();
+    reopenHistoryModalKeepScroll(exId);
     refreshExerciseSlide(exId);
     showToast(`Запись за ${formatShortDate(date)} удалена`);
   });
+}
+
+// ---- Editing one record: a working copy of its sets, applied only by "Сохранить" ----
+let historyEdit = null; // { exId, date, sets: [{ w, r, mod }] } (w and r are the texts of the fields)
+
+function openHistoryEditModal(exId, date) {
+  const ex = appState.exercises[exId];
+  const session = ex && (ex.history || []).find(h => h.date === date);
+  if (!session) return;
+  historyEdit = {
+    exId,
+    date,
+    sets: (session.sets || []).map(s => ({
+      w: s.w === undefined || s.w === null ? '' : String(s.w),
+      r: String(repsDraftValue(s.rText || s.r)),
+      mod: s.mod || 'rir1'
+    }))
+  };
+  if (historyEdit.sets.length === 0) historyEdit.sets.push({ w: '', r: '', mod: 'rir1' });
+  document.getElementById('history-edit-date').textContent = `Изменить запись · ${formatShortDate(date)}`;
+  document.getElementById('history-edit-title').textContent = ex.name;
+  renderHistoryEditRows();
+  document.getElementById('history-edit-modal').classList.remove('hidden');
+}
+
+function closeHistoryEditModal() {
+  document.getElementById('history-edit-modal').classList.add('hidden');
+  historyEdit = null;
+}
+
+function renderHistoryEditRows() {
+  if (!historyEdit) return;
+  const inputCls = 'min-w-0 flex-1 h-11 rounded-xl bg-white/[0.04] border border-white/10 text-center text-base font-extrabold font-mono focus:outline-none focus:border-lime/60';
+  document.getElementById('history-edit-rows').innerHTML = historyEdit.sets.map((s, i) => {
+    const meta = getModifierMeta(s.mod);
+    return `
+      <div class="flex items-center gap-2">
+        <span class="w-4 text-center text-xs font-extrabold text-gray-400 font-mono shrink-0">${i + 1}</span>
+        <input type="text" inputmode="decimal" autocomplete="off" placeholder="кг" value="${escapeHTML(s.w)}"
+          oninput="historyEditInput(${i}, 'w', this)" class="${inputCls} text-white" />
+        <input type="text" inputmode="decimal" autocomplete="off" placeholder="повт" value="${escapeHTML(s.r)}"
+          oninput="historyEditInput(${i}, 'r', this)" class="${inputCls} ${meta.colorClass}" />
+        <button type="button" onclick="historyEditCycleMod(${i})" aria-label="Усилие"
+          class="shrink-0 w-[84px] h-11 rounded-xl text-xs font-bold border text-center whitespace-nowrap active:scale-95 transition ${meta.idleBg}">${meta.label}</button>
+        <button type="button" onclick="historyEditRemoveSet(${i})" aria-label="Убрать подход"
+          class="shrink-0 w-8 h-11 flex items-center justify-center text-gray-400 active:text-white">✕</button>
+      </div>`;
+  }).join('');
+  document.getElementById('history-edit-add-btn').disabled = historyEdit.sets.length >= MAX_SETS;
+}
+
+function historyEditInput(i, field, el) {
+  if (!historyEdit || !historyEdit.sets[i]) return;
+  if (field === 'w') {
+    historyEdit.sets[i].w = sanitizeDecimalInput(el);
+  } else {
+    sanitizeRepsInput(el);
+    historyEdit.sets[i].r = el.value;
+  }
+}
+
+// Taps through the four effort levels in the order of the panel
+function historyEditCycleMod(i) {
+  if (!historyEdit || !historyEdit.sets[i]) return;
+  const cur = REP_MODIFIERS.findIndex(m => m.id === historyEdit.sets[i].mod);
+  historyEdit.sets[i].mod = REP_MODIFIERS[(cur + 1) % REP_MODIFIERS.length].id;
+  renderHistoryEditRows();
+}
+
+function historyEditAddSet() {
+  if (!historyEdit || historyEdit.sets.length >= MAX_SETS) return;
+  const last = historyEdit.sets[historyEdit.sets.length - 1];
+  historyEdit.sets.push({ w: last ? last.w : '', r: '', mod: 'rir1' });
+  renderHistoryEditRows();
+}
+
+function historyEditRemoveSet(i) {
+  if (!historyEdit) return;
+  historyEdit.sets.splice(i, 1);
+  if (historyEdit.sets.length === 0) historyEdit.sets.push({ w: '', r: '', mod: 'rir1' });
+  renderHistoryEditRows();
+}
+
+function saveHistoryEdit() {
+  if (!historyEdit) return;
+  const { exId, date } = historyEdit;
+  const ex = appState.exercises[exId];
+  const session = ex && (ex.history || []).find(h => h.date === date);
+  if (!session) { closeHistoryEditModal(); return; }
+
+  const sets = historyEdit.sets
+    .map(s => {
+      const w = parseDecimal(s.w);
+      return { w: isNaN(w) ? '' : w, r: s.r, mod: s.mod };
+    })
+    .filter(s => s.w !== '' || parseRepsInput(s.r).min !== '')
+    .map(toRecordedSet);
+  if (sets.length === 0) {
+    showToast('Введите вес или повторения');
+    return;
+  }
+
+  session.sets = sets;
+  if (date === getActiveDateISO()) {
+    // today's record: the fields of the workout card follow it (otherwise "Обновить запись" would put the old numbers back)
+    ex.draftSets = sets.map(s => ({
+      w: s.w,
+      r: repsDraftValue(s.rText || s.r),
+      mod: s.mod
+    }));
+    ex.draftSetsCustom = ex.draftSets.length !== ex.setsCount;
+  }
+  saveState();
+  flushSave();
+  closeHistoryEditModal();
+  reopenHistoryModalKeepScroll(exId);
+  refreshExerciseSlide(exId);
+  showToast(`Запись за ${formatShortDate(date)} изменена`);
+}
+
+function confirmDeleteHistoryEntryFromEdit() {
+  if (historyEdit) confirmDeleteHistoryEntry(historyEdit.exId, historyEdit.date);
 }
 
 function closeHistoryModal() {
