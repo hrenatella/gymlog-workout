@@ -761,7 +761,7 @@ function commitWorkoutSession(exId, targetDate) {
 // with a gap, and only then give the field focus (without the browser's own scrolling). iOS then has nothing to shift.
 const KEYBOARD_MIN_PX = 80;       // smaller changes of the visual viewport are not a keyboard
 const KEYBOARD_GUESS_PX = 355;    // iPhone keyboard incl. the arrows bar (tuned on the device); used until the real height is visible
-const KEYBOARD_GAP_PX = 76;       // gap between the bottom of the field's row and the effort panel (room for one more row)
+const KEYBOARD_GAP_PX = 75;       // gap between the bottom of the field's row and the effort panel (room for one more row)
 const KEYBOARD_VISIBLE_MARGIN_PX = 8;
 const KEYBOARD_SETTLE_MS = 150;
 const KEYBOARD_SCROLL_MS = 450;   // how long a smooth scroll is considered to be running
@@ -783,6 +783,13 @@ function getMeasuredKeyboardHeight() {
   return Math.max(0, keyboardBaseInner - (vv.offsetTop + vv.height));
 }
 
+// While the keyboard height is only a guess, the visual viewport may be panned by iOS (offsetTop > 0): the layout
+// coordinates of everything are then offsetTop higher than what is seen on the screen. This is the correction.
+function getVisualPanOffset() {
+  if (getMeasuredKeyboardHeight() >= KEYBOARD_MIN_PX) return 0;   // a measured height already includes offsetTop
+  const vv = window.visualViewport;
+  return vv && vv.offsetTop > 0 ? vv.offsetTop : 0;
+}
 function getKeyboardHeight() {
   const k = getMeasuredKeyboardHeight();
   return k >= KEYBOARD_MIN_PX ? k : KEYBOARD_GUESS_PX;
@@ -863,7 +870,7 @@ function paintEffortPanel() {
   const ex = f && appState.exercises[f.exId];
   const set = ex && f.setIdx !== 'plan' ? ex.draftSets[parseInt(f.setIdx, 10)] : null;
   if (!set) return;
-  effortPanel.style.bottom = `${getKeyboardHeight() + EFFORT_PANEL_MARGIN}px`;
+  effortPanel.style.bottom = `${getKeyboardHeight() + EFFORT_PANEL_MARGIN - getVisualPanOffset()}px`;
   effortPanel.querySelectorAll('button').forEach(btn => {
     const meta = getModifierMeta(btn.dataset.modId);
     btn.className = `mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition ${set.mod === btn.dataset.modId ? meta.activeBg : meta.idleBg} whitespace-nowrap`;
@@ -874,7 +881,7 @@ function refreshEffortPanel(el) {
   // not together with the popover that the +/- buttons show under a row
   if (!isDraftFieldEl(el) || activePopoverKey) { hideEffortPanel(); return; }
   const panel = ensureEffortPanel();
-  panel.style.bottom = `${getKeyboardHeight() + EFFORT_PANEL_MARGIN}px`;
+  panel.style.bottom = `${getKeyboardHeight() + EFFORT_PANEL_MARGIN - getVisualPanOffset()}px`;
   if (!panel.classList.contains('hidden')) { paintEffortPanel(); return; }   // already visible: just update
   if (effortPanelTimer) return;                                              // already waiting
   effortPanelTimer = setTimeout(() => {
@@ -894,7 +901,8 @@ function placeFieldAboveKeyboard(el, force = false, instant = false) {
   if (keyboardScrollAnim) return; // already moving
   const slide = el.closest('.swipe-slide');
   const kb = getKeyboardHeight();
-  const baseLimit = window.innerHeight - kb - EFFORT_PANEL_BLOCK - KEYBOARD_GAP_PX;   // the panel's place is always reserved
+  const pan = getVisualPanOffset();
+  const baseLimit = window.innerHeight - kb - EFFORT_PANEL_BLOCK - KEYBOARD_GAP_PX + pan;   // the panel's place is always reserved
 
   // How much lower the last row may stand than the others (one row step)
   const rows = Array.from(slide.querySelectorAll('[style*="--ui-input-row-h"]')).filter(r => r.offsetParent !== null);
@@ -910,7 +918,7 @@ function placeFieldAboveKeyboard(el, force = false, instant = false) {
   const record = top => { keyboardPlaced = { el, slide, top: Math.max(0, Math.min(top, slide.scrollHeight - slide.clientHeight)) }; };
   let bottom = el.parentElement.getBoundingClientRect().bottom;
   // A row that would sit under the keyboard makes iOS shift the screen: bring it into the visible zone at once first
-  const visibleEdge = window.innerHeight - kb - KEYBOARD_VISIBLE_MARGIN_PX;
+  const visibleEdge = window.innerHeight - kb - KEYBOARD_VISIBLE_MARGIN_PX + pan;
   if (bottom > visibleEdge) {
     slide.scrollTop += bottom - visibleEdge;
     bottom = el.parentElement.getBoundingClientRect().bottom; // the real position (the card may not scroll that far)
