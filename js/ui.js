@@ -67,7 +67,7 @@ function switchTab(tabName) {
   });
 
   if (tabName === 'workout') renderWorkoutScreen();
-  else if (tabName === 'charts') initChartsScreen();
+  else if (tabName === 'charts') initChartsScreen(getCurrentWorkoutExerciseId());
   else if (tabName === 'programs') renderProgramsScreen();
 }
 

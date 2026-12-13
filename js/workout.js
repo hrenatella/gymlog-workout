@@ -3,6 +3,13 @@
 
 let currentSlideIndex = 0;
 
+// The exercise that is open in the workout tab (null when the day has none)
+function getCurrentWorkoutExerciseId() {
+  const split = typeof getActiveSplit === 'function' ? getActiveSplit() : null;
+  const ids = split ? (split.exerciseIds || []).filter(id => appState.exercises[id]) : [];
+  return ids[currentSlideIndex] || null;
+}
+
 let activePopoverKey = null; // e.g., "ex_bench:0"
 
 let popoverTriggerMode = null; // 'focus' | 'step'
@@ -573,10 +580,12 @@ function showPopoverDOM(exId, setIdx, mode) {
   const pop = document.getElementById(`popover-${exId}-${setIdx}`);
   if (!pop) return;
   // same width as the panel above the keyboard
-  const rr = pop.parentElement.getBoundingClientRect();
-  pop.style.left = `${EFFORT_PANEL_SIDE_PX - rr.left}px`;
-  pop.style.right = 'auto';   // the popover has w-full, so the width is set explicitly
-  pop.style.width = `${window.innerWidth - 2 * EFFORT_PANEL_SIDE_PX}px`;
+  if (pop.parentElement && typeof pop.parentElement.getBoundingClientRect === 'function') {
+    const rr = pop.parentElement.getBoundingClientRect();
+    pop.style.left = `${EFFORT_PANEL_SIDE_PX - rr.left}px`;
+    pop.style.right = 'auto';   // the popover has w-full, so the width is set explicitly
+    pop.style.width = `${window.innerWidth - 2 * EFFORT_PANEL_SIDE_PX}px`;
+  }
   if (!pop.classList.contains('hidden')) return;   // already visible: stays
   popoverTimer = setTimeout(() => {
     if (activePopoverKey === nextKey) pop.classList.remove('hidden');
@@ -766,6 +775,7 @@ const EFFORT_PANEL_DELAY_MS = 200; // appears after the keyboard has come up
 let keyboardBaseInner = window.innerHeight;   // window height without a keyboard
 let keyboardScrollAnim = null;
 let keyboardReleaseTimer = 0;
+let keyboardPlaced = null;   // where the card was put when the field got the focus: { el, slide, top }; typing returns to exactly that
 
 function getMeasuredKeyboardHeight() {
   const vv = window.visualViewport;
@@ -897,6 +907,7 @@ function placeFieldAboveKeyboard(el, force = false, instant = false) {
   slide.classList.add('kb-scroll');
   slide.style.paddingBottom = `${Math.max(0, slide.getBoundingClientRect().bottom - (baseLimit + lastShift) - 20)}px`;
 
+  const record = top => { keyboardPlaced = { el, slide, top: Math.max(0, Math.min(top, slide.scrollHeight - slide.clientHeight)) }; };
   let bottom = el.parentElement.getBoundingClientRect().bottom;
   // A row that would sit under the keyboard makes iOS shift the screen: bring it into the visible zone at once first
   const visibleEdge = window.innerHeight - kb - KEYBOARD_VISIBLE_MARGIN_PX;
@@ -904,16 +915,18 @@ function placeFieldAboveKeyboard(el, force = false, instant = false) {
     slide.scrollTop += bottom - visibleEdge;
     bottom = el.parentElement.getBoundingClientRect().bottom; // the real position (the card may not scroll that far)
   }
-  if (!isDraftFieldEl(el) && !force) return; // the plan row stays where it is (no panel for it): only kept above the keyboard
+  if (!isDraftFieldEl(el) && !force) { record(slide.scrollTop); return; } // the plan row stays where it is (no panel for it): only kept above the keyboard
   const delta = bottom - limit; // >0: content up, <0: content down
-  if (Math.abs(delta) < 1.5) return;
-  if (instant) { slide.scrollTop += delta; return; } // typing: the browser's own scroll-to-caret would cancel a smooth scroll
+  if (Math.abs(delta) < 1.5) { record(slide.scrollTop); return; }
+  if (instant) { slide.scrollTop += delta; record(slide.scrollTop); return; } // the browser's own scroll-to-caret would cancel a smooth scroll
+  record(slide.scrollTop + delta);
   animateKeyboardScroll(slide, delta);
 }
 
 // Keyboard closed: first scroll the card smoothly to where it will stand without the extra room below, and only then
 // remove that room (removing it at once would make the card jump).
 function releaseKeyboardSpace() {
+  keyboardPlaced = null;
   cancelKeyboardScroll();
   hideEffortPanel();
   if (keyboardReleaseTimer) return;
@@ -975,11 +988,13 @@ function syncKeyboardState() {
   const bringBackOnTyping = () => {
     const el = getFocusedSlideField();
     if (!el || keyboardScrollAnim) return;
-    if (isDraftFieldEl(el)) { placeFieldAboveKeyboard(el, false, true); return; }
-    // the plan row has no fixed place: bring it back only when it is out of sight
     const slide = el.closest('.swipe-slide');
-    const r = el.parentElement.getBoundingClientRect();
-    if (r.top < slide.getBoundingClientRect().top || r.bottom > window.innerHeight - getKeyboardHeight() - KEYBOARD_VISIBLE_MARGIN_PX) placeFieldAboveKeyboard(el, true, true);
+    // back to exactly the place the card had when the field got the focus (the same for draft rows and the plan row)
+    if (keyboardPlaced && keyboardPlaced.el === el && keyboardPlaced.slide === slide) {
+      if (Math.abs(slide.scrollTop - keyboardPlaced.top) > 1.5) slide.scrollTop = keyboardPlaced.top;
+      return;
+    }
+    if (isDraftFieldEl(el)) placeFieldAboveKeyboard(el, false, true);
   };
   document.addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;

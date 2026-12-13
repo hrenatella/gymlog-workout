@@ -17,7 +17,8 @@ let chartValuesData = [];
 
 let selectedChartPointIndex = -1;
 
-function initChartsScreen() {
+// preferredExId: when the tab is opened, the chart shows the exercise that is open in the workout tab
+function initChartsScreen(preferredExId) {
   const select = document.getElementById('chart-exercise-select');
   const allExercises = sortExercisesBySplitOrder(Object.values(appState.exercises), appState.splits);
 
@@ -28,7 +29,9 @@ function initChartsScreen() {
     return;
   }
 
-  const prevSelected = select.value;
+  const preferred = preferredExId && allExercises.some(ex => ex.id === preferredExId) ? preferredExId : null;
+  const prevSelected = preferred || select.value;
+  if (preferred && preferred !== select.value) selectedChartPointIndex = -1;
   select.innerHTML = allExercises.map(ex =>
     `<option value="${ex.id}" ${ex.id === prevSelected ? 'selected' : ''}>${escapeHTML(ex.name)}</option>`
   ).join('');
