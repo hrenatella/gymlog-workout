@@ -1,5 +1,5 @@
 // GYM LOG: экран тренировки: карусель упражнений, ввод подходов, запись в историю.
-// Обычный (не модульный) скрипт: общая глобальная область видимости, порядок загрузки задан в index.html. 
+// Обычный (не модульный) скрипт: общая глобальная область видимости, порядок загрузки задан в index.html.
 
 let currentSlideIndex = 0;
 
@@ -902,26 +902,35 @@ function kbLog(msg) {
   if (!kbDebugOn()) { if (kbLogEl) { kbLogEl.remove(); kbLogEl = null; kbLogLines = []; } return; }
   if (!kbLogEl) {
     kbLogEl = document.createElement('div');
-    kbLogEl.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99999;pointer-events:none;background:rgba(0,0,0,.78);color:#CCFF00;font:9px/1.25 ui-monospace,Menlo,monospace;white-space:pre-wrap;padding:2px 4px;word-break:break-all';
+    kbLogEl.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99999;pointer-events:none;background:rgba(0,0,0,.78);color:#CCFF00;font:8px/1.2 ui-monospace,Menlo,monospace;white-space:pre-wrap;padding:2px 4px;word-break:break-all';
     document.body.appendChild(kbLogEl);
   }
   kbLogLines.push(`${Math.round(performance.now()) % 100000} ${msg}`);
-  if (kbLogLines.length > 16) kbLogLines.shift();
+  if (kbLogLines.length > 40) kbLogLines.shift();
   kbLogEl.textContent = kbLogLines.join('\n');
 }
 (function setupKeyboardDebug() {
-  let lastScrollLog = 0;
+  const short = e => (e.target.id ? e.target.id.replace('input-', '') : e.target.tagName);
+  let lastLoggedTop = null;
+  let lastVv = '';
+  // only scrolls that are NOT ours are interesting (ours are visible in the P lines)
   document.addEventListener('scroll', e => {
-    if (!kbDebugOn() || !e.target.classList || !e.target.classList.contains('swipe-slide')) return;
-    const now = performance.now();
-    if (now - lastScrollLog < 120) return;
-    lastScrollLog = now;
-    kbLog(`scroll st=${Math.round(e.target.scrollTop)}${keyboardScrollAnim ? ' (our anim)' : ''}`);
+    if (!kbDebugOn() || !e.target.classList || !e.target.classList.contains('swipe-slide') || keyboardScrollAnim) return;
+    const top = Math.round(e.target.scrollTop);
+    if (lastLoggedTop !== null && Math.abs(top - lastLoggedTop) < 4) return;
+    lastLoggedTop = top;
+    kbLog(`s${top}`);
   }, true);
-  document.addEventListener('focusin', e => kbLog(`focusin ${e.target.id ? e.target.id.replace('input-', '') : e.target.tagName}`), true);
-  document.addEventListener('focusout', e => kbLog(`focusout ${e.target.id ? e.target.id.replace('input-', '') : e.target.tagName}`), true);
+  document.addEventListener('focusin', e => {
+    if (!kbDebugOn()) return;
+    kbLog(`fi ${short(e)}`);
+  }, true);
+  document.addEventListener('focusout', e => kbLog(`fo ${short(e)}`), true);
   if (window.visualViewport) {
-    ['resize', 'scroll'].forEach(t => window.visualViewport.addEventListener(t, () => kbLog(`vv ${t} T=${Math.round(window.visualViewport.offsetTop)} H=${Math.round(window.visualViewport.height)}`)));
+    ['resize', 'scroll'].forEach(t => window.visualViewport.addEventListener(t, () => {
+      const v = `${Math.round(window.visualViewport.offsetTop)}/${Math.round(window.visualViewport.height)}`;
+      if (v !== lastVv) { lastVv = v; kbLog(`vv${t[0]} ${v}`); }
+    }));
   }
 })();
 
@@ -933,7 +942,7 @@ function placeFieldAboveKeyboard(el, force = false, instant = false) {
   placeFieldAboveKeyboardInner(el, force, instant);
   if (kbDebugOn()) {
     const vv = window.visualViewport;
-    kbLog(`PLACE ${el.id.replace('input-', '')}${force ? ' F' : ''}${instant ? ' I' : ''} rowB=${Math.round(el.parentElement.getBoundingClientRect().bottom)} st ${topBefore}>${slideNow ? Math.round(slideNow.scrollTop) : 0} kb=${getKeyboardHeight()} pan=${getVisualPanOffset()} vvT=${vv ? Math.round(vv.offsetTop) : '-'} vvH=${vv ? Math.round(vv.height) : '-'} in=${window.innerHeight} sY=${Math.round(window.scrollY)}${keyboardScrollAnim ? ' ANIM' : ''}`);
+    kbLog(`P ${el.id.replace('input-', '')}${force ? ' F' : ''}${instant ? ' I' : ''} b${Math.round(el.parentElement.getBoundingClientRect().bottom)} st${topBefore}>${slideNow ? Math.round(slideNow.scrollTop) : 0} k${getKeyboardHeight()} p${getVisualPanOffset()} T${vv ? Math.round(vv.offsetTop) : '-'} H${vv ? Math.round(vv.height) : '-'} i${window.innerHeight} y${Math.round(window.scrollY)}${keyboardScrollAnim ? ' A' : ''}`);
   }
 }
 
@@ -1053,7 +1062,7 @@ function syncKeyboardState() {
   document.addEventListener('beforeinput', e => { if (e.inputType && /^(insert|delete)/.test(e.inputType)) bringBackOnTyping(); }, true);
 
   // Tap on a field: place first, then focus without the browser's own scroll
-  const focusPlaced = el => { kbLog('tap ' + el.id.replace('input-', '') + (document.activeElement === el ? ' (already focused)' : '')); placeFieldAboveKeyboard(el); el.focus({ preventScroll: true }); refreshEffortPanel(el); };
+  const focusPlaced = el => { kbLog('tap ' + el.id.replace('input-', '') + (document.activeElement === el ? ' same' : '')); placeFieldAboveKeyboard(el); el.focus({ preventScroll: true }); refreshEffortPanel(el); };
   let tap = null;
   document.addEventListener('touchstart', e => {
     cancelKeyboardScroll(); // a finger on the screen stops our animation
