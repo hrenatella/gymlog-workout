@@ -760,7 +760,6 @@ const EFFORT_PANEL_DELAY_MS = 200; // appears after the keyboard has come up
 let keyboardBaseInner = window.innerHeight;   // window height without a keyboard
 let keyboardScrollAnim = null;
 let keyboardReleaseTimer = 0;
-let keyboardSkipPlaceUntil = 0;   // after the focus is given back following a scroll, the card must stay where the user left it
 
 function getMeasuredKeyboardHeight() {
   const vv = window.visualViewport;
@@ -874,9 +873,8 @@ function refreshEffortPanel(el) {
 
 // Puts the bottom of the field's row exactly KEYBOARD_GAP_PX above the keyboard (scrolling the card either way).
 // The last row needs no gap below it: it stands where the row before it would stand (so the gap is one row smaller).
-function placeFieldAboveKeyboard(el) {
+function placeFieldAboveKeyboard(el, force = false, instant = false) {
   if (keyboardReleaseTimer) { clearTimeout(keyboardReleaseTimer); keyboardReleaseTimer = 0; }
-  if (Date.now() < keyboardSkipPlaceUntil) return;
   if (keyboardScrollAnim) return; // already moving
   const slide = el.closest('.swipe-slide');
   const kb = getKeyboardHeight();
@@ -900,9 +898,10 @@ function placeFieldAboveKeyboard(el) {
     slide.scrollTop += bottom - visibleEdge;
     bottom = el.parentElement.getBoundingClientRect().bottom; // the real position (the card may not scroll that far)
   }
-  if (!isDraftFieldEl(el)) return; // the plan row stays where it is (no panel for it): only kept above the keyboard
+  if (!isDraftFieldEl(el) && !force) return; // the plan row stays where it is (no panel for it): only kept above the keyboard
   const delta = bottom - limit; // >0: content up, <0: content down
   if (Math.abs(delta) < 1.5) return;
+  if (instant) { slide.scrollTop += delta; return; } // typing: the browser's own scroll-to-caret would cancel a smooth scroll
   animateKeyboardScroll(slide, delta);
 }
 
@@ -965,42 +964,39 @@ function syncKeyboardState() {
   });
   document.addEventListener('focusout', () => setTimeout(syncKeyboardState, 100));
 
-  // The card was dragged, the field lost the focus, and now the user types: the focus goes back to that field.
-  // Without typing nothing happens (a plain drag never brings the focus back).
-  const refocusOnTyping = e => {
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.key && e.key.length > 1 && e.key !== 'Backspace') return;   // arrows, Tab, Enter... are not input
-    const a = document.activeElement;
-    if (a && a.matches && a.matches('input, textarea, select, [contenteditable="true"]')) return;
-    if (!lastField || !lastField.isConnected || document.querySelector('.modal-open, [role="dialog"]:not(.hidden)')) return;
-    keyboardSkipPlaceUntil = Date.now() + 700;   // the card stays where the user left it
-    lastField.focus({ preventScroll: true });
+  // The card was dragged away (the keyboard is still up) and the user starts typing: the card scrolls back,
+  // so the field stands in its place above the keyboard again. Without typing nothing is moved.
+  const bringBackOnTyping = () => {
+    const el = getFocusedSlideField();
+    if (!el || keyboardScrollAnim) return;
+    if (isDraftFieldEl(el)) { placeFieldAboveKeyboard(el, false, true); return; }
+    // the plan row has no fixed place: bring it back only when it is out of sight
+    const slide = el.closest('.swipe-slide');
+    const r = el.parentElement.getBoundingClientRect();
+    if (r.top < slide.getBoundingClientRect().top || r.bottom > window.innerHeight - getKeyboardHeight() - KEYBOARD_VISIBLE_MARGIN_PX) placeFieldAboveKeyboard(el, true, true);
   };
-  document.addEventListener('keydown', refocusOnTyping, true);
-  document.addEventListener('beforeinput', e => { if (e.inputType && e.inputType.startsWith('insert')) refocusOnTyping({ key: e.data || 'x' }); }, true);
+  document.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key && e.key.length > 1 && e.key !== 'Backspace') return; // arrows, Tab, Enter... are not input
+    bringBackOnTyping();
+  }, true);
+  document.addEventListener('beforeinput', e => { if (e.inputType && /^(insert|delete)/.test(e.inputType)) bringBackOnTyping(); }, true);
 
   // Tap on a field: place first, then focus without the browser's own scroll
   const focusPlaced = el => { placeFieldAboveKeyboard(el); el.focus({ preventScroll: true }); refreshEffortPanel(el); };
   let tap = null;
-  let lastField = null;  // the field that had the focus (while the keyboard was up)
-  let dragged = false;   // the finger moved during this touch
-  document.addEventListener('focusin', () => { const f = getFocusedSlideField(); if (f) lastField = f; });
   document.addEventListener('touchstart', e => {
     cancelKeyboardScroll(); // a finger on the screen stops our animation
-    dragged = false;
     const el = fieldOf(e.target);
     tap = el ? { el, x: e.touches[0].clientX, y: e.touches[0].clientY, moved: false } : null;
   }, { passive: true });
   document.addEventListener('touchmove', e => {
     if (tap && (Math.abs(e.touches[0].clientX - tap.x) > 8 || Math.abs(e.touches[0].clientY - tap.y) > 8)) tap.moved = true;
-    dragged = true;
   }, { passive: true });
-  document.addEventListener('touchcancel', () => { dragged = false; tap = null; });
+  document.addEventListener('touchcancel', () => { tap = null; });
   document.addEventListener('touchend', e => {
     const t = tap;
     tap = null;
-    if (!t && !dragged) lastField = null; // an ordinary tap elsewhere: the keyboard is closed on purpose
-    dragged = false;
     if (!t || t.moved) return;
     e.preventDefault(); // cancels the native focus, after which iOS would shift the screen
     focusPlaced(t.el);
