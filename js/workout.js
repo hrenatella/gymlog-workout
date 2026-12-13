@@ -903,59 +903,9 @@ function refreshEffortPanel(el) {
   }, EFFORT_PANEL_DELAY_MS);
 }
 
-// ---- Diagnostics: an on-screen log of what moves the card (switch it on in the developer settings) ----
-let kbLogLines = [];
-let kbLogEl = null;
-const kbDebugOn = () => !!(appState && appState.devSettings && appState.devSettings.kbDebug);
-function kbLog(msg) {
-  if (!kbDebugOn()) { if (kbLogEl) { kbLogEl.remove(); kbLogEl = null; kbLogLines = []; } return; }
-  if (!kbLogEl) {
-    kbLogEl = document.createElement('div');
-    kbLogEl.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99999;pointer-events:none;background:rgba(0,0,0,.78);color:#CCFF00;font:8px/1.2 ui-monospace,Menlo,monospace;white-space:pre-wrap;padding:2px 4px;word-break:break-all';
-    document.body.appendChild(kbLogEl);
-  }
-  kbLogLines.push(`${Math.round(performance.now()) % 100000} ${msg}`);
-  if (kbLogLines.length > 40) kbLogLines.shift();
-  kbLogEl.textContent = kbLogLines.join('\n');
-}
-(function setupKeyboardDebug() {
-  const short = e => (e.target.id ? e.target.id.replace('input-', '') : e.target.tagName);
-  let lastLoggedTop = null;
-  let lastVv = '';
-  // only scrolls that are NOT ours are interesting (ours are visible in the P lines)
-  document.addEventListener('scroll', e => {
-    if (!kbDebugOn() || !e.target.classList || !e.target.classList.contains('swipe-slide') || keyboardScrollAnim) return;
-    const top = Math.round(e.target.scrollTop);
-    if (lastLoggedTop !== null && Math.abs(top - lastLoggedTop) < 4) return;
-    lastLoggedTop = top;
-    kbLog(`s${top}`);
-  }, true);
-  document.addEventListener('focusin', e => {
-    if (!kbDebugOn()) return;
-    kbLog(`fi ${short(e)}`);
-  }, true);
-  document.addEventListener('focusout', e => kbLog(`fo ${short(e)}`), true);
-  if (window.visualViewport) {
-    ['resize', 'scroll'].forEach(t => window.visualViewport.addEventListener(t, () => {
-      const v = `${Math.round(window.visualViewport.offsetTop)}/${Math.round(window.visualViewport.height)}`;
-      if (v !== lastVv) { lastVv = v; kbLog(`vv${t[0]} ${v}`); }
-    }));
-  }
-})();
-
 // Puts the bottom of the field's row exactly KEYBOARD_GAP_PX above the keyboard (scrolling the card either way).
 // The last row needs no gap below it: it stands where the row before it would stand (so the gap is one row smaller).
 function placeFieldAboveKeyboard(el, force = false, instant = false) {
-  const slideNow = el.closest('.swipe-slide');
-  const topBefore = slideNow ? Math.round(slideNow.scrollTop) : 0;
-  placeFieldAboveKeyboardInner(el, force, instant);
-  if (kbDebugOn()) {
-    const vv = window.visualViewport;
-    kbLog(`P ${el.id.replace('input-', '')}${force ? ' F' : ''}${instant ? ' I' : ''} b${Math.round(el.parentElement.getBoundingClientRect().bottom)} st${topBefore}>${slideNow ? Math.round(slideNow.scrollTop) : 0} k${getKeyboardHeight()} p${getVisualPanOffset()} T${vv ? Math.round(vv.offsetTop) : '-'} H${vv ? Math.round(vv.height) : '-'} i${window.innerHeight} y${Math.round(window.scrollY)}${keyboardScrollAnim ? ' A' : ''}`);
-  }
-}
-
-function placeFieldAboveKeyboardInner(el, force, instant) {
   if (keyboardReleaseTimer) { clearTimeout(keyboardReleaseTimer); keyboardReleaseTimer = 0; }
   if (keyboardScrollAnim) return; // already moving
   const slide = el.closest('.swipe-slide');
@@ -1071,7 +1021,7 @@ function syncKeyboardState() {
   document.addEventListener('beforeinput', e => { if (e.inputType && /^(insert|delete)/.test(e.inputType)) bringBackOnTyping(); }, true);
 
   // Tap on a field: place first, then focus without the browser's own scroll
-  const focusPlaced = el => { kbLog('tap ' + el.id.replace('input-', '') + (document.activeElement === el ? ' same' : '')); placeFieldAboveKeyboard(el); el.focus({ preventScroll: true }); refreshEffortPanel(el); };
+  const focusPlaced = el => { placeFieldAboveKeyboard(el); el.focus({ preventScroll: true }); refreshEffortPanel(el); };
   let tap = null;
   document.addEventListener('touchstart', e => {
     cancelKeyboardScroll(); // a finger on the screen stops our animation
