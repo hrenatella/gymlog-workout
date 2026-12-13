@@ -572,6 +572,11 @@ function showPopoverDOM(exId, setIdx, mode) {
   hideEffortPanel();                    // never two effort panels at once
   const pop = document.getElementById(`popover-${exId}-${setIdx}`);
   if (!pop) return;
+  // same width as the panel above the keyboard
+  const rr = pop.parentElement.getBoundingClientRect();
+  pop.style.left = `${EFFORT_PANEL_SIDE_PX - rr.left}px`;
+  pop.style.right = 'auto';   // the popover has w-full, so the width is set explicitly
+  pop.style.width = `${window.innerWidth - 2 * EFFORT_PANEL_SIDE_PX}px`;
   if (!pop.classList.contains('hidden')) return;   // already visible: stays
   popoverTimer = setTimeout(() => {
     if (activePopoverKey === nextKey) pop.classList.remove('hidden');
@@ -746,15 +751,16 @@ function commitWorkoutSession(exId, targetDate) {
 // So we do it first: on tap we scroll the card ourselves until the field already stands above the keyboard
 // with a gap, and only then give the field focus (without the browser's own scrolling). iOS then has nothing to shift.
 const KEYBOARD_MIN_PX = 80;       // smaller changes of the visual viewport are not a keyboard
-const KEYBOARD_GUESS_PX = 345;    // iPhone keyboard incl. the arrows bar (tuned on the device); used until the real height is visible
+const KEYBOARD_GUESS_PX = 355;    // iPhone keyboard incl. the arrows bar (tuned on the device); used until the real height is visible
 const KEYBOARD_GAP_PX = 76;       // gap between the bottom of the field's row and the effort panel (room for one more row)
 const KEYBOARD_VISIBLE_MARGIN_PX = 8;
 const KEYBOARD_SETTLE_MS = 150;
 const KEYBOARD_SCROLL_MS = 450;   // how long a smooth scroll is considered to be running
 const KEYBOARD_RELEASE_MS = 380;  // how long the card scrolls back after the keyboard closes
 const EFFORT_PANEL_H = 42;        // effort panel above the keyboard: height, gap to the keyboard
-const EFFORT_PANEL_MARGIN = 8;
-const EFFORT_PANEL_BLOCK = EFFORT_PANEL_H + EFFORT_PANEL_MARGIN;
+const EFFORT_PANEL_MARGIN = -2;   // panel bottom edge relative to the keyboard top (the layout of the rows does not depend on it)
+const EFFORT_PANEL_BLOCK = 50;    // room reserved for the panel above the keyboard when placing rows
+const EFFORT_PANEL_SIDE_PX = 14;  // side margin of the panel (the popover under the +/- buttons has the same width)
 const EFFORT_PANEL_DELAY_MS = 200; // appears after the keyboard has come up
 
 let keyboardBaseInner = window.innerHeight;   // window height without a keyboard
@@ -820,7 +826,7 @@ function ensureEffortPanel() {
   effortPanel = document.createElement('div');
   effortPanel.id = 'effort-panel';
   effortPanel.className = 'hidden grid grid-cols-4 gap-1.5 bg-card/95 backdrop-blur-md border border-white/20 p-1.5 rounded-2xl shadow-2xl';
-  effortPanel.style.cssText = 'position:fixed;left:14px;right:14px;z-index:90';
+  effortPanel.style.cssText = `position:fixed;left:${EFFORT_PANEL_SIDE_PX}px;right:${EFFORT_PANEL_SIDE_PX}px;z-index:90`;
   effortPanel.innerHTML = REP_MODIFIERS.map(m =>
     `<button type="button" data-mod-id="${m.id}" class="mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition whitespace-nowrap">${m.label}</button>`
   ).join('');
