@@ -761,6 +761,7 @@ function commitWorkoutSession(exId, targetDate) {
 // with a gap, and only then give the field focus (without the browser's own scrolling). iOS then has nothing to shift.
 const KEYBOARD_MIN_PX = 80;       // smaller changes of the visual viewport are not a keyboard
 const KEYBOARD_GUESS_PX = 355;    // iPhone keyboard incl. the arrows bar (tuned on the device); used until the real height is visible
+const KEYBOARD_MEASURED_TRIM_PX = 15;  // measured 370 on the iPhone - guess 355 (see getKeyboardHeight)
 const KEYBOARD_GAP_PX = 75;       // gap between the bottom of the field's row and the effort panel (room for one more row)
 const KEYBOARD_VISIBLE_MARGIN_PX = 8;
 const KEYBOARD_SETTLE_MS = 150;
@@ -790,9 +791,17 @@ function getVisualPanOffset() {
   const vv = window.visualViewport;
   return vv && vv.offsetTop > 0 ? vv.offsetTop : 0;
 }
+// The measured height (visualViewport, it arrives ~100 ms after the first focus) is what iOS reports for the keyboard with its
+// arrows bar: 370 px on the user's iPhone, while the layout was tuned with KEYBOARD_GUESS_PX = 355. The difference is
+// subtracted, so that the gaps are the same before and after the measurement arrives.
+// The effort panel is pinned to the raw keyboard height (what iOS reports; the guess is brought to the same scale)
+function getPanelKeyboardHeight() {
+  const k = getMeasuredKeyboardHeight();
+  return k >= KEYBOARD_MIN_PX ? k : KEYBOARD_GUESS_PX + KEYBOARD_MEASURED_TRIM_PX;
+}
 function getKeyboardHeight() {
   const k = getMeasuredKeyboardHeight();
-  return k >= KEYBOARD_MIN_PX ? k : KEYBOARD_GUESS_PX;
+  return k >= KEYBOARD_MIN_PX ? k - KEYBOARD_MEASURED_TRIM_PX : KEYBOARD_GUESS_PX;
 }
 
 function getFocusedSlideField() {
@@ -870,7 +879,7 @@ function paintEffortPanel() {
   const ex = f && appState.exercises[f.exId];
   const set = ex && f.setIdx !== 'plan' ? ex.draftSets[parseInt(f.setIdx, 10)] : null;
   if (!set) return;
-  effortPanel.style.bottom = `${getKeyboardHeight() + EFFORT_PANEL_MARGIN - getVisualPanOffset()}px`;
+  effortPanel.style.bottom = `${getPanelKeyboardHeight() + EFFORT_PANEL_MARGIN - getVisualPanOffset()}px`;
   effortPanel.querySelectorAll('button').forEach(btn => {
     const meta = getModifierMeta(btn.dataset.modId);
     btn.className = `mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition ${set.mod === btn.dataset.modId ? meta.activeBg : meta.idleBg} whitespace-nowrap`;
@@ -881,7 +890,7 @@ function refreshEffortPanel(el) {
   // not together with the popover that the +/- buttons show under a row
   if (!isDraftFieldEl(el) || activePopoverKey) { hideEffortPanel(); return; }
   const panel = ensureEffortPanel();
-  panel.style.bottom = `${getKeyboardHeight() + EFFORT_PANEL_MARGIN - getVisualPanOffset()}px`;
+  panel.style.bottom = `${getPanelKeyboardHeight() + EFFORT_PANEL_MARGIN - getVisualPanOffset()}px`;
   if (!panel.classList.contains('hidden')) { paintEffortPanel(); return; }   // already visible: just update
   if (effortPanelTimer) return;                                              // already waiting
   effortPanelTimer = setTimeout(() => {
