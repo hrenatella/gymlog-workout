@@ -22,6 +22,7 @@ function openDevSettingsModal() {
   document.getElementById('dev-alert-text-input').value = s.timerAlertText !== undefined ? s.timerAlertText : 'Отдых окончен! Пора на следующий подход';
 
   document.getElementById('dev-shortcut-toggle').checked = !!s.timerShortcutEnabled;
+  document.getElementById('dev-kbdebug-toggle').checked = !!s.kbDebug;
   document.getElementById('dev-shortcut-name-input').value = s.timerShortcutName || '';
 
   const slidersConfig = [

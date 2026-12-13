@@ -616,6 +616,10 @@
         </div>
 
         <!-- Sliders -->
+        <div class="mb-4 bg-elevated/70 p-3 rounded-2xl border border-white/10 flex items-center justify-between">
+          <label for="dev-kbdebug-toggle" class="text-xs font-bold text-gray-300">Диагностика клавиатуры (лог на экране)</label>
+          <input id="dev-kbdebug-toggle" type="checkbox" onchange="updateDevSetting('kbDebug', this.checked)" class="w-5 h-5 accent-[#CCFF00]" />
+        </div>
         <div id="dev-sliders-container" class="space-y-3"></div>
 
         <!-- Separate JSON Export / Import for DevSettings -->
@@ -721,18 +725,18 @@
     window.__missingFiles = [];
     function reportMissingFile(name) { window.__missingFiles.push(name); }
   </script>
-  <script src="js/config.js?v=25" onerror="reportMissingFile('js/config.js')"></script>
-  <script src="js/utils.js?v=25" onerror="reportMissingFile('js/utils.js')"></script>
-  <script src="js/storage.js?v=25" onerror="reportMissingFile('js/storage.js')"></script>
-  <script src="js/logic.js?v=25" onerror="reportMissingFile('js/logic.js')"></script>
-  <script src="js/ui.js?v=25" onerror="reportMissingFile('js/ui.js')"></script>
-  <script src="js/timer.js?v=25" onerror="reportMissingFile('js/timer.js')"></script>
-  <script src="js/workout.js?v=25" onerror="reportMissingFile('js/workout.js')"></script>
-  <script src="js/history.js?v=25" onerror="reportMissingFile('js/history.js')"></script>
-  <script src="js/charts.js?v=25" onerror="reportMissingFile('js/charts.js')"></script>
-  <script src="js/programs.js?v=25" onerror="reportMissingFile('js/programs.js')"></script>
-  <script src="js/settings.js?v=25" onerror="reportMissingFile('js/settings.js')"></script>
-  <script src="js/app.js?v=25" onerror="reportMissingFile('js/app.js')"></script>
+  <script src="js/config.js?v=26" onerror="reportMissingFile('js/config.js')"></script>
+  <script src="js/utils.js?v=26" onerror="reportMissingFile('js/utils.js')"></script>
+  <script src="js/storage.js?v=26" onerror="reportMissingFile('js/storage.js')"></script>
+  <script src="js/logic.js?v=26" onerror="reportMissingFile('js/logic.js')"></script>
+  <script src="js/ui.js?v=26" onerror="reportMissingFile('js/ui.js')"></script>
+  <script src="js/timer.js?v=26" onerror="reportMissingFile('js/timer.js')"></script>
+  <script src="js/workout.js?v=26" onerror="reportMissingFile('js/workout.js')"></script>
+  <script src="js/history.js?v=26" onerror="reportMissingFile('js/history.js')"></script>
+  <script src="js/charts.js?v=26" onerror="reportMissingFile('js/charts.js')"></script>
+  <script src="js/programs.js?v=26" onerror="reportMissingFile('js/programs.js')"></script>
+  <script src="js/settings.js?v=26" onerror="reportMissingFile('js/settings.js')"></script>
+  <script src="js/app.js?v=26" onerror="reportMissingFile('js/app.js')"></script>
   <script>
     if (window.__missingFiles.length) {
       document.body.insertAdjacentHTML('afterbegin',

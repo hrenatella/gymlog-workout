@@ -894,9 +894,50 @@ function refreshEffortPanel(el) {
   }, EFFORT_PANEL_DELAY_MS);
 }
 
+// ---- Diagnostics: an on-screen log of what moves the card (switch it on in the developer settings) ----
+let kbLogLines = [];
+let kbLogEl = null;
+const kbDebugOn = () => !!(appState && appState.devSettings && appState.devSettings.kbDebug);
+function kbLog(msg) {
+  if (!kbDebugOn()) { if (kbLogEl) { kbLogEl.remove(); kbLogEl = null; kbLogLines = []; } return; }
+  if (!kbLogEl) {
+    kbLogEl = document.createElement('div');
+    kbLogEl.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99999;pointer-events:none;background:rgba(0,0,0,.78);color:#CCFF00;font:9px/1.25 ui-monospace,Menlo,monospace;white-space:pre-wrap;padding:2px 4px;word-break:break-all';
+    document.body.appendChild(kbLogEl);
+  }
+  kbLogLines.push(`${Math.round(performance.now()) % 100000} ${msg}`);
+  if (kbLogLines.length > 16) kbLogLines.shift();
+  kbLogEl.textContent = kbLogLines.join('\n');
+}
+(function setupKeyboardDebug() {
+  let lastScrollLog = 0;
+  document.addEventListener('scroll', e => {
+    if (!kbDebugOn() || !e.target.classList || !e.target.classList.contains('swipe-slide')) return;
+    const now = performance.now();
+    if (now - lastScrollLog < 120) return;
+    lastScrollLog = now;
+    kbLog(`scroll st=${Math.round(e.target.scrollTop)}${keyboardScrollAnim ? ' (our anim)' : ''}`);
+  }, true);
+  document.addEventListener('focusin', e => kbLog(`focusin ${e.target.id ? e.target.id.replace('input-', '') : e.target.tagName}`), true);
+  document.addEventListener('focusout', e => kbLog(`focusout ${e.target.id ? e.target.id.replace('input-', '') : e.target.tagName}`), true);
+  if (window.visualViewport) {
+    ['resize', 'scroll'].forEach(t => window.visualViewport.addEventListener(t, () => kbLog(`vv ${t} T=${Math.round(window.visualViewport.offsetTop)} H=${Math.round(window.visualViewport.height)}`)));
+  }
+})();
+
 // Puts the bottom of the field's row exactly KEYBOARD_GAP_PX above the keyboard (scrolling the card either way).
 // The last row needs no gap below it: it stands where the row before it would stand (so the gap is one row smaller).
 function placeFieldAboveKeyboard(el, force = false, instant = false) {
+  const slideNow = el.closest('.swipe-slide');
+  const topBefore = slideNow ? Math.round(slideNow.scrollTop) : 0;
+  placeFieldAboveKeyboardInner(el, force, instant);
+  if (kbDebugOn()) {
+    const vv = window.visualViewport;
+    kbLog(`PLACE ${el.id.replace('input-', '')}${force ? ' F' : ''}${instant ? ' I' : ''} rowB=${Math.round(el.parentElement.getBoundingClientRect().bottom)} st ${topBefore}>${slideNow ? Math.round(slideNow.scrollTop) : 0} kb=${getKeyboardHeight()} pan=${getVisualPanOffset()} vvT=${vv ? Math.round(vv.offsetTop) : '-'} vvH=${vv ? Math.round(vv.height) : '-'} in=${window.innerHeight} sY=${Math.round(window.scrollY)}${keyboardScrollAnim ? ' ANIM' : ''}`);
+  }
+}
+
+function placeFieldAboveKeyboardInner(el, force, instant) {
   if (keyboardReleaseTimer) { clearTimeout(keyboardReleaseTimer); keyboardReleaseTimer = 0; }
   if (keyboardScrollAnim) return; // already moving
   const slide = el.closest('.swipe-slide');
@@ -1012,7 +1053,7 @@ function syncKeyboardState() {
   document.addEventListener('beforeinput', e => { if (e.inputType && /^(insert|delete)/.test(e.inputType)) bringBackOnTyping(); }, true);
 
   // Tap on a field: place first, then focus without the browser's own scroll
-  const focusPlaced = el => { placeFieldAboveKeyboard(el); el.focus({ preventScroll: true }); refreshEffortPanel(el); };
+  const focusPlaced = el => { kbLog('tap ' + el.id.replace('input-', '') + (document.activeElement === el ? ' (already focused)' : '')); placeFieldAboveKeyboard(el); el.focus({ preventScroll: true }); refreshEffortPanel(el); };
   let tap = null;
   document.addEventListener('touchstart', e => {
     cancelKeyboardScroll(); // a finger on the screen stops our animation

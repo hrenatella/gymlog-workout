@@ -49,15 +49,16 @@ function getDefaultDevSettings() {
     timerShortcutEnabled: false,       // ask the iOS Shortcuts app to send the end-of-rest notification
     timerShortcutName: 'Таймер отдыха', // name of that shortcut
     timerEndAt: 0,                     // when the running rest timer ends (ms), so it survives a reload
+    kbDebug: false,                    // on-screen log of the keyboard placement (diagnostics)
     timerSeconds: 120,                 // the chosen rest length
-    titleFontSize: 26,
+    titleFontSize: 24,
     goalFontSize: 13,
-    noteFontSize: 12,
-    navHeight: 40,
-    inputRowHeight: 62,
+    noteFontSize: 13,
+    navHeight: 57,
+    inputRowHeight: 50,
     tableRowHeight: 34,
-    topOffset: 14,
-    bottomOffset: 2
+    topOffset: 28,
+    bottomOffset: 8
   };
 }
 
