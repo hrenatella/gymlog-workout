@@ -9,7 +9,7 @@ function getSortedHistory(ex) {
 
 // Smart Draft Sets Initialization:
 // Resets ONLY when activeDate differs from last recorded date & draftDate (new day).
-// On reset: Set 1 uses planned workout (w, r, or both) if available, otherwise max weight from last workout.
+// On reset: Set 1 is filled only from the plan of the last workout (w, r, or both); without a plan the fields stay empty.
 // Plain data in, plain data out: no DOM and no clock (the date is a parameter).
 // Brings the exercise's draft to the state for `activeDate`. Returns true if anything changed.
 function syncDraftSets(ex, activeDate = getActiveDateISO()) {
@@ -57,20 +57,13 @@ function syncDraftSets(ex, activeDate = getActiveDateISO()) {
     }
   }
 
-  const prevSessions = sorted.filter(h => h.date !== activeDate);
-  const refSession = prevSessions.length > 0 ? prevSessions[prevSessions.length - 1].sets : [];
-  const maxLastWeight = refSession.length > 0
-    ? Math.max(...refSession.map(s => parseFloat(s.w) || 0))
-    : '';
-
   // Today's set count follows the template unless the user changed it on the card (+/- set)
   const targetCount = ex.draftSetsCustom
     ? Math.min(MAX_SETS, Math.max(1, ex.draftSets.length))
     : ex.setsCount;
   while (ex.draftSets.length < targetCount) {
-    const idx = ex.draftSets.length;
     ex.draftSets.push({
-      w: idx === 0 && maxLastWeight !== '' ? maxLastWeight : '',
+      w: '',
       r: '',
       mod: 'rir1'
     });

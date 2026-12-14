@@ -377,21 +377,54 @@ function renderWorkoutScreen() {
   });
 }
 
-// "Записать" while today's record of the open exercise does not exist yet, "Обновить запись" (another colour) once it does
+// Draft -> the stored form, to compare today's fields with what is in the history table
+function recordSignature(sets, plan) {
+  const norm = x => ({ w: x.w === '' || x.w === undefined ? '' : Number(x.w), r: x.r === '' || x.r === undefined ? '' : Number(x.r), t: x.rText || '', m: x.mod || 'rir1' });
+  return JSON.stringify({
+    sets: sets.map(norm),
+    plan: plan ? [norm(plan).w, norm(plan).r, norm(plan).t] : null
+  });
+}
+
+// Three states: nothing entered / entered but not saved -> "Записать" (grey / lime);
+// saved and fields equal the history -> grey "Записано"; saved but fields differ -> blue "Обновить запись"
 function updateRecordButtonUI() {
   const btn = document.getElementById('workout-record-btn');
   if (!btn) return;
   const id = getCurrentWorkoutExerciseId();
   const ex = id ? appState.exercises[id] : null;
   const today = getActiveDateISO();
-  const recorded = Boolean(ex && (ex.history || []).some(h => h.date === today));
-  btn.textContent = `${recorded ? 'Обновить запись' : 'Записать'} (${formatShortDate(today)})`;
-  btn.classList.toggle('bg-lime', !recorded);
-  btn.classList.toggle('text-black', !recorded);
-  btn.classList.toggle('shadow-lime/10', !recorded);
-  btn.classList.toggle('bg-iosBlue', recorded);
-  btn.classList.toggle('text-white', recorded);
-  btn.classList.toggle('shadow-iosBlue/20', recorded);
+  const entry = ex ? (ex.history || []).find(h => h.date === today) : null;
+  const drafts = ex && Array.isArray(ex.draftSets) ? ex.draftSets : [];
+  const hasData = drafts.some(s => s.w !== '' || s.r !== '');
+
+  let state;   // 'empty' | 'save' | 'saved' | 'update'
+  let label;
+  if (entry) {
+    const planNow = ex.planEnabled && ex.planSet && (ex.planSet.w !== '' || ex.planSet.r !== '') ? toRecordedSet(ex.planSet) : null;
+    const same = recordSignature(drafts.map(toRecordedSet), planNow) === recordSignature(entry.sets || [], ex.nextPlan || null);
+    state = same ? 'saved' : 'update';
+    label = same ? 'Записано' : 'Обновить запись';
+  } else {
+    state = hasData ? 'save' : 'empty';
+    label = 'Записать';
+  }
+  btn.textContent = `${label} (${formatShortDate(today)})`;
+  btn.disabled = state === 'empty' || state === 'saved';
+
+  const idle = btn.disabled;
+  btn.classList.toggle('bg-lime', state === 'save');
+  btn.classList.toggle('text-black', state === 'save');
+  btn.classList.toggle('shadow-lime/10', state === 'save');
+  btn.classList.toggle('bg-iosBlue', state === 'update');
+  btn.classList.toggle('text-white', state === 'update');
+  btn.classList.toggle('shadow-iosBlue/20', state === 'update');
+  btn.classList.toggle('bg-card', idle);
+  btn.classList.toggle('border', idle);
+  btn.classList.toggle('border-white/10', idle);
+  btn.classList.toggle('text-gray-500', idle);
+  btn.classList.toggle('shadow-lg', !idle);
+  btn.classList.toggle('active:scale-[0.98]', !idle);
 }
 
 function updatePlanButtonUI() {
@@ -451,9 +484,8 @@ function addDraftSet(exId) {
     showToast(`Максимум ${MAX_SETS} подходов`);
     return;
   }
-  const last = ex.draftSets[ex.draftSets.length - 1];
   ex.draftSets.push({
-    w: last && last.w !== '' ? last.w : '',
+    w: '',   // the weight is filled in when reps are typed (see autofillWeightFromPrev)
     r: '',
     mod: 'rir1'
   });
@@ -570,9 +602,32 @@ function handleWeightFocus(exId, setIdx) {
   if (currentSet && (currentSet.w === '' || currentSet.w === null) && prevSet && prevSet.w !== '') {
     currentSet.w = prevSet.w;
     saveState();
+    updateRecordButtonUI();
     const inputEl = document.getElementById(`input-w-${exId}-${setIdx}`);
     if (inputEl) inputEl.value = prevSet.w;
   }
+}
+
+// Max weight of the last workout before today (for the first row)
+function lastSessionMaxWeight(ex) {
+  const today = getActiveDateISO();
+  const prev = getSortedHistory(ex).filter(h => h.date !== today);
+  if (prev.length === 0) return '';
+  const max = Math.max(...(prev[prev.length - 1].sets || []).map(s => parseFloat(s.w) || 0));
+  return max > 0 ? max : '';
+}
+
+// Reps started in a row whose weight is empty: the weight comes from the previous row;
+// in the first row (nothing above) it is the max weight of the last workout
+function autofillWeightFromPrev(ex, setIdx) {
+  if (setIdx === 'plan') return;
+  const cur = ex.draftSets[setIdx];
+  if (!cur || cur.r === '' || (cur.w !== '' && cur.w !== null)) return;
+  const src = setIdx < 1 ? lastSessionMaxWeight(ex) : ex.draftSets[setIdx - 1].w;
+  if (src === '' || src === null || src === undefined) return;
+  cur.w = src;
+  const inputEl = document.getElementById(`input-w-${ex.id}-${setIdx}`);
+  if (inputEl) inputEl.value = src;
 }
 
 const POPOVER_DELAY_MS = 150;   // the popover under the +/- buttons appears this long after the tap
@@ -620,6 +675,7 @@ function selectRepModifier(exId, setIdx, modId) {
   if (!targetSet) return;
   targetSet.mod = modId;
   saveState();
+  updateRecordButtonUI();
 
   // Update input text color and preserve focus/keyboard on iOS
   const inputEl = document.getElementById(`input-r-${exId}-${setIdx}`);
@@ -659,11 +715,14 @@ function stepSetValue(exId, setIdx, field, delta) {
     const prevReps = setIdx !== 'plan' && setIdx > 0 ? parseInt(parseRepsInput(ex.draftSets[setIdx - 1].r).min, 10) : NaN;
     next = prevReps > 0 ? prevReps : (parseRangeLow(ex.repRange) || Math.max(0, delta));
   } else {
+    // Empty weight: the first tap puts the previous row's weight as is, without +/- the step
     const prevW = setIdx !== 'plan' && setIdx > 0 ? parseFloat(ex.draftSets[setIdx - 1].w) : NaN;
-    next = Math.max(0, round2((isNaN(prevW) ? 0 : prevW) + delta));
+    next = !isNaN(prevW) ? prevW : Math.max(0, delta);
   }
   targetSet[field] = next;
+  if (field === 'r') autofillWeightFromPrev(ex, setIdx);
   saveState();
+  updateRecordButtonUI();
 
   const inputEl = document.getElementById(`input-${field}-${exId}-${setIdx}`);
   if (inputEl) inputEl.value = next;
@@ -690,6 +749,7 @@ function updateSetValue(exId, setIdx, field, rawVal) {
 
   if (field === 'r') {
     targetSet.r = repsDraftValue(rawVal); // one number, or "8 7" for two (left / right)
+    autofillWeightFromPrev(ex, setIdx);
   } else if (rawVal === '') {
     targetSet[field] = '';
   } else {
@@ -697,6 +757,7 @@ function updateSetValue(exId, setIdx, field, rawVal) {
     targetSet[field] = isNaN(num) ? '' : Math.max(0, num);
   }
   saveState();
+  updateRecordButtonUI();
 }
 
 function handleSaveCurrentWorkoutClick() {
