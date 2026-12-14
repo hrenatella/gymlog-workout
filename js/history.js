@@ -1,11 +1,33 @@
 // GYM LOG: окно «Вся таблица»: история упражнения и удаление записи.
 // Обычный (не модульный) скрипт: общая глобальная область видимости, порядок загрузки задан в index.html.
 
+// The pencil icons of the rows are shown only while the "Изменить" button under the table is switched on
+let historyEditMode = false;
+
+function toggleHistoryEditMode() {
+  historyEditMode = !historyEditMode;
+  reopenHistoryModalKeepScroll(historyModalExId);
+}
+
+function updateHistoryEditToggle() {
+  const btn = document.getElementById('history-edit-toggle-btn');
+  if (!btn) return;
+  btn.textContent = historyEditMode ? 'Готово' : 'Изменить';
+  btn.classList.toggle('bg-iosBlue', historyEditMode);
+  btn.classList.toggle('border-iosBlue', historyEditMode);
+  btn.classList.toggle('bg-elevated', !historyEditMode);
+  btn.classList.toggle('border-white/10', !historyEditMode);
+}
+
+let historyModalExId = '';
+
 function openHistoryModal(exId) {
   const ex = appState.exercises[exId];
   if (!ex) return;
 
+  historyModalExId = exId;
   document.getElementById('history-modal-title').textContent = ex.name;
+  updateHistoryEditToggle();
   const sorted = getSortedHistory(ex);
 
   // Compute max columns across ALL recorded sessions so historical sets are never hidden
@@ -42,7 +64,7 @@ function openHistoryModal(exId) {
                 ${formatShortDate(session.date)}
               </td>
               ${cells}
-              <td style="height: var(--ui-table-row-h)" class="px-1.5 w-1 text-center">
+              ${historyEditMode ? `              <td style="height: var(--ui-table-row-h)" class="px-1.5 w-1 text-center">
                 <button type="button" aria-label="Изменить запись"
                   onclick="openHistoryEditModal('${ex.id}', '${session.date}')"
                   class="w-7 h-7 rounded-lg bg-iosBlue/15 text-iosBlue flex items-center justify-center active:scale-95 transition">
@@ -50,7 +72,7 @@ function openHistoryModal(exId) {
                     <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
                   </svg>
                 </button>
-              </td>
+              </td>` : ''}
             </tr>
           `;
     }).join('');
@@ -61,7 +83,7 @@ function openHistoryModal(exId) {
               <tr class="bg-elevated border-b border-white/15 text-[10px] uppercase tracking-wider text-gray-300">
                 <th class="py-2 px-2 w-1 whitespace-nowrap font-bold sticky left-0 bg-elevated">Дата</th>
                 ${colsArray.map(n => `<th class="py-2 px-2 text-center font-bold">Подх. ${n}</th>`).join('')}
-                <th class="py-2 px-1.5 w-1"></th>
+                ${historyEditMode ? '<th class="py-2 px-1.5 w-1"></th>' : ''}
               </tr>
             </thead>
             <tbody>
@@ -227,5 +249,6 @@ function confirmDeleteHistoryEntryFromEdit() {
 }
 
 function closeHistoryModal() {
+  historyEditMode = false; // the next opening starts with the icons hidden
   document.getElementById('history-modal').classList.add('hidden');
 }

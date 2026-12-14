@@ -16,34 +16,11 @@
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2" />
   <link rel="icon" type="image/png" href="icon-512.png" />
 
-  <!-- Tailwind CSS & Chart.js -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Chart.js: локальная копия (приложение работает без сети) -->
+  <script src="vendor/chart.umd.min.js"></script>
 
-  <!-- Google Fonts: Inter -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
-          },
-          colors: {
-            oled: '#000000',
-            card: '#1C1C1E',
-            elevated: '#2C2C2E',
-            lime: '#CCFF00',
-            iosBlue: '#0A84FF',
-          }
-        }
-      }
-    };
-  </script>
+  <!-- Шрифт Inter: локальные файлы -->
+  <link rel="stylesheet" href="css/fonts.css" />
 
   <style>
     :root {
@@ -190,6 +167,9 @@
       animation: popIn 0.16s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
   </style>
+
+  <!-- Tailwind: собранный css (см. tailwind.config.js). Подключён после стилей выше, как раньше в рантайме -->
+  <link rel="stylesheet" href="css/app.css?v=31" />
 </head>
 <body class="bg-oled text-white flex flex-col overflow-hidden">
 
@@ -452,9 +432,17 @@
         </button>
       </div>
 
-      <!-- Scrollable Full Table with Extra Bottom Padding for iPhone Corners -->
-      <div id="history-modal-scroll" class="overflow-auto flex-1 p-4 pb-16 nav-safe-bottom">
+      <!-- Scrollable Full Table -->
+      <div id="history-modal-scroll" class="overflow-auto flex-1 px-4 pt-4 pb-3">
         <div id="history-modal-table-wrap" class="overflow-x-auto rounded-2xl border border-white/10 bg-oled"></div>
+      </div>
+
+      <!-- Edit button: the bottom edge sits where the table used to end; extra space under it is for the iPhone corners -->
+      <div class="px-4 pb-16 nav-safe-bottom shrink-0">
+        <button id="history-edit-toggle-btn" type="button" onclick="toggleHistoryEditMode()"
+          class="w-full h-12 rounded-2xl bg-elevated border border-white/10 text-white font-bold text-sm active:scale-[0.98] transition">
+          Изменить
+        </button>
       </div>
     </div>
   </div>
@@ -757,19 +745,19 @@
     window.__missingFiles = [];
     function reportMissingFile(name) { window.__missingFiles.push(name); }
   </script>
-  <script src="js/config.js?v=30" onerror="reportMissingFile('js/config.js')"></script>
-  <script src="js/utils.js?v=30" onerror="reportMissingFile('js/utils.js')"></script>
-  <script src="js/storage.js?v=30" onerror="reportMissingFile('js/storage.js')"></script>
-  <script src="js/logic.js?v=30" onerror="reportMissingFile('js/logic.js')"></script>
-  <script src="js/ui.js?v=30" onerror="reportMissingFile('js/ui.js')"></script>
-  <script src="js/timer.js?v=30" onerror="reportMissingFile('js/timer.js')"></script>
-  <script src="js/workout.js?v=30" onerror="reportMissingFile('js/workout.js')"></script>
-  <script src="js/keyboard.js?v=30" onerror="reportMissingFile('js/keyboard.js')"></script>
-  <script src="js/history.js?v=30" onerror="reportMissingFile('js/history.js')"></script>
-  <script src="js/charts.js?v=30" onerror="reportMissingFile('js/charts.js')"></script>
-  <script src="js/programs.js?v=30" onerror="reportMissingFile('js/programs.js')"></script>
-  <script src="js/settings.js?v=30" onerror="reportMissingFile('js/settings.js')"></script>
-  <script src="js/app.js?v=30" onerror="reportMissingFile('js/app.js')"></script>
+  <script src="js/config.js?v=31" onerror="reportMissingFile('js/config.js')"></script>
+  <script src="js/utils.js?v=31" onerror="reportMissingFile('js/utils.js')"></script>
+  <script src="js/storage.js?v=31" onerror="reportMissingFile('js/storage.js')"></script>
+  <script src="js/logic.js?v=31" onerror="reportMissingFile('js/logic.js')"></script>
+  <script src="js/ui.js?v=31" onerror="reportMissingFile('js/ui.js')"></script>
+  <script src="js/timer.js?v=31" onerror="reportMissingFile('js/timer.js')"></script>
+  <script src="js/workout.js?v=31" onerror="reportMissingFile('js/workout.js')"></script>
+  <script src="js/keyboard.js?v=31" onerror="reportMissingFile('js/keyboard.js')"></script>
+  <script src="js/history.js?v=31" onerror="reportMissingFile('js/history.js')"></script>
+  <script src="js/charts.js?v=31" onerror="reportMissingFile('js/charts.js')"></script>
+  <script src="js/programs.js?v=31" onerror="reportMissingFile('js/programs.js')"></script>
+  <script src="js/settings.js?v=31" onerror="reportMissingFile('js/settings.js')"></script>
+  <script src="js/app.js?v=31" onerror="reportMissingFile('js/app.js')"></script>
   <script>
     if (window.__missingFiles.length) {
       document.body.insertAdjacentHTML('afterbegin',

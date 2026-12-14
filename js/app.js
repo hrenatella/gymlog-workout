@@ -16,3 +16,15 @@ window.addEventListener('DOMContentLoaded', async () => {
   restoreTimerState();
   renderWorkoutScreen();
 });
+
+// Offline mode: the service worker keeps all files of the app in its cache
+if ('serviceWorker' in navigator) {
+  const hadController = Boolean(navigator.serviceWorker.controller);
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(e => console.error('Service worker не зарегистрирован:', e));
+  });
+  // A new version has been downloaded and took over: it is used from the next launch
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadController) showToast('Обновление загружено: перезапустите приложение');
+  });
+}
