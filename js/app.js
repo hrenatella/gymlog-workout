@@ -15,6 +15,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   applyDevSettingsToCSS();
   restoreTimerState();
   renderWorkoutScreen();
+  maybeShowBackupReminder();
 });
 
 // Offline mode: the service worker keeps all files of the app in its cache

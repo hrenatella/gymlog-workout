@@ -1,7 +1,7 @@
 // GYM LOG: service worker. Кладёт все файлы приложения в кэш при первом открытии и потом отдаёт их без сети.
 // ВАЖНО: при каждой выкладке новой версии меняйте VERSION (то же число, что ?v= в index.html).
 // Новая версия скачивается в фоне и включается при следующем запуске приложения. Данные (IndexedDB) не затрагиваются.
-const VERSION = '34';
+const VERSION = '36';
 const CACHE = `gymlog-${VERSION}`;
 
 const FILES = [
@@ -25,6 +25,8 @@ const FILES = [
   'js/keyboard.js',
   'js/history.js',
   'js/charts.js',
+  'js/volume.js',
+  'js/calendar.js',
   'js/programs.js',
   'js/settings.js',
   'js/app.js'

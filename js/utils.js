@@ -24,6 +24,32 @@ function getActiveDateISO() {
   return getTodayISO();
 }
 
+// "2026-12-14" -> a local Date at midnight
+function isoToDate(iso) {
+  const [y, m, d] = String(iso).split('-').map(Number);
+  return new Date(y, (m || 1) - 1, d || 1);
+}
+
+function addDaysISO(iso, days) {
+  const d = isoToDate(iso);
+  d.setDate(d.getDate() + days);
+  return dateToISO(d);
+}
+
+// Monday of the week of the given day (the week is Monday-Sunday)
+function getMondayISO(iso) {
+  const d = isoToDate(iso);
+  const back = (d.getDay() + 6) % 7;
+  d.setDate(d.getDate() - back);
+  return dateToISO(d);
+}
+
+// "14 декабря, пн"
+function formatLongDate(iso) {
+  const d = isoToDate(iso);
+  return `${d.getDate()} ${MONTH_NAMES_GEN[d.getMonth()]}, ${WEEKDAY_SHORT[(d.getDay() + 6) % 7].toLowerCase()}`;
+}
+
 // Unique id that does not depend on the clock: two items created in the same millisecond cannot clash
 function generateId(prefix) {
   const uuid = (typeof crypto !== 'undefined' && crypto.randomUUID)

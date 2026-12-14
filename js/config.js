@@ -45,6 +45,7 @@ function getDefaultDevSettings() {
   return {
     showGear: false,
     lastBackupAt: 0,
+    backupRemindedAt: 0,               // when the reminder to save a copy was last shown (ms)
     timerAlertText: 'Отдых окончен! Пора на следующий подход',
     timerShortcutEnabled: false,       // ask the iOS Shortcuts app to send the end-of-rest notification
     timerShortcutName: 'Таймер отдыха', // name of that shortcut
@@ -77,4 +78,28 @@ const SAVE_DEBOUNCE_MS = 400;
 // Periods are counted back from TODAY (not from the last workout)
 const PERIOD_DAYS = { '1m': 30, '3m': 90, '6m': 180, '1y': 365 };
 
-const BACKUP_STALE_DAYS = 14;
+// A copy older than this is "stale": the yellow dot over the plan button lights up and a reminder shows up once per this period
+const BACKUP_STALE_DAYS = 30;
+
+// Muscle groups of an exercise (for the weekly volume); an exercise without a group counts as "Без группы"
+const MUSCLE_GROUPS = [
+  { id: 'chest', label: 'Грудь' },
+  { id: 'back', label: 'Спина' },
+  { id: 'shoulders', label: 'Плечи' },
+  { id: 'biceps', label: 'Бицепс' },
+  { id: 'triceps', label: 'Трицепс' },
+  { id: 'legs', label: 'Ноги' },
+  { id: 'glutes', label: 'Ягодицы' },
+  { id: 'core', label: 'Пресс' },
+  { id: 'other', label: 'Другое' }
+];
+const NO_MUSCLE_LABEL = 'Без группы';
+
+function getMuscleLabel(id) {
+  const m = MUSCLE_GROUPS.find(g => g.id === id);
+  return m ? m.label : NO_MUSCLE_LABEL;
+}
+
+const MONTH_NAMES = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
+const MONTH_NAMES_GEN = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+const WEEKDAY_SHORT = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];

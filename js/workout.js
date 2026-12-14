@@ -47,6 +47,14 @@ function handleSplitChange(newSplitId) {
   renderWorkoutScreen();
 }
 
+// A small speech-bubble button next to a date: the day has a note
+function noteIconHTML(exId, date) {
+  return `<button type="button" aria-label="Заметка за этот день" onclick="openNoteView('${exId}', '${date}')"
+    class="inline-flex w-5 h-5 -my-1 items-center justify-center align-middle text-lime active:opacity-60">
+    <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h8M8 14h5m-9 6l2.6-3H18a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v14z" /></svg>
+  </button>`;
+}
+
 function renderExerciseSlideHTML(ex) {
   const baseTitleSize = appState.devSettings.titleFontSize || 26;
   const stepW = getStepW(ex);
@@ -92,7 +100,7 @@ function renderExerciseSlideHTML(ex) {
       return `
               <tr class="border-t border-white/10">
                 <td style="height: var(--ui-table-row-h)" class="px-1.5 w-1 text-xs font-bold text-gray-400 font-mono whitespace-nowrap sticky left-0 bg-oled">
-                  ${formatShortDate(session.date)}
+                  ${formatShortDate(session.date)}${session.note ? noteIconHTML(ex.id, session.date) : ''}
                 </td>
                 ${cells}
               </tr>
@@ -217,6 +225,15 @@ function renderExerciseSlideHTML(ex) {
           `;
   }
 
+  // Note of the previous workout (accent colour; swipe it left / right to dismiss)
+  const prevSession = [...sortedHistory].reverse().find(h => h.date !== getActiveDateISO());
+  const pastNoteHTML = prevSession && prevSession.note && ex.noteDismissed !== prevSession.date ? `
+              <div data-past-note="${ex.id}" data-note-date="${prevSession.date}" style="touch-action: pan-y; user-select: none; -webkit-user-select: none"
+                class="mt-2.5 rounded-2xl border border-dashed border-lime/40 bg-lime/[0.06] px-3 py-2">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-lime/80">Прошлая тренировка · ${formatShortDate(prevSession.date)}</div>
+                <div style="font-size: var(--ui-note-size)" class="mt-0.5 text-lime/90 leading-normal whitespace-pre-wrap break-words">${escapeHTML(prevSession.note)}</div>
+              </div>` : '';
+
   return `
           <section data-ex-id="${ex.id}" class="swipe-slide h-full overflow-y-hidden px-3.5 pt-2 pb-16">
             <div class="exercise-card-box bg-card border border-white/10 rounded-3xl p-3.5 shadow-xl flex flex-col">
@@ -281,6 +298,8 @@ function renderExerciseSlideHTML(ex) {
                 </table>
               </div>
 
+              ${pastNoteHTML}
+
               <!-- Today's Input Section (Card Ends Right After Last Row) -->
               <div class="mt-2.5 space-y-2">
                 <!-- Set count stepper, today only (the template in "Программы" is not changed) -->
@@ -301,6 +320,15 @@ function renderExerciseSlideHTML(ex) {
                 ${planInputRowHTML}
               </div>
 
+            </div>
+
+            <!-- Note of today for this exercise: its own container under the card -->
+            <div data-day-note-box class="mt-2.5 rounded-2xl border border-dashed border-white/15 bg-white/[0.02] px-3 py-2">
+              <textarea rows="1" maxlength="500" placeholder="Заметка за сегодня…"
+                ontouchstart="this.style.fontSize='16px'"
+                onfocus="requestAnimationFrame(() => { this.style.fontSize=''; autoResizeTextarea(this); })"
+                oninput="autoResizeTextarea(this); updateDayNote('${ex.id}', this.value); updateSlideScrollLock()"
+                class="auto-grow-note block w-full bg-transparent text-gray-300 placeholder-gray-500 focus:outline-none resize-none leading-normal overflow-hidden">${escapeHTML(ex.draftNote || '')}</textarea>
             </div>
           </section>
         `;
@@ -402,7 +430,8 @@ function updateRecordButtonUI() {
   let label;
   if (entry) {
     const planNow = ex.planEnabled && ex.planSet && (ex.planSet.w !== '' || ex.planSet.r !== '') ? toRecordedSet(ex.planSet) : null;
-    const same = recordSignature(drafts.map(toRecordedSet), planNow) === recordSignature(entry.sets || [], ex.nextPlan || null);
+    const same = recordSignature(drafts.map(toRecordedSet), planNow) === recordSignature(entry.sets || [], ex.nextPlan || null)
+      && (entry.note || '') === (ex.draftNote || '').trim();
     state = same ? 'saved' : 'update';
     label = same ? 'Записано' : 'Обновить запись';
   } else {
@@ -429,6 +458,7 @@ function updateRecordButtonUI() {
 
 function updatePlanButtonUI() {
   updateRecordButtonUI();
+  updateBackupDot();
   const planBtn = document.getElementById('workout-plan-btn');
   if (!planBtn) return;
   const split = getActiveSplit();
@@ -539,7 +569,9 @@ function updateSlideScrollLock() {
     const card = slide.querySelector('.exercise-card-box');
     if (!card) return;
     // Enable vertical scroll ONLY when the card extends behind the Record button area
-    const needsScroll = (card.offsetHeight + barReserve + 12) > slide.clientHeight;
+    const noteBox = slide.querySelector('[data-day-note-box]');
+    const extra = noteBox ? noteBox.offsetHeight + 10 : 0;   // the note container under the card (+ its gap)
+    const needsScroll = (card.offsetHeight + extra + barReserve + 12) > slide.clientHeight;
     slide.classList.toggle('overflow-y-auto', needsScroll);
     slide.classList.toggle('overflow-y-hidden', !needsScroll);
   });
@@ -592,6 +624,72 @@ function updateExerciseNotes(exId, val) {
   saveState();
   showToast('Заметка сохранена');
 }
+
+// The note of today for this exercise: part of the draft, goes to the history with "Записать"
+function updateDayNote(exId, val) {
+  const ex = appState.exercises[exId];
+  if (!ex) return;
+  ex.draftNote = val;
+  saveState();
+  updateRecordButtonUI();
+}
+
+// The note of the previous workout is dismissed for good (the next workout's note shows up again)
+function dismissPastNote(exId, date) {
+  const ex = appState.exercises[exId];
+  if (!ex) return;
+  ex.noteDismissed = date;
+  saveState();
+  const el = document.querySelector(`[data-past-note="${exId}"]`);
+  if (el) el.remove();
+  requestAnimationFrame(() => { updateSlideScrollLock(); updateTableScrollContainment(); });
+}
+
+// Swipe the note away: it follows the finger, past a threshold it flies out and is gone
+(function setupPastNoteSwipe() {
+  const THRESHOLD_PX = 80;
+  let drag = null;
+  document.addEventListener('pointerdown', e => {
+    const el = e.target.closest && e.target.closest('[data-past-note]');
+    if (!el || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    drag = { el, id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, active: false };
+  });
+  document.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x;
+    const dy = e.clientY - drag.y;
+    if (!drag.active) {
+      if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+        drag.active = true;
+        drag.el.style.transition = 'none';
+        try { drag.el.setPointerCapture(e.pointerId); } catch (err) {}
+      } else return;
+    }
+    drag.dx = dx;
+    drag.el.style.transform = `translateX(${dx}px)`;
+    drag.el.style.opacity = String(Math.max(0.25, 1 - Math.abs(dx) / 260));
+  });
+  const finish = e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const { el, dx, active } = drag;
+    drag = null;
+    if (!active) return;
+    if (e.type === 'pointerup' && Math.abs(dx) > THRESHOLD_PX) {
+      el.style.transition = 'transform 0.18s ease-out, opacity 0.18s ease-out';
+      el.style.transform = `translateX(${dx > 0 ? window.innerWidth : -window.innerWidth}px)`;
+      el.style.opacity = '0';
+      const exId = el.dataset.pastNote;
+      const date = el.dataset.noteDate;
+      setTimeout(() => dismissPastNote(exId, date), 190);
+    } else {
+      el.style.transition = 'transform 0.18s ease-out, opacity 0.18s ease-out';
+      el.style.transform = '';
+      el.style.opacity = '';
+    }
+  };
+  document.addEventListener('pointerup', finish);
+  document.addEventListener('pointercancel', finish);
+})();
 
 // Focus on Set 2+ weight copies previous set's weight if current is empty
 function handleWeightFocus(exId, setIdx) {
@@ -801,12 +899,13 @@ function commitWorkoutSession(exId, targetDate) {
   const ex = appState.exercises[exId];
   const setsCopy = ex.draftSets.map(s => toRecordedSet(s));
 
+  const note = (ex.draftNote || '').trim();
   const existingIdx = ex.history.findIndex(h => h.date === targetDate);
-  if (existingIdx !== -1) {
-    ex.history[existingIdx].sets = setsCopy;
-  } else {
-    ex.history.push({ date: targetDate, sets: setsCopy });
-  }
+  const record = existingIdx !== -1 ? ex.history[existingIdx] : { date: targetDate, sets: setsCopy };
+  record.sets = setsCopy;
+  if (note) record.note = note; else delete record.note;
+  if (existingIdx === -1) ex.history.push(record);
+  ex.draftNote = note;
   ex.history.sort((a, b) => a.date.localeCompare(b.date));
 
   // Keep today's fields intact until the next day; save planned set if enabled

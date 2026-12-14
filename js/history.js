@@ -61,7 +61,7 @@ function openHistoryModal(exId) {
       return `
             <tr class="border-t border-white/10">
               <td style="height: var(--ui-table-row-h)" class="px-2 w-1 whitespace-nowrap text-xs font-bold text-gray-300 font-mono sticky left-0 bg-oled">
-                ${formatShortDate(session.date)}
+                ${formatShortDate(session.date)}${session.note ? noteIconHTML(ex.id, session.date) : ''}
               </td>
               ${cells}
               ${historyEditMode ? `              <td style="height: var(--ui-table-row-h)" class="px-1.5 w-1 text-center">
@@ -112,6 +112,14 @@ function reopenHistoryModalKeepScroll(exId) {
   }
 }
 
+// The records of an exercise changed: every screen that shows them follows
+function afterHistoryChanged(exId) {
+  const historyOpen = !document.getElementById('history-modal').classList.contains('hidden');
+  if (historyOpen && historyModalExId === exId) reopenHistoryModalKeepScroll(exId);
+  refreshExerciseSlide(exId);
+  refreshStatsViews();
+}
+
 function confirmDeleteHistoryEntry(exId, date) {
   const ex = appState.exercises[exId];
   if (!ex) return;
@@ -120,14 +128,13 @@ function confirmDeleteHistoryEntry(exId, date) {
     saveState();
     flushSave();
     closeHistoryEditModal();
-    reopenHistoryModalKeepScroll(exId);
-    refreshExerciseSlide(exId);
+    afterHistoryChanged(exId);
     showToast(`Запись за ${formatShortDate(date)} удалена`);
   });
 }
 
 // ---- Editing one record: a working copy of its sets, applied only by "Сохранить" ----
-let historyEdit = null; // { exId, date, sets: [{ w, r, mod }] } (w and r are the texts of the fields)
+let historyEdit = null; // { exId, date, note, sets: [{ w, r, mod }] } (w and r are the texts of the fields)
 
 function openHistoryEditModal(exId, date) {
   const ex = appState.exercises[exId];
@@ -136,6 +143,7 @@ function openHistoryEditModal(exId, date) {
   historyEdit = {
     exId,
     date,
+    note: session.note || '',
     sets: (session.sets || []).map(s => ({
       w: s.w === undefined || s.w === null ? '' : String(s.w),
       r: String(repsDraftValue(s.rText || s.r)),
@@ -146,6 +154,8 @@ function openHistoryEditModal(exId, date) {
   document.getElementById('history-edit-date').textContent = `Изменить запись · ${formatShortDate(date)}`;
   document.getElementById('history-edit-title').textContent = ex.name;
   renderHistoryEditRows();
+  const noteEl = document.getElementById('history-edit-note');
+  noteEl.value = historyEdit.note;
   document.getElementById('history-edit-modal').classList.remove('hidden');
 }
 
@@ -173,6 +183,10 @@ function renderHistoryEditRows() {
       </div>`;
   }).join('');
   document.getElementById('history-edit-add-btn').disabled = historyEdit.sets.length >= MAX_SETS;
+}
+
+function historyEditNoteInput(el) {
+  if (historyEdit) historyEdit.note = el.value;
 }
 
 function historyEditInput(i, field, el) {
@@ -227,7 +241,10 @@ function saveHistoryEdit() {
   }
 
   session.sets = sets;
+  const note = (historyEdit.note || '').trim();
+  if (note) session.note = note; else delete session.note;
   if (date === getActiveDateISO()) {
+    ex.draftNote = note;
     // today's record: the fields of the workout card follow it (otherwise "Обновить запись" would put the old numbers back)
     ex.draftSets = sets.map(s => ({
       w: s.w,
@@ -239,8 +256,7 @@ function saveHistoryEdit() {
   saveState();
   flushSave();
   closeHistoryEditModal();
-  reopenHistoryModalKeepScroll(exId);
-  refreshExerciseSlide(exId);
+  afterHistoryChanged(exId);
   showToast(`Запись за ${formatShortDate(date)} изменена`);
 }
 
@@ -251,4 +267,19 @@ function confirmDeleteHistoryEntryFromEdit() {
 function closeHistoryModal() {
   historyEditMode = false; // the next opening starts with the icons hidden
   document.getElementById('history-modal').classList.add('hidden');
+}
+
+// ---- The note of one day (from the icon in the tables) ----
+function openNoteView(exId, date) {
+  const ex = appState.exercises[exId];
+  const session = ex && (ex.history || []).find(h => h.date === date);
+  if (!session || !session.note) return;
+  document.getElementById('note-view-meta').textContent = `Заметка · ${formatShortDate(date)}`;
+  document.getElementById('note-view-title').textContent = ex.name;
+  document.getElementById('note-view-text').textContent = session.note;
+  document.getElementById('note-view-modal').classList.remove('hidden');
+}
+
+function closeNoteView() {
+  document.getElementById('note-view-modal').classList.add('hidden');
 }

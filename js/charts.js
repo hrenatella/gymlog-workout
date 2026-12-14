@@ -1,6 +1,23 @@
 // GYM LOG: экран графиков.
 // Обычный (не модульный) скрипт: общая глобальная область видимости, порядок загрузки задан в index.html.
 
+// Which screen of the Charts tab is open: 'exercise' | 'volume' | 'calendar'
+let chartsMode = 'exercise';
+
+function setChartsMode(mode) {
+  chartsMode = mode;
+  ['exercise', 'volume', 'calendar'].forEach(m => {
+    document.getElementById(`charts-view-${m}`).classList.toggle('hidden', m !== mode);
+    const btn = document.getElementById(`charts-mode-${m}`);
+    btn.classList.toggle('bg-elevated', m === mode);
+    btn.classList.toggle('text-white', m === mode);
+    btn.classList.toggle('text-gray-400', m !== mode);
+  });
+  if (mode === 'volume') renderVolumeView();
+  else if (mode === 'calendar') renderCalendarView();
+  else initChartsScreen(getCurrentWorkoutExerciseId());
+}
+
 let activeChartMetric = 'maxWeight';
 
 let activeChartPeriod = 'all';
@@ -19,6 +36,8 @@ let selectedChartPointIndex = -1;
 
 // preferredExId: when the tab is opened, the chart shows the exercise that is open in the workout tab
 function initChartsScreen(preferredExId) {
+  if (chartsMode === 'volume') { renderVolumeView(); return; }
+  if (chartsMode === 'calendar') { renderCalendarView(); return; }
   const select = document.getElementById('chart-exercise-select');
   const allExercises = sortExercisesBySplitOrder(Object.values(appState.exercises), appState.splits);
 
@@ -154,6 +173,11 @@ function selectChartPoint(idx, triggerHaptic = false) {
             </div>
           `;
     }).join('');
+    const noteEl = document.getElementById('chart-detail-note');
+    if (noteEl) {
+      noteEl.textContent = session.note || '';
+      noteEl.classList.toggle('hidden', !session.note);
+    }
   }
 
   if (chartInstance) {

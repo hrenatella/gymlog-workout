@@ -13,7 +13,7 @@ function getSortedHistory(ex) {
 // Plain data in, plain data out: no DOM and no clock (the date is a parameter).
 // Brings the exercise's draft to the state for `activeDate`. Returns true if anything changed.
 function syncDraftSets(ex, activeDate = getActiveDateISO()) {
-  const draftSnapshot = () => JSON.stringify([ex.draftSets, ex.draftDate, ex.draftSetsCustom, ex.planSet, ex.planEnabled, ex.nextPlan]);
+  const draftSnapshot = () => JSON.stringify([ex.draftSets, ex.draftDate, ex.draftSetsCustom, ex.planSet, ex.planEnabled, ex.nextPlan, ex.draftNote]);
   const before = draftSnapshot();
 
   if (!Array.isArray(ex.draftSets)) ex.draftSets = [];
@@ -30,6 +30,7 @@ function syncDraftSets(ex, activeDate = getActiveDateISO()) {
     ex.draftSets = [];
     ex.draftSetsCustom = false; // a new day starts from the template set count
     ex.draftDate = activeDate;
+    ex.draftNote = '';          // the note of the day belongs to that day
 
     const plan = (ex.nextPlan && (ex.nextPlan.w !== '' || ex.nextPlan.r !== ''))
       ? ex.nextPlan
@@ -55,7 +56,9 @@ function syncDraftSets(ex, activeDate = getActiveDateISO()) {
       }));
       ex.draftSetsCustom = ex.draftSets.length !== ex.setsCount;
     }
+    if (isLastSessionToday && !ex.draftNote) ex.draftNote = lastSession.note || '';
   }
+  if (typeof ex.draftNote !== 'string') ex.draftNote = '';
 
   // Today's set count follows the template unless the user changed it on the card (+/- set)
   const targetCount = ex.draftSetsCustom
@@ -220,4 +223,80 @@ function getBackupStatus() {
   const days = getDaysSince(ts);
   const when = days <= 0 ? 'сегодня' : days === 1 ? 'вчера' : `${days} дн. назад`;
   return { text: `Последняя копия: ${when}`, stale: days >= BACKUP_STALE_DAYS };
+}
+
+// The dot over the plan button: there is something to lose and the last copy is older than a month (or there is none)
+function isBackupDue() {
+  const hasData = Object.values(appState.exercises || {}).some(ex => (ex.history || []).length > 0);
+  return hasData && getBackupStatus().stale;
+}
+
+// The reminder: the copy is due and the reminder has not been shown during the last BACKUP_STALE_DAYS days
+function shouldShowBackupReminder(now = Date.now()) {
+  if (!isBackupDue()) return false;
+  const shown = (appState.devSettings && appState.devSettings.backupRemindedAt) || 0;
+  return !shown || now - shown >= BACKUP_STALE_DAYS * 86400000;
+}
+
+// ---- Statistics: weekly volume by muscle group, workout calendar ----
+
+// A set that counts as work: it has reps
+function isWorkSet(s) {
+  return (parseInt(s && s.r, 10) || 0) > 0;
+}
+
+// { muscleId | '': value } for the days fromISO..toISO inclusive. metric 'sets' (sets with reps) or 'tonnage' (kg x reps)
+function computeVolumeByMuscle(exercises, fromISO, toISO, metric) {
+  const out = {};
+  exercises.forEach(ex => {
+    const key = ex.muscle || '';
+    (ex.history || []).forEach(h => {
+      if (h.date < fromISO || h.date > toISO) return;
+      const sets = (h.sets || []).filter(isWorkSet);
+      const val = metric === 'tonnage'
+        ? sets.reduce((acc, s) => acc + (parseFloat(s.w) || 0) * parseInt(s.r, 10), 0)
+        : sets.length;
+      if (val > 0) out[key] = (out[key] || 0) + val;
+    });
+  });
+  if (metric === 'tonnage') Object.keys(out).forEach(k => { out[k] = Math.round(out[k]); });
+  return out;
+}
+
+function sumValues(obj) {
+  return Object.values(obj).reduce((a, b) => a + b, 0);
+}
+
+// Monday of the earliest recorded week (or null without any record)
+function getEarliestWorkoutMonday(exercises) {
+  let min = null;
+  exercises.forEach(ex => (ex.history || []).forEach(h => {
+    if (h.date && (min === null || h.date < min)) min = h.date;
+  }));
+  return min ? getMondayISO(min) : null;
+}
+
+// { 'YYYY-MM-DD': { sets, items: [{ ex, session }] } } for every day with at least one recorded set
+function getWorkoutDays(exercises) {
+  const days = {};
+  exercises.forEach(ex => (ex.history || []).forEach(h => {
+    const real = (h.sets || []).filter(s => (s.w !== '' && s.w !== undefined && s.w !== null) || (s.r !== '' && s.r !== undefined && s.r !== null));
+    if (real.length === 0) return;
+    const day = days[h.date] || (days[h.date] = { sets: 0, items: [] });
+    day.sets += real.length;
+    day.items.push({ ex, session: h });
+  }));
+  return days;
+}
+
+// The longest run of consecutive weeks (Monday-Sunday) that have at least one workout
+function getBestWeekStreak(dayMap) {
+  const weeks = [...new Set(Object.keys(dayMap).map(getMondayISO))].sort();
+  let best = 0;
+  let run = 0;
+  weeks.forEach((w, i) => {
+    run = i > 0 && addDaysISO(weeks[i - 1], 7) === w ? run + 1 : 1;
+    if (run > best) best = run;
+  });
+  return best;
 }

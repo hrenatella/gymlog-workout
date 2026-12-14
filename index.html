@@ -169,7 +169,7 @@
   </style>
 
   <!-- Tailwind: собранный css (см. tailwind.config.js). Подключён после стилей выше, как раньше в рантайме -->
-  <link rel="stylesheet" href="css/app.css?v=34" />
+  <link rel="stylesheet" href="css/app.css?v=36" />
 </head>
 <body class="bg-oled text-white flex flex-col overflow-hidden">
 
@@ -248,12 +248,19 @@
         class="pointer-events-auto flex-1 h-12 rounded-2xl bg-lime text-black font-extrabold text-sm tracking-wide flex items-center justify-center active:scale-[0.98] transition shadow-lg shadow-lime/10">
         Записать
       </button>
-      <button id="workout-plan-btn" type="button" onclick="toggleCurrentExercisePlan()" aria-label="План на следующую тренировку"
-        class="pointer-events-auto shrink-0 w-12 h-12 rounded-2xl bg-card/90 backdrop-blur-md border border-white/15 text-gray-300 flex items-center justify-center active:scale-95 transition">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-        </svg>
-      </button>
+      <div class="relative shrink-0">
+        <button id="workout-plan-btn" type="button" onclick="toggleCurrentExercisePlan()" aria-label="План на следующую тренировку"
+          class="pointer-events-auto shrink-0 w-12 h-12 rounded-2xl bg-card/90 backdrop-blur-md border border-white/15 text-gray-300 flex items-center justify-center active:scale-95 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+        </button>
+        <!-- Yellow dot: the copy of the data is a month old (tap = reminder) -->
+        <button id="backup-dot" type="button" onclick="openBackupReminder()" aria-label="Пора сохранить резервную копию"
+          class="hidden pointer-events-auto absolute -top-3 -right-3 w-7 h-7 flex items-center justify-center">
+          <span class="block w-3 h-3 rounded-full bg-amber-400 ring-2 ring-black"></span>
+        </button>
+      </div>
     </div>
   </div>
 
@@ -261,6 +268,14 @@
        TAB 2: ГРАФИКИ (WORKING CHARTS SCREEN)
   ====================================================================== -->
   <div id="tab-charts" class="hidden flex-1 min-h-0 flex flex-col h-full overflow-y-auto header-safe-top px-4 pb-28">
+    <!-- Mode: one exercise / weekly volume / workout calendar -->
+    <div class="grid grid-cols-3 gap-1.5 bg-card p-1 rounded-2xl border border-white/10 mt-1 mb-1 shrink-0">
+      <button onclick="setChartsMode('exercise')" id="charts-mode-exercise" class="py-2 rounded-xl text-xs font-bold bg-elevated text-white transition">Упражнение</button>
+      <button onclick="setChartsMode('volume')" id="charts-mode-volume" class="py-2 rounded-xl text-xs font-bold text-gray-400 transition">Объём</button>
+      <button onclick="setChartsMode('calendar')" id="charts-mode-calendar" class="py-2 rounded-xl text-xs font-bold text-gray-400 transition">Календарь</button>
+    </div>
+
+    <div id="charts-view-exercise" class="flex-1 flex flex-col">
     <!-- Swipeable Top Zone for Quick Exercise Switching -->
     <div id="charts-swipe-zone" class="touch-pan-y">
       <div class="flex items-center justify-between py-2">
@@ -346,7 +361,21 @@
         </div>
       </div>
       <div id="chart-detail-sets" class="grid grid-cols-3 gap-2"></div>
+      <div id="chart-detail-note" class="hidden mt-2 rounded-xl border border-dashed border-lime/40 bg-lime/5 px-2.5 py-1.5 text-xs text-lime/90 whitespace-pre-wrap break-words"></div>
     </div>
+    </div>
+    </div>
+
+    <!-- Weekly volume by muscle group (swipe left / right: another week) -->
+    <div id="charts-view-volume" class="hidden flex-1 flex flex-col touch-pan-y">
+      <div id="volume-content"></div>
+      <div class="flex-1 min-h-[120px]"></div>
+    </div>
+
+    <!-- Workout calendar (swipe left / right: another month) -->
+    <div id="charts-view-calendar" class="hidden flex-1 flex flex-col touch-pan-y">
+      <div id="calendar-content"></div>
+      <div class="flex-1 min-h-[120px]"></div>
     </div>
   </div>
 
@@ -417,6 +446,23 @@
   </nav>
 
   <!-- =====================================================================
+       MODAL 0: ONE DAY OF THE WORKOUT CALENDAR
+  ====================================================================== -->
+  <div id="calendar-day-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex flex-col justify-end" onclick="if (event.target === this) closeCalendarDay()">
+    <div class="bg-card border-t border-white/15 rounded-t-3xl max-h-[88vh] flex flex-col">
+      <div class="flex items-center justify-between px-5 py-3.5 border-b border-white/10 shrink-0">
+        <div class="min-w-0 pr-3">
+          <div class="text-[10px] uppercase tracking-wider text-lime font-bold">Тренировка</div>
+          <h3 id="calendar-day-title" class="text-base font-extrabold text-white truncate">—</h3>
+        </div>
+        <button onclick="closeCalendarDay()" aria-label="Закрыть"
+          class="w-8 h-8 rounded-full bg-elevated text-gray-300 flex items-center justify-center shrink-0">✕</button>
+      </div>
+      <div id="calendar-day-body" class="overflow-auto flex-1 px-4 pt-4 pb-16 nav-safe-bottom space-y-3"></div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
        MODAL 1: FULL HISTORY TABLE FOR AN EXERCISE
   ====================================================================== -->
   <div id="history-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex flex-col justify-end">
@@ -469,6 +515,9 @@
           class="mt-3 w-full h-10 rounded-xl border border-dashed border-white/20 text-sm font-semibold text-lime disabled:opacity-30 active:bg-white/5 transition">
           + Подход
         </button>
+        <textarea id="history-edit-note" rows="2" placeholder="Заметка за этот день…" maxlength="500"
+          oninput="historyEditNoteInput(this)"
+          class="mt-3 w-full resize-none rounded-xl border border-dashed border-white/20 bg-white/[0.03] px-3 py-2 text-gray-200 placeholder-gray-500 focus:outline-none focus:border-white/40"></textarea>
         <div class="flex gap-2.5 mt-4 pb-5">
           <button type="button" onclick="confirmDeleteHistoryEntryFromEdit()"
             class="flex-1 h-12 rounded-2xl bg-red-500/15 border border-red-500/30 text-red-400 font-bold text-sm active:scale-[0.98] transition">
@@ -483,11 +532,36 @@
     </div>
   </div>
 
+  <!-- A note of one day of an exercise (from the icon in the tables) -->
+  <div id="note-view-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" onclick="if (event.target === this) closeNoteView()">
+    <div class="bg-card border border-white/15 rounded-3xl w-full max-w-md p-5">
+      <div id="note-view-meta" class="text-[10px] uppercase tracking-wider text-lime font-bold">Заметка</div>
+      <h3 id="note-view-title" class="text-base font-extrabold text-white mt-0.5 truncate">—</h3>
+      <div id="note-view-text" class="mt-3 rounded-xl border border-dashed border-lime/40 bg-lime/5 px-3 py-2 text-sm text-lime/90 whitespace-pre-wrap break-words"></div>
+      <button onclick="closeNoteView()" class="mt-4 w-full h-11 rounded-2xl bg-elevated text-white font-bold text-sm active:scale-[0.98] transition">Закрыть</button>
+    </div>
+  </div>
+
+  <!-- Reminder to save a copy (once a month) -->
+  <div id="backup-reminder-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-card border border-white/15 rounded-3xl w-full max-w-md p-5">
+      <div class="flex items-center gap-2">
+        <span class="block w-3 h-3 rounded-full bg-amber-400"></span>
+        <h3 class="text-lg font-extrabold text-white">Пора сохранить копию</h3>
+      </div>
+      <p id="backup-reminder-text" class="mt-2 text-sm text-gray-300"></p>
+      <div class="flex gap-2.5 mt-5">
+        <button onclick="closeBackupReminder(true)" class="flex-1 h-11 rounded-2xl bg-elevated text-gray-300 font-semibold text-sm active:scale-[0.98] transition">Позже</button>
+        <button onclick="backupReminderSave()" class="flex-1 h-11 rounded-2xl bg-lime text-black font-extrabold text-sm active:scale-[0.98] transition">Сохранить копию</button>
+      </div>
+    </div>
+  </div>
+
   <!-- =====================================================================
        MODAL 2: ADD / EDIT EXERCISE IN SHARED LIBRARY
   ====================================================================== -->
   <div id="exercise-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-card border border-white/15 rounded-3xl w-full max-w-md p-5">
+    <div class="bg-card border border-white/15 rounded-3xl w-full max-w-md p-5 max-h-[92vh] overflow-y-auto">
       <h3 id="ex-modal-title" class="text-lg font-extrabold text-white mb-4">Упражнение</h3>
       <input type="hidden" id="ex-modal-ex-id" />
       <input type="hidden" id="ex-modal-attach-split-id" />
@@ -536,6 +610,19 @@
             <div class="w-px h-7 bg-white/15 shrink-0" aria-hidden="true"></div>
             <input id="ex-modal-stepw" type="text" inputmode="decimal" autocomplete="off" value="2.5" oninput="sanitizeDecimalInput(this); highlightStepChip()"
               class="w-16 h-10 shrink-0 bg-elevated text-white text-center font-bold rounded-xl border border-white/10 focus:outline-none focus:border-lime" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-gray-400 mb-1">Группа мышц (для недельного объёма)</label>
+          <div class="relative">
+            <select id="ex-modal-muscle"
+              class="w-full appearance-none bg-elevated text-white pl-3.5 pr-9 py-2.5 rounded-xl border border-white/10 focus:outline-none focus:border-lime">
+              <option value="">Без группы</option>
+            </select>
+            <div class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-400">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
+            </div>
           </div>
         </div>
 
@@ -745,19 +832,21 @@
     window.__missingFiles = [];
     function reportMissingFile(name) { window.__missingFiles.push(name); }
   </script>
-  <script src="js/config.js?v=34" onerror="reportMissingFile('js/config.js')"></script>
-  <script src="js/utils.js?v=34" onerror="reportMissingFile('js/utils.js')"></script>
-  <script src="js/storage.js?v=34" onerror="reportMissingFile('js/storage.js')"></script>
-  <script src="js/logic.js?v=34" onerror="reportMissingFile('js/logic.js')"></script>
-  <script src="js/ui.js?v=34" onerror="reportMissingFile('js/ui.js')"></script>
-  <script src="js/timer.js?v=34" onerror="reportMissingFile('js/timer.js')"></script>
-  <script src="js/workout.js?v=34" onerror="reportMissingFile('js/workout.js')"></script>
-  <script src="js/keyboard.js?v=34" onerror="reportMissingFile('js/keyboard.js')"></script>
-  <script src="js/history.js?v=34" onerror="reportMissingFile('js/history.js')"></script>
-  <script src="js/charts.js?v=34" onerror="reportMissingFile('js/charts.js')"></script>
-  <script src="js/programs.js?v=34" onerror="reportMissingFile('js/programs.js')"></script>
-  <script src="js/settings.js?v=34" onerror="reportMissingFile('js/settings.js')"></script>
-  <script src="js/app.js?v=34" onerror="reportMissingFile('js/app.js')"></script>
+  <script src="js/config.js?v=36" onerror="reportMissingFile('js/config.js')"></script>
+  <script src="js/utils.js?v=36" onerror="reportMissingFile('js/utils.js')"></script>
+  <script src="js/storage.js?v=36" onerror="reportMissingFile('js/storage.js')"></script>
+  <script src="js/logic.js?v=36" onerror="reportMissingFile('js/logic.js')"></script>
+  <script src="js/ui.js?v=36" onerror="reportMissingFile('js/ui.js')"></script>
+  <script src="js/timer.js?v=36" onerror="reportMissingFile('js/timer.js')"></script>
+  <script src="js/workout.js?v=36" onerror="reportMissingFile('js/workout.js')"></script>
+  <script src="js/keyboard.js?v=36" onerror="reportMissingFile('js/keyboard.js')"></script>
+  <script src="js/history.js?v=36" onerror="reportMissingFile('js/history.js')"></script>
+  <script src="js/charts.js?v=36" onerror="reportMissingFile('js/charts.js')"></script>
+  <script src="js/volume.js?v=36" onerror="reportMissingFile('js/volume.js')"></script>
+  <script src="js/calendar.js?v=36" onerror="reportMissingFile('js/calendar.js')"></script>
+  <script src="js/programs.js?v=36" onerror="reportMissingFile('js/programs.js')"></script>
+  <script src="js/settings.js?v=36" onerror="reportMissingFile('js/settings.js')"></script>
+  <script src="js/app.js?v=36" onerror="reportMissingFile('js/app.js')"></script>
   <script>
     if (window.__missingFiles.length) {
       document.body.insertAdjacentHTML('afterbegin',

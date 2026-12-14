@@ -167,8 +167,12 @@ function placeFieldAboveKeyboard(el, force = false, instant = false) {
 
   // Scroll room below the card: the same for every field (so the whole card can be scrolled while the keyboard is up),
   // just enough for the LAST row to rise to its line, and no more
+  // The note container under the card is content too: it gives that much scroll room by itself (so the room for a row stays the same);
+  // when the note field itself is focused, the whole room is needed to lift it above the keyboard
+  const noteBox = slide.querySelector('[data-day-note-box]');
+  const belowCard = noteBox && !noteBox.contains(el) ? noteBox.offsetHeight + 10 : 0;
   slide.classList.add('kb-scroll');
-  slide.style.paddingBottom = `${Math.max(0, slide.getBoundingClientRect().bottom - (baseLimit + lastShift) - 20)}px`;
+  slide.style.paddingBottom = `${Math.max(0, slide.getBoundingClientRect().bottom - (baseLimit + lastShift) - 20 - belowCard)}px`;
 
   const record = top => { keyboardPlaced = { el, slide, top: Math.max(0, Math.min(top, slide.scrollHeight - slide.clientHeight)) }; };
   let bottom = el.parentElement.getBoundingClientRect().bottom;

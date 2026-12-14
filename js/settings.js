@@ -75,7 +75,8 @@ function updateDevSetting(key, val) {
 function resetDevSettings() {
   const keepGear = appState.devSettings.showGear;
   const keepBackupAt = appState.devSettings.lastBackupAt;
-  appState.devSettings = normalizeDevSettings({ showGear: keepGear, lastBackupAt: keepBackupAt });
+  const keepRemindedAt = appState.devSettings.backupRemindedAt;
+  appState.devSettings = normalizeDevSettings({ showGear: keepGear, lastBackupAt: keepBackupAt, backupRemindedAt: keepRemindedAt });
   saveDevSettings();
   applyDevSettingsToCSS();
   openDevSettingsModal();
@@ -137,6 +138,38 @@ function markBackupDone() {
   appState.devSettings.lastBackupAt = Date.now();
   saveDevSettings();
   updateBackupStatus();
+  updateBackupDot();
+}
+
+// The yellow dot over the plan button: tap = the reminder to save a copy
+function updateBackupDot() {
+  const dot = document.getElementById('backup-dot');
+  if (dot) dot.classList.toggle('hidden', !isBackupDue());
+}
+
+function openBackupReminder() {
+  document.getElementById('backup-reminder-text').textContent =
+    `${getBackupStatus().text}. Данные хранятся только на этом телефоне: сохраните копию в «Файлы» или отправьте себе.`;
+  document.getElementById('backup-reminder-modal').classList.remove('hidden');
+}
+
+// remember: the reminder counts as shown (the next one comes in a month); the dot stays until a copy is saved
+function closeBackupReminder(remember = true) {
+  document.getElementById('backup-reminder-modal').classList.add('hidden');
+  if (remember) {
+    appState.devSettings.backupRemindedAt = Date.now();
+    saveDevSettings();
+  }
+}
+
+function backupReminderSave() {
+  closeBackupReminder(true);
+  exportBackupJSON();
+}
+
+// Once at launch
+function maybeShowBackupReminder() {
+  if (shouldShowBackupReminder()) openBackupReminder();
 }
 
 function downloadBlobFile(blob, fileName) {

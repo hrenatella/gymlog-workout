@@ -325,6 +325,10 @@ function openExerciseModal(exId = '', attachToSplitId = '') {
   const repsMinInput = document.getElementById('ex-modal-reps-min');
   const repsMaxInput = document.getElementById('ex-modal-reps-max');
   const linkInput = document.getElementById('ex-modal-link');
+  const muscleSel = document.getElementById('ex-modal-muscle');
+  if (muscleSel.options.length <= 1) {
+    muscleSel.innerHTML = `<option value="">${NO_MUSCLE_LABEL}</option>` + MUSCLE_GROUPS.map(g => `<option value="${g.id}">${g.label}</option>`).join('');
+  }
 
   if (exId && appState.exercises[exId]) {
     const ex = appState.exercises[exId];
@@ -335,6 +339,7 @@ function openExerciseModal(exId = '', attachToSplitId = '') {
     repsMinInput.value = range.min || '';
     repsMaxInput.value = range.max || '';
     linkInput.value = ex.link || '';
+    muscleSel.value = ex.muscle || '';
     document.getElementById('ex-modal-stepw').value = getStepW(ex);
   } else {
     document.getElementById('ex-modal-title').textContent = 'Новое упражнение в базу';
@@ -343,6 +348,7 @@ function openExerciseModal(exId = '', attachToSplitId = '') {
     repsMinInput.value = 8;
     repsMaxInput.value = 12;
     linkInput.value = '';
+    muscleSel.value = '';
     document.getElementById('ex-modal-stepw').value = DEFAULT_STEP_W;
   }
   highlightStepChip();
@@ -362,6 +368,7 @@ function saveExerciseModal() {
   const repRange = buildRepRange(document.getElementById('ex-modal-reps-min').value, document.getElementById('ex-modal-reps-max').value);
   const link = document.getElementById('ex-modal-link').value.trim();
   const stepW = normalizeStepW(document.getElementById('ex-modal-stepw').value);
+  const muscle = MUSCLE_GROUPS.some(g => g.id === document.getElementById('ex-modal-muscle').value) ? document.getElementById('ex-modal-muscle').value : '';
 
   if (!name) return showToast('Введите название упражнения');
 
@@ -373,6 +380,7 @@ function saveExerciseModal() {
     ex.repRange = repRange;
     ex.link = link;
     ex.stepW = stepW;
+    ex.muscle = muscle;
     syncDraftSets(ex);
   } else {
     const newId = generateId('ex');
@@ -383,6 +391,7 @@ function saveExerciseModal() {
       repRange,
       link,
       stepW,
+      muscle,
       notes: '',
       history: [],
       draftSets: []
