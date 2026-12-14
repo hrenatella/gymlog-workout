@@ -715,8 +715,8 @@ function stepSetValue(exId, setIdx, field, delta) {
     const prevReps = setIdx !== 'plan' && setIdx > 0 ? parseInt(parseRepsInput(ex.draftSets[setIdx - 1].r).min, 10) : NaN;
     next = prevReps > 0 ? prevReps : (parseRangeLow(ex.repRange) || Math.max(0, delta));
   } else {
-    // Empty weight: the first tap puts the previous row's weight as is, without +/- the step
-    const prevW = setIdx !== 'plan' && setIdx > 0 ? parseFloat(ex.draftSets[setIdx - 1].w) : NaN;
+    // Empty weight: the first tap puts the previous row's weight (the first row: max of the last workout) as is, without +/- the step
+    const prevW = setIdx === 'plan' ? NaN : parseFloat(setIdx > 0 ? ex.draftSets[setIdx - 1].w : lastSessionMaxWeight(ex));
     next = !isNaN(prevW) ? prevW : Math.max(0, delta);
   }
   targetSet[field] = next;
