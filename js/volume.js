@@ -2,6 +2,7 @@
 // Обычный (не модульный) скрипт: общая глобальная область видимости, порядок загрузки задан в index.html.
 
 let volumeWeekOffset = 0;        // 0 = this week, -1 = the previous one, ...
+let volumeWindowEnd = 0;         // the last week of the 8-week chart (offset); the chart window follows the selected week
 let volumeMetric = 'sets';       // 'sets' | 'tonnage'
 let volumeChartInstance = null;
 const VOLUME_CHART_WEEKS = 8;
@@ -22,12 +23,18 @@ function getVolumeMinOffset() {
   return -Math.max(0, weeks);
 }
 
-function stepVolumeWeek(dir) {
-  const next = volumeWeekOffset + dir;      // swipe left (+1) = later week
-  if (next > 0 || next < getVolumeMinOffset()) return;
-  volumeWeekOffset = next;
+// Select a week (swipe on the screen, tap on a bar of the chart); the 8-week window moves only when the week leaves it
+function selectVolumeWeek(offset) {
+  if (offset > 0 || offset < getVolumeMinOffset() || offset === volumeWeekOffset) return;
+  volumeWeekOffset = offset;
+  if (offset > volumeWindowEnd) volumeWindowEnd = offset;
+  if (offset < volumeWindowEnd - (VOLUME_CHART_WEEKS - 1)) volumeWindowEnd = Math.min(0, offset + VOLUME_CHART_WEEKS - 1);
   if (navigator.vibrate) { try { navigator.vibrate(10); } catch (e) {} }
   renderVolumeView();
+}
+
+function stepVolumeWeek(dir) {
+  selectVolumeWeek(volumeWeekOffset + dir);   // swipe left (+1) = later week
 }
 
 function setVolumeMetric(metric) {
@@ -114,22 +121,24 @@ function renderVolumeView() {
     </div>
 
     <div class="bg-card border border-white/10 rounded-3xl p-3.5 h-[190px] flex flex-col">
-      <div class="text-[11px] text-gray-400 mb-1">Последние ${VOLUME_CHART_WEEKS} недель, ${volumeMetric === 'tonnage' ? 'тоннаж' : 'подходы'}</div>
+      <div class="text-[11px] text-gray-400 mb-1">${VOLUME_CHART_WEEKS} недель, ${volumeMetric === 'tonnage' ? 'тоннаж' : 'подходы'}, нажмите на столбец</div>
       <div class="relative flex-1 min-h-0"><canvas id="volume-chart"></canvas></div>
     </div>
 
     ${ungrouped > 0 ? `<div class="mt-2.5 text-xs text-gray-500 px-1">У ${ungrouped} упр. не указана группа мышц: её можно выбрать в настройках упражнения.</div>` : ''}
-    <div class="mt-2 text-[11px] text-gray-500 px-1">Смахните влево или вправо, чтобы сменить неделю.</div>
+    <div class="mt-2 text-[11px] text-gray-500 px-1">Смахните влево или вправо (по экрану или по графику), чтобы сменить неделю.</div>
   `;
 
-  // 8 weeks ending with the shown one; the shown week is highlighted
+  // 8 weeks of the window; the selected one is highlighted, a tap on a bar selects that week
   const labels = [];
   const values = [];
-  for (let i = VOLUME_CHART_WEEKS - 1; i >= 0; i--) {
-    const ws = addDaysISO(start, -7 * i);
+  const firstOffset = volumeWindowEnd - (VOLUME_CHART_WEEKS - 1);
+  for (let i = 0; i < VOLUME_CHART_WEEKS; i++) {
+    const ws = getVolumeWeekStart(firstOffset + i);
     labels.push(formatShortDate(ws));
     values.push(sumValues(computeVolumeByMuscle(exercises, ws, addDaysISO(ws, 6), volumeMetric)));
   }
+  const selectedIdx = volumeWeekOffset - firstOffset;
   const canvas = document.getElementById('volume-chart');
   if (canvas && typeof Chart === 'function') {
     volumeChartInstance = new Chart(canvas.getContext('2d'), {
@@ -138,7 +147,7 @@ function renderVolumeView() {
         labels,
         datasets: [{
           data: values,
-          backgroundColor: values.map((_, i) => i === values.length - 1 ? '#CCFF00' : 'rgba(204,255,0,0.28)'),
+          backgroundColor: values.map((_, i) => i === selectedIdx ? '#CCFF00' : 'rgba(204,255,0,0.28)'),
           borderRadius: 6
         }]
       },
@@ -147,7 +156,12 @@ function renderVolumeView() {
         responsive: true,
         maintainAspectRatio: false,
         animation: { duration: 160 },
-        events: [],
+        events: ['click'],
+        interaction: { mode: 'index', intersect: false },
+        onClick: (evt, _els, chart) => {
+          const hit = chart.getElementsAtEventForMode(evt, 'index', { intersect: false }, true);
+          if (hit.length) setTimeout(() => selectVolumeWeek(firstOffset + hit[0].index), 0);   // not inside the chart's own handler: it gets destroyed by the redraw
+        },
         plugins: { legend: { display: false }, tooltip: { enabled: false } },
         scales: {
           x: { grid: { display: false }, ticks: { color: '#9CA3AF', font: { size: 10, family: 'Inter' } } },

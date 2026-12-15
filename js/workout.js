@@ -645,50 +645,73 @@ function dismissPastNote(exId, date) {
   requestAnimationFrame(() => { updateSlideScrollLock(); updateTableScrollContainment(); });
 }
 
-// Swipe the note away: it follows the finger, past a threshold it flies out and is gone
+// Swipe the note away: it follows the finger, past a threshold it flies out and is gone.
+// Touch: touchmove is non-passive and cancelled as soon as the move is horizontal, so the carousel / slide
+// never takes the gesture over (it did with pointer events: the browser fired pointercancel and the note sprang back).
+// Mouse (desktop, tests): pointer events.
 (function setupPastNoteSwipe() {
-  const THRESHOLD_PX = 80;
+  const THRESHOLD_PX = 60;
   let drag = null;
-  document.addEventListener('pointerdown', e => {
-    const el = e.target.closest && e.target.closest('[data-past-note]');
-    if (!el || (e.pointerType === 'mouse' && e.button !== 0)) return;
-    drag = { el, id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, active: false };
-  });
-  document.addEventListener('pointermove', e => {
-    if (!drag || e.pointerId !== drag.id) return;
-    const dx = e.clientX - drag.x;
-    const dy = e.clientY - drag.y;
+
+  const begin = (el, x, y, id) => { drag = { el, id, x, y, dx: 0, active: false }; };
+  const move = (x, y, ev) => {
+    if (!drag) return;
+    const dx = x - drag.x;
+    const dy = y - drag.y;
     if (!drag.active) {
       if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.2) {
         drag.active = true;
         drag.el.style.transition = 'none';
-        try { drag.el.setPointerCapture(e.pointerId); } catch (err) {}
+      } else if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) {
+        drag = null;          // vertical: the slide scrolls, not our gesture
+        return;
       } else return;
     }
+    if (ev && ev.cancelable) ev.preventDefault();
     drag.dx = dx;
     drag.el.style.transform = `translateX(${dx}px)`;
     drag.el.style.opacity = String(Math.max(0.25, 1 - Math.abs(dx) / 260));
-  });
-  const finish = e => {
-    if (!drag || e.pointerId !== drag.id) return;
+  };
+  const end = cancelled => {
+    if (!drag) return;
     const { el, dx, active } = drag;
     drag = null;
     if (!active) return;
-    if (e.type === 'pointerup' && Math.abs(dx) > THRESHOLD_PX) {
-      el.style.transition = 'transform 0.18s ease-out, opacity 0.18s ease-out';
+    el.style.transition = 'transform 0.18s ease-out, opacity 0.18s ease-out';
+    if (!cancelled && Math.abs(dx) > THRESHOLD_PX) {
       el.style.transform = `translateX(${dx > 0 ? window.innerWidth : -window.innerWidth}px)`;
       el.style.opacity = '0';
       const exId = el.dataset.pastNote;
       const date = el.dataset.noteDate;
       setTimeout(() => dismissPastNote(exId, date), 190);
     } else {
-      el.style.transition = 'transform 0.18s ease-out, opacity 0.18s ease-out';
       el.style.transform = '';
       el.style.opacity = '';
     }
   };
-  document.addEventListener('pointerup', finish);
-  document.addEventListener('pointercancel', finish);
+  const findTouch = (list, id) => Array.from(list).find(t => t.identifier === id);
+  const noteOf = t => t && t.closest && t.closest('[data-past-note]');
+
+  document.addEventListener('touchstart', e => {
+    const el = noteOf(e.target);
+    if (!el || e.touches.length !== 1) return;
+    begin(el, e.touches[0].clientX, e.touches[0].clientY, e.touches[0].identifier);
+  }, { passive: true });
+  document.addEventListener('touchmove', e => {
+    if (!drag || drag.id === 'mouse') return;
+    const t = findTouch(e.touches, drag.id);
+    if (t) move(t.clientX, t.clientY, e);
+  }, { passive: false });
+  document.addEventListener('touchend', e => { if (drag && drag.id !== 'mouse' && findTouch(e.changedTouches, drag.id)) end(false); });
+  document.addEventListener('touchcancel', e => { if (drag && drag.id !== 'mouse' && findTouch(e.changedTouches, drag.id)) end(true); });
+
+  document.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    const el = noteOf(e.target);
+    if (el) begin(el, e.clientX, e.clientY, 'mouse');
+  });
+  document.addEventListener('pointermove', e => { if (drag && drag.id === 'mouse' && e.pointerType === 'mouse') move(e.clientX, e.clientY, null); });
+  document.addEventListener('pointerup', e => { if (drag && drag.id === 'mouse' && e.pointerType === 'mouse') end(false); });
 })();
 
 // Focus on Set 2+ weight copies previous set's weight if current is empty

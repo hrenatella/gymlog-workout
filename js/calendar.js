@@ -2,7 +2,7 @@
 // Обычный (не модульный) скрипт: общая глобальная область видимости, порядок загрузки задан в index.html.
 
 let calendarMonthOffset = 0;   // 0 = this month, -1 = the previous one, ...
-let calendarOpenDate = '';     // the day that is open in the day window
+let calendarSelectedDate = ''; // the day whose sets and notes are shown under the calendar
 
 function getCalendarExercises() {
   return Object.values(appState.exercises);
@@ -26,6 +26,7 @@ function stepCalendarMonth(dir) {
   const next = calendarMonthOffset + dir;    // swipe left (+1) = later month
   if (next > 0 || next < getCalendarMinOffset()) return;
   calendarMonthOffset = next;
+  calendarSelectedDate = '';
   if (navigator.vibrate) { try { navigator.vibrate(10); } catch (e) {} }
   renderCalendarView();
 }
@@ -49,12 +50,6 @@ function renderCalendarView() {
   const monthKey = `${year}-${String(month + 1).padStart(2, '0')}`;
   const workoutsInMonth = Object.keys(days).filter(d => d.startsWith(monthKey)).length;
 
-  const allDates = Object.keys(days).sort();
-  const last = allDates.length ? allDates[allDates.length - 1] : null;
-  const sinceLast = last ? Math.round((isoToDate(today) - isoToDate(last)) / 86400000) : null;
-  const sinceText = sinceLast === null ? '—' : sinceLast === 0 ? 'сегодня' : `${sinceLast} дн.`;
-  const streak = getBestWeekStreak(days);
-
   const alpha = { 1: 0.28, 2: 0.55, 3: 0.9 };
   let cells = '';
   for (let i = 0; i < lead; i++) cells += '<div></div>';
@@ -65,11 +60,11 @@ function renderCalendarView() {
     const future = iso > today;
     if (info) {
       const lv = calendarLevel(info.sets);
-      cells += `<button type="button" data-cal-day="${iso}" onclick="openCalendarDay('${iso}')"
+      cells += `<button type="button" data-cal-day="${iso}" onclick="selectCalendarDay('${iso}')"
         style="background: rgba(204,255,0,${alpha[lv]})"
-        class="aspect-square rounded-xl flex items-center justify-center text-sm font-extrabold font-mono active:scale-95 transition ${lv === 1 ? 'text-lime' : 'text-black'} ${isToday ? 'ring-2 ring-white' : ''}">${d}</button>`;
+        class="aspect-square rounded-xl flex items-center justify-center text-sm font-extrabold font-mono active:scale-95 transition ${lv === 1 ? 'text-lime' : 'text-black'} ${iso === calendarSelectedDate ? 'ring-2 ring-white' : isToday ? 'ring-2 ring-white/40' : ''}">${d}</button>`;
     } else {
-      cells += `<div data-cal-day-empty="${iso}" class="aspect-square rounded-xl flex items-center justify-center text-sm font-bold font-mono bg-white/[0.03] ${future ? 'text-gray-700' : 'text-gray-500'} ${isToday ? 'ring-2 ring-white/70' : ''}">${d}</div>`;
+      cells += `<div data-cal-day-empty="${iso}" class="aspect-square rounded-xl flex items-center justify-center text-sm font-bold font-mono bg-white/[0.03] ${future ? 'text-gray-700' : 'text-gray-500'} ${isToday ? 'ring-2 ring-white/40' : ''}">${d}</div>`;
     }
   }
 
@@ -78,19 +73,9 @@ function renderCalendarView() {
       <h1 id="calendar-month-name" class="text-xl font-extrabold tracking-tight">${MONTH_NAMES[month]} ${year}</h1>
     </div>
 
-    <div class="grid grid-cols-3 gap-2 mb-2.5">
-      <div class="bg-card border border-white/10 rounded-2xl p-2.5">
-        <div class="text-[11px] text-gray-400">Тренировок</div>
-        <div id="calendar-stat-month" class="text-base font-extrabold text-lime font-mono mt-0.5">${workoutsInMonth}</div>
-      </div>
-      <div class="bg-card border border-white/10 rounded-2xl p-2.5">
-        <div class="text-[11px] text-gray-400">Лучшая серия</div>
-        <div id="calendar-stat-streak" class="text-base font-extrabold text-white font-mono mt-0.5">${streak} нед.</div>
-      </div>
-      <div class="bg-card border border-white/10 rounded-2xl p-2.5">
-        <div class="text-[11px] text-gray-400">С прошлой</div>
-        <div id="calendar-stat-since" class="text-base font-extrabold text-white font-mono mt-0.5">${sinceText}</div>
-      </div>
+    <div class="flex items-center justify-between bg-card border border-white/10 rounded-2xl px-3.5 py-2.5 mb-2.5">
+      <div class="text-sm text-gray-400">Тренировок в этом месяце</div>
+      <div id="calendar-stat-month" class="text-lg font-extrabold text-lime font-mono">${workoutsInMonth}</div>
     </div>
 
     <div class="bg-card border border-white/10 rounded-3xl p-3">
@@ -100,25 +85,38 @@ function renderCalendarView() {
       <div class="grid grid-cols-7 gap-1.5">${cells}</div>
     </div>
 
-    <div class="mt-2.5 text-[11px] text-gray-500 px-1">Чем ярче день, тем больше подходов. Нажмите на день, чтобы увидеть тренировку. Смахните влево или вправо, чтобы сменить месяц.</div>
+    <div id="calendar-day-detail" class="mt-2.5"></div>
+
+    <div class="mt-2.5 text-[11px] text-gray-500 px-1">Чем ярче день, тем больше подходов. Нажмите на день, чтобы увидеть подходы и заметки. Смахните влево или вправо, чтобы сменить месяц.</div>
   `;
+  renderCalendarDayDetail();
 }
 
-function openCalendarDay(iso) {
-  calendarOpenDate = iso;
-  const day = getWorkoutDays(getCalendarExercises())[iso];
-  if (!day) { closeCalendarDay(); return; }
-  document.getElementById('calendar-day-title').textContent = formatLongDate(iso);
+// Tap on a day: its sets and notes appear under the calendar (a second tap on the same day closes them)
+function selectCalendarDay(iso) {
+  calendarSelectedDate = calendarSelectedDate === iso ? '' : iso;
+  renderCalendarView();
+}
 
+function renderCalendarDayDetail() {
+  const host = document.getElementById('calendar-day-detail');
+  if (!host) return;
+  const day = calendarSelectedDate ? getWorkoutDays(getCalendarExercises())[calendarSelectedDate] : null;
+  if (!day) {
+    if (calendarSelectedDate) calendarSelectedDate = '';
+    host.innerHTML = '';
+    return;
+  }
+  const iso = calendarSelectedDate;
   const order = sortExercisesBySplitOrder(day.items.map(it => it.ex), appState.splits);
-  const body = order.map(ex => {
+  const cards = order.map(ex => {
     const item = day.items.find(it => it.ex.id === ex.id);
     const sets = (item.session.sets || []).filter(s => s.w !== '' || s.r !== '');
     const chips = sets.map(s => `<span class="inline-flex items-baseline whitespace-nowrap bg-oled border border-white/10 rounded-lg px-2 py-1 text-sm font-extrabold font-mono"><span class="text-white">${escapeHTML(String(s.w === '' ? '—' : s.w))}</span><span class="text-gray-500 text-xs mx-0.5">×</span><span class="${getModifierMeta(s.mod).colorClass}">${escapeHTML(String(formatReps(s) || 0))}</span></span>`).join(' ');
     const note = item.session.note
       ? `<div class="mt-2 rounded-xl border border-dashed border-lime/40 bg-lime/5 px-2.5 py-1.5 text-xs text-lime/90 whitespace-pre-wrap break-words">${escapeHTML(item.session.note)}</div>` : '';
     return `
-      <div data-cal-ex="${ex.id}" class="bg-white/[0.03] border border-white/10 rounded-2xl p-3">
+      <div data-cal-ex="${ex.id}" class="bg-card border border-white/10 rounded-2xl p-3">
         <div class="flex items-center justify-between gap-2 mb-2">
           <div class="text-sm font-extrabold text-white truncate">${escapeHTML(ex.name)}</div>
           <button type="button" aria-label="Изменить запись" onclick="openHistoryEditModal('${ex.id}', '${iso}')"
@@ -130,13 +128,9 @@ function openCalendarDay(iso) {
         ${note}
       </div>`;
   }).join('');
-  document.getElementById('calendar-day-body').innerHTML = body;
-  document.getElementById('calendar-day-modal').classList.remove('hidden');
-}
-
-function closeCalendarDay() {
-  calendarOpenDate = '';
-  document.getElementById('calendar-day-modal').classList.add('hidden');
+  host.innerHTML = `
+    <div id="calendar-day-title" class="text-[11px] font-bold uppercase tracking-wider text-lime px-1 mb-2">${formatLongDate(iso)}</div>
+    <div class="space-y-2.5">${cards}</div>`;
 }
 
 // The history of an exercise changed (edit / delete): the open screens follow it
@@ -145,7 +139,6 @@ function refreshStatsViews() {
     if (chartsMode === 'calendar') renderCalendarView();
     else if (chartsMode === 'volume') renderVolumeView();
   }
-  if (calendarOpenDate) openCalendarDay(calendarOpenDate);
 }
 
 // Swipe left / right anywhere on the calendar screen: next / previous month

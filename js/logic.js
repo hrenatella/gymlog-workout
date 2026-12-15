@@ -288,15 +288,3 @@ function getWorkoutDays(exercises) {
   }));
   return days;
 }
-
-// The longest run of consecutive weeks (Monday-Sunday) that have at least one workout
-function getBestWeekStreak(dayMap) {
-  const weeks = [...new Set(Object.keys(dayMap).map(getMondayISO))].sort();
-  let best = 0;
-  let run = 0;
-  weeks.forEach((w, i) => {
-    run = i > 0 && addDaysISO(weeks[i - 1], 7) === w ? run + 1 : 1;
-    if (run > best) best = run;
-  });
-  return best;
-}

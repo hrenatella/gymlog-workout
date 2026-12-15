@@ -11,6 +11,8 @@ const KEYBOARD_GUESS_PX = 355;    // iPhone keyboard incl. the arrows bar (tuned
 const KEYBOARD_MEASURED_TRIM_PX = 15;  // measured 370 on the iPhone - guess 355 (see getKeyboardHeight)
 const KEYBOARD_GAP_PX = 75;       // gap between the bottom of the field's row and the effort panel (room for one more row)
 const KEYBOARD_VISIBLE_MARGIN_PX = 8;
+const NOTE_KEYBOARD_GAP_PX = 10;   // the note of the day: gap between its container and the (raw, as iOS reports it) keyboard top
+const NOTE_GLIDE_MS = 260;         // the card glides up to the note instead of jumping
 const KEYBOARD_SETTLE_MS = 150;
 const KEYBOARD_SCROLL_MS = 450;   // how long a smooth scroll is considered to be running
 const KEYBOARD_RELEASE_MS = 380;  // how long the card scrolls back after the keyboard closes
@@ -22,6 +24,7 @@ const EFFORT_PANEL_DELAY_MS = 200; // appears after the keyboard has come up
 let keyboardBaseInner = window.innerHeight;   // window height without a keyboard
 let keyboardScrollAnim = null;
 let keyboardReleaseTimer = 0;
+let noteGlideUntil = 0;       // while the content glides (transform), nothing is measured or placed again
 let keyboardPlaced = null;   // where the card was put when the field got the focus: { el, slide, top }; typing returns to exactly that
 
 function getMeasuredKeyboardHeight() {
@@ -149,11 +152,23 @@ function refreshEffortPanel(el) {
   }, EFFORT_PANEL_DELAY_MS);
 }
 
+// The scroll to the note field is instant (iOS must see the field above the keyboard when it gets the focus), but the content
+// is moved back visually with a transform and glides to its place: the screen does not jump
+function glideSlideContent(slide, distance) {
+  const kids = Array.from(slide.children);
+  kids.forEach(k => { k.style.transition = 'none'; k.style.transform = `translateY(${distance}px)`; });
+  void slide.offsetHeight;
+  kids.forEach(k => { k.style.transition = `transform ${NOTE_GLIDE_MS}ms cubic-bezier(0.2, 0.8, 0.2, 1)`; k.style.transform = ''; });
+  noteGlideUntil = performance.now() + NOTE_GLIDE_MS + 40;
+  setTimeout(() => kids.forEach(k => { k.style.transition = ''; }), NOTE_GLIDE_MS + 60);
+}
+
 // Puts the bottom of the field's row exactly KEYBOARD_GAP_PX above the keyboard (scrolling the card either way).
 // The last row needs no gap below it: it stands where the row before it would stand (so the gap is one row smaller).
 function placeFieldAboveKeyboard(el, force = false, instant = false) {
   if (keyboardReleaseTimer) { clearTimeout(keyboardReleaseTimer); keyboardReleaseTimer = 0; }
   if (keyboardScrollAnim) return; // already moving
+  if (noteGlideUntil > performance.now() && keyboardPlaced && keyboardPlaced.el === el) return; // the note is gliding to its place
   const slide = el.closest('.swipe-slide');
   const kb = getKeyboardHeight();
   const pan = getVisualPanOffset();
@@ -177,10 +192,19 @@ function placeFieldAboveKeyboard(el, force = false, instant = false) {
   const record = top => { keyboardPlaced = { el, slide, top: Math.max(0, Math.min(top, slide.scrollHeight - slide.clientHeight)) }; };
   let bottom = el.parentElement.getBoundingClientRect().bottom;
   // A row that would sit under the keyboard makes iOS shift the screen: bring it into the visible zone at once first
-  const visibleEdge = window.innerHeight - kb - KEYBOARD_VISIBLE_MARGIN_PX + pan;
+  // The note container is measured against the raw keyboard height (it has no gap of its own: iOS would nudge the screen)
+  const inNote = !!el.closest('[data-day-note-box]');
+  const visibleEdge = inNote
+    ? window.innerHeight - getPanelKeyboardHeight() - NOTE_KEYBOARD_GAP_PX + pan
+    : window.innerHeight - kb - KEYBOARD_VISIBLE_MARGIN_PX + pan;
   if (bottom > visibleEdge) {
+    const before = slide.scrollTop;
     slide.scrollTop += bottom - visibleEdge;
     bottom = el.parentElement.getBoundingClientRect().bottom; // the real position (the card may not scroll that far)
+    if (inNote && slide.scrollTop > before) {
+      record(slide.scrollTop);
+      glideSlideContent(slide, slide.scrollTop - before);
+    }
   }
   if (!isDraftFieldEl(el) && !force) { record(slide.scrollTop); return; } // the plan row stays where it is (no panel for it): only kept above the keyboard
   const delta = bottom - limit; // >0: content up, <0: content down
