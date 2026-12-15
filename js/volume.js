@@ -62,14 +62,19 @@ function volumeWeekLabel(offset) {
   return `${-offset} нед. назад`;
 }
 
+// Numbers only (no unit in the rows: the unit is named once in the header of the list); thousands are grouped with a no-break space
+function formatVolumeNumber(v) {
+  return String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0');
+}
+
 function formatVolumeValue(v) {
-  return volumeMetric === 'tonnage' ? `${v.toLocaleString('ru-RU').replace(/ /g, ' ')} кг` : String(v);
+  return formatVolumeNumber(v);
 }
 
 function volumeDeltaHTML(delta) {
   if (delta === 0) return `<span class="text-gray-500">=</span>`;
-  const txt = `${delta > 0 ? '+' : '−'}${Math.abs(delta)}`;
-  return `<span class="${delta > 0 ? 'text-emerald-400' : 'text-red-400'}">${txt}</span>`;
+  const txt = `${delta > 0 ? '+' : '−'}${formatVolumeNumber(Math.abs(delta))}`;
+  return `<span class="whitespace-nowrap ${delta > 0 ? 'text-emerald-400' : 'text-red-400'}">${txt}</span>`;
 }
 
 // The skeleton is built once (so the chart is never torn down); renderVolumeView only fills it in
@@ -83,8 +88,7 @@ function ensureVolumeSkeleton() {
     <div id="volume-chart-card" class="bg-card border border-white/10 rounded-3xl p-3.5 h-[190px] flex flex-col">
       <div id="volume-chart-title" class="text-[11px] text-gray-400 mb-1"></div>
       <div class="relative flex-1 min-h-0"><canvas id="volume-chart"></canvas></div>
-    </div>
-    <div id="volume-foot"></div>`;
+    </div>`;
 
   // Swipe on the chart shifts the whole window; it must not reach the screen's own swipe (one week)
   const card = document.getElementById('volume-chart-card');
@@ -128,22 +132,26 @@ function renderVolumeView() {
   const cur = computeVolumeByMuscle(exercises, start, end, volumeMetric);
   const prev = computeVolumeByMuscle(exercises, prevStart, addDaysISO(prevStart, 6), volumeMetric);
 
-  const keys = [...new Set([...Object.keys(cur), ...Object.keys(prev)])];
-  keys.sort((a, b) => (cur[b] || 0) - (cur[a] || 0) || (prev[b] || 0) - (prev[a] || 0));
+  // Every muscle group is always listed (even with 0); "Без группы" only when there is something in it.
+  // Sorted by the sets of the shown week; "Другое" stays at the bottom while it is empty.
+  const order = MUSCLE_GROUPS.map(g => g.id);
+  const keys = [...order, ...(cur[''] || prev[''] ? [''] : [])];
+  const rank = k => (k === 'other' && !cur[k] ? 1 : 0);
+  keys.sort((a, b) => rank(a) - rank(b) || (cur[b] || 0) - (cur[a] || 0) || (prev[b] || 0) - (prev[a] || 0) || order.indexOf(a) - order.indexOf(b));
+  const workoutDays = Object.keys(getWorkoutDays(exercises)).filter(d => d >= start && d <= end).length;
   const max = Math.max(1, ...keys.map(k => cur[k] || 0));
   const total = sumValues(cur);
   const prevTotal = sumValues(prev);
-  const ungrouped = exercises.filter(ex => !ex.muscle && (ex.history || []).length > 0).length;
 
   const rows = keys.map(k => {
     const v = cur[k] || 0;
     const delta = v - (prev[k] || 0);
     return `
       <div class="flex items-center gap-2.5" data-muscle-row="${k || 'none'}">
-        <div class="w-[76px] shrink-0 text-xs font-bold ${k ? 'text-gray-200' : 'text-gray-500'} truncate">${getMuscleLabel(k)}</div>
+        <div class="w-[66px] shrink-0 text-xs font-bold ${v > 0 ? 'text-gray-200' : 'text-gray-500'} truncate">${getMuscleLabel(k)}</div>
         <div class="flex-1 h-2.5 rounded-full bg-white/[0.06] overflow-hidden"><div class="h-full rounded-full bg-lime" style="width:${Math.round(v / max * 100)}%"></div></div>
-        <div class="w-[64px] shrink-0 text-right text-sm font-extrabold font-mono text-white">${formatVolumeValue(v)}</div>
-        <div class="w-9 shrink-0 text-right text-xs font-bold font-mono">${volumeDeltaHTML(delta)}</div>
+        <div class="w-[58px] shrink-0 text-right text-sm font-extrabold font-mono whitespace-nowrap ${v > 0 ? 'text-white' : 'text-gray-600'}">${formatVolumeValue(v)}</div>
+        <div class="w-[56px] shrink-0 text-right text-xs font-bold font-mono">${volumeDeltaHTML(delta)}</div>
       </div>`;
   }).join('');
 
@@ -156,24 +164,30 @@ function renderVolumeView() {
       </div>
       <div id="volume-week-range" class="text-sm font-mono font-extrabold text-white">${formatShortDate(start)} – ${formatShortDate(end)}</div>`;
   document.getElementById('volume-seg').innerHTML = `${seg('sets', 'Подходы')}${seg('tonnage', 'Тоннаж')}`;
+  const unitLabel = volumeMetric === 'tonnage' ? 'кг' : 'подх.';
   document.getElementById('volume-stats').innerHTML = `
       <div class="flex items-end justify-between mb-3">
         <div>
           <div class="text-[11px] text-gray-400">Всего</div>
-          <div id="volume-total" class="text-xl font-extrabold text-lime font-mono mt-0.5">${formatVolumeValue(total)}</div>
+          <div id="volume-total" class="text-xl font-extrabold text-lime font-mono mt-0.5 whitespace-nowrap">${formatVolumeValue(total)}${volumeMetric === 'tonnage' ? ' <span class="text-xs text-lime/70">кг</span>' : ''}</div>
+        </div>
+        <div class="text-center">
+          <div class="text-[11px] text-gray-400">Тренировок</div>
+          <div id="volume-workouts" class="text-xl font-extrabold text-white font-mono mt-0.5">${workoutDays}</div>
         </div>
         <div class="text-right">
           <div class="text-[11px] text-gray-400">К прошлой неделе</div>
           <div class="text-base font-extrabold font-mono mt-0.5">${volumeDeltaHTML(total - prevTotal)}</div>
         </div>
       </div>
-      ${keys.length === 0
-        ? `<div class="py-5 text-center text-sm text-gray-500">На этой неделе тренировок нет</div>`
-        : `<div class="space-y-2.5">${rows}</div>`}`;
-  document.getElementById('volume-chart-title').textContent = `${VOLUME_CHART_WEEKS} недель, ${volumeMetric === 'tonnage' ? 'тоннаж' : 'подходы'}: смахните по графику, чтобы сдвинуть`;
-  document.getElementById('volume-foot').innerHTML = `
-    ${ungrouped > 0 ? `<div class="mt-2.5 text-xs text-gray-500 px-1">У ${ungrouped} упр. не указана группа мышц: её можно выбрать в настройках упражнения.</div>` : ''}
-    <div class="mt-2 text-[11px] text-gray-500 px-1">Смахните влево или вправо по экрану, чтобы сменить неделю.</div>`;
+      <div class="flex items-center gap-2.5 mb-1.5 text-[10px] font-bold uppercase tracking-wider text-gray-500">
+        <div class="w-[66px] shrink-0">Группа</div>
+        <div class="flex-1"></div>
+        <div id="volume-unit" class="w-[58px] shrink-0 text-right">${unitLabel}</div>
+        <div class="w-[56px] shrink-0 text-right">±</div>
+      </div>
+      <div class="space-y-2.5">${rows}</div>`;
+  document.getElementById('volume-chart-title').textContent = `${VOLUME_CHART_WEEKS} недель, ${volumeMetric === 'tonnage' ? 'тоннаж, кг' : 'подходы'}`;
 
   // The chart: 8 weeks of the window; the selected one is highlighted. The data are the same while the week changes
   // inside the window: then only the colours change (no redraw, no flicker)
