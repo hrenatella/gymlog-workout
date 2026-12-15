@@ -5,6 +5,7 @@ let volumeWeekOffset = 0;        // 0 = this week, -1 = the previous one, ...
 let volumeWindowEnd = 0;         // the last week of the 8-week chart (offset); the chart window follows the selected week
 let volumeMetric = 'sets';       // 'sets' | 'tonnage'
 let volumeChartInstance = null;
+let volumeChartSig = '';         // labels + values the chart shows now: unchanged -> only the highlight moves (no redraw, no flicker)
 const VOLUME_CHART_WEEKS = 8;
 
 function getVolumeExercises() {
@@ -37,6 +38,19 @@ function stepVolumeWeek(dir) {
   selectVolumeWeek(volumeWeekOffset + dir);   // swipe left (+1) = later week
 }
 
+// Swipe on the chart: the whole 8-week window moves to the other 8 weeks; the selected week keeps its place in the window
+function shiftVolumeWindow(dir) {
+  const minOff = getVolumeMinOffset();
+  const minEnd = Math.min(0, minOff + VOLUME_CHART_WEEKS - 1);   // the earliest window ends 7 weeks after the first recorded week
+  const newEnd = Math.max(minEnd, Math.min(0, volumeWindowEnd + dir * VOLUME_CHART_WEEKS));
+  const delta = newEnd - volumeWindowEnd;
+  if (!delta) return;
+  volumeWindowEnd = newEnd;
+  volumeWeekOffset = Math.max(minOff, Math.min(0, volumeWeekOffset + delta));
+  if (navigator.vibrate) { try { navigator.vibrate(10); } catch (e) {} }
+  renderVolumeView();
+}
+
 function setVolumeMetric(metric) {
   volumeMetric = metric;
   renderVolumeView();
@@ -58,10 +72,54 @@ function volumeDeltaHTML(delta) {
   return `<span class="${delta > 0 ? 'text-emerald-400' : 'text-red-400'}">${txt}</span>`;
 }
 
-function renderVolumeView() {
+// The skeleton is built once (so the chart is never torn down); renderVolumeView only fills it in
+function ensureVolumeSkeleton() {
   const host = document.getElementById('volume-content');
-  if (!host) return;
-  if (volumeChartInstance) { volumeChartInstance.destroy(); volumeChartInstance = null; }
+  if (document.getElementById('volume-chart')) return true;
+  host.innerHTML = `
+    <div id="volume-head" class="flex items-end justify-between py-2"></div>
+    <div id="volume-seg" class="grid grid-cols-2 gap-1.5 bg-card p-1 rounded-2xl border border-white/10 mb-2.5"></div>
+    <div id="volume-stats" class="bg-card border border-white/10 rounded-3xl p-3.5 mb-2.5"></div>
+    <div id="volume-chart-card" class="bg-card border border-white/10 rounded-3xl p-3.5 h-[190px] flex flex-col">
+      <div id="volume-chart-title" class="text-[11px] text-gray-400 mb-1"></div>
+      <div class="relative flex-1 min-h-0"><canvas id="volume-chart"></canvas></div>
+    </div>
+    <div id="volume-foot"></div>`;
+
+  // Swipe on the chart shifts the whole window; it must not reach the screen's own swipe (one week)
+  const card = document.getElementById('volume-chart-card');
+  attachHorizontalSwipe(card, dir => shiftVolumeWindow(dir));
+  ['touchstart', 'touchend', 'touchcancel'].forEach(evt => card.addEventListener(evt, e => e.stopPropagation(), { passive: true }));
+
+  if (typeof Chart !== 'function') return false;
+  volumeChartInstance = new Chart(document.getElementById('volume-chart').getContext('2d'), {
+    type: 'bar',
+    data: { labels: [], datasets: [{ data: [], backgroundColor: [], borderRadius: 6 }] },
+    options: {
+      locale: 'en-US',
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: { duration: 220 },
+      events: ['click'],
+      interaction: { mode: 'index', intersect: false },
+      onClick: (evt, _els, chart) => {
+        const hit = chart.getElementsAtEventForMode(evt, 'index', { intersect: false }, true);
+        if (hit.length) selectVolumeWeek(volumeWindowEnd - (VOLUME_CHART_WEEKS - 1) + hit[0].index);
+      },
+      plugins: { legend: { display: false }, tooltip: { enabled: false } },
+      scales: {
+        x: { grid: { display: false }, ticks: { color: '#9CA3AF', font: { size: 10, family: 'Inter' } } },
+        y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.06)' }, ticks: { color: '#9CA3AF', font: { size: 10, family: 'Inter' }, precision: 0, maxTicksLimit: 4 } }
+      }
+    }
+  });
+  volumeChartSig = '';
+  return true;
+}
+
+function renderVolumeView() {
+  if (!document.getElementById('volume-content')) return;
+  ensureVolumeSkeleton();
 
   const exercises = getVolumeExercises();
   const start = getVolumeWeekStart();
@@ -91,20 +149,14 @@ function renderVolumeView() {
 
   const seg = (id, label) => `<button onclick="setVolumeMetric('${id}')" class="py-2 rounded-xl text-xs font-bold transition ${volumeMetric === id ? 'bg-lime text-black' : 'text-gray-400'}">${label}</button>`;
 
-  host.innerHTML = `
-    <div class="flex items-end justify-between py-2">
+  document.getElementById('volume-head').innerHTML = `
       <div>
         <h1 class="text-xl font-extrabold tracking-tight">Объём за неделю</h1>
         <div id="volume-week-name" class="text-xs font-semibold text-gray-400 mt-0.5">${volumeWeekLabel(volumeWeekOffset)}</div>
       </div>
-      <div id="volume-week-range" class="text-sm font-mono font-extrabold text-white">${formatShortDate(start)} – ${formatShortDate(end)}</div>
-    </div>
-
-    <div class="grid grid-cols-2 gap-1.5 bg-card p-1 rounded-2xl border border-white/10 mb-2.5">
-      ${seg('sets', 'Подходы')}${seg('tonnage', 'Тоннаж')}
-    </div>
-
-    <div class="bg-card border border-white/10 rounded-3xl p-3.5 mb-2.5">
+      <div id="volume-week-range" class="text-sm font-mono font-extrabold text-white">${formatShortDate(start)} – ${formatShortDate(end)}</div>`;
+  document.getElementById('volume-seg').innerHTML = `${seg('sets', 'Подходы')}${seg('tonnage', 'Тоннаж')}`;
+  document.getElementById('volume-stats').innerHTML = `
       <div class="flex items-end justify-between mb-3">
         <div>
           <div class="text-[11px] text-gray-400">Всего</div>
@@ -117,19 +169,15 @@ function renderVolumeView() {
       </div>
       ${keys.length === 0
         ? `<div class="py-5 text-center text-sm text-gray-500">На этой неделе тренировок нет</div>`
-        : `<div class="space-y-2.5">${rows}</div>`}
-    </div>
-
-    <div class="bg-card border border-white/10 rounded-3xl p-3.5 h-[190px] flex flex-col">
-      <div class="text-[11px] text-gray-400 mb-1">${VOLUME_CHART_WEEKS} недель, ${volumeMetric === 'tonnage' ? 'тоннаж' : 'подходы'}, нажмите на столбец</div>
-      <div class="relative flex-1 min-h-0"><canvas id="volume-chart"></canvas></div>
-    </div>
-
+        : `<div class="space-y-2.5">${rows}</div>`}`;
+  document.getElementById('volume-chart-title').textContent = `${VOLUME_CHART_WEEKS} недель, ${volumeMetric === 'tonnage' ? 'тоннаж' : 'подходы'}: смахните по графику, чтобы сдвинуть`;
+  document.getElementById('volume-foot').innerHTML = `
     ${ungrouped > 0 ? `<div class="mt-2.5 text-xs text-gray-500 px-1">У ${ungrouped} упр. не указана группа мышц: её можно выбрать в настройках упражнения.</div>` : ''}
-    <div class="mt-2 text-[11px] text-gray-500 px-1">Смахните влево или вправо (по экрану или по графику), чтобы сменить неделю.</div>
-  `;
+    <div class="mt-2 text-[11px] text-gray-500 px-1">Смахните влево или вправо по экрану, чтобы сменить неделю.</div>`;
 
-  // 8 weeks of the window; the selected one is highlighted, a tap on a bar selects that week
+  // The chart: 8 weeks of the window; the selected one is highlighted. The data are the same while the week changes
+  // inside the window: then only the colours change (no redraw, no flicker)
+  if (!volumeChartInstance) return;
   const labels = [];
   const values = [];
   const firstOffset = volumeWindowEnd - (VOLUME_CHART_WEEKS - 1);
@@ -139,36 +187,16 @@ function renderVolumeView() {
     values.push(sumValues(computeVolumeByMuscle(exercises, ws, addDaysISO(ws, 6), volumeMetric)));
   }
   const selectedIdx = volumeWeekOffset - firstOffset;
-  const canvas = document.getElementById('volume-chart');
-  if (canvas && typeof Chart === 'function') {
-    volumeChartInstance = new Chart(canvas.getContext('2d'), {
-      type: 'bar',
-      data: {
-        labels,
-        datasets: [{
-          data: values,
-          backgroundColor: values.map((_, i) => i === selectedIdx ? '#CCFF00' : 'rgba(204,255,0,0.28)'),
-          borderRadius: 6
-        }]
-      },
-      options: {
-        locale: 'en-US',
-        responsive: true,
-        maintainAspectRatio: false,
-        animation: { duration: 160 },
-        events: ['click'],
-        interaction: { mode: 'index', intersect: false },
-        onClick: (evt, _els, chart) => {
-          const hit = chart.getElementsAtEventForMode(evt, 'index', { intersect: false }, true);
-          if (hit.length) setTimeout(() => selectVolumeWeek(firstOffset + hit[0].index), 0);   // not inside the chart's own handler: it gets destroyed by the redraw
-        },
-        plugins: { legend: { display: false }, tooltip: { enabled: false } },
-        scales: {
-          x: { grid: { display: false }, ticks: { color: '#9CA3AF', font: { size: 10, family: 'Inter' } } },
-          y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.06)' }, ticks: { color: '#9CA3AF', font: { size: 10, family: 'Inter' }, precision: 0, maxTicksLimit: 4 } }
-        }
-      }
-    });
+  const ds = volumeChartInstance.data.datasets[0];
+  ds.backgroundColor = values.map((_, i) => i === selectedIdx ? '#CCFF00' : 'rgba(204,255,0,0.28)');
+  const sig = JSON.stringify([labels, values]);
+  if (sig !== volumeChartSig) {
+    volumeChartSig = sig;
+    volumeChartInstance.data.labels = labels;
+    ds.data = values;
+    volumeChartInstance.update();          // other weeks / metric: the bars glide to the new values
+  } else {
+    volumeChartInstance.update('none');    // same bars: only the highlight moves
   }
 }
 

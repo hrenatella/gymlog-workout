@@ -50,7 +50,7 @@ function renderCalendarView() {
   const monthKey = `${year}-${String(month + 1).padStart(2, '0')}`;
   const workoutsInMonth = Object.keys(days).filter(d => d.startsWith(monthKey)).length;
 
-  const alpha = { 1: 0.28, 2: 0.55, 3: 0.9 };
+  const alpha = { 1: 0.68, 2: 0.84, 3: 1 };
   let cells = '';
   for (let i = 0; i < lead; i++) cells += '<div></div>';
   for (let d = 1; d <= daysInMonth; d++) {
@@ -62,7 +62,7 @@ function renderCalendarView() {
       const lv = calendarLevel(info.sets);
       cells += `<button type="button" data-cal-day="${iso}" onclick="selectCalendarDay('${iso}')"
         style="background: rgba(204,255,0,${alpha[lv]})"
-        class="aspect-square rounded-xl flex items-center justify-center text-sm font-extrabold font-mono active:scale-95 transition ${lv === 1 ? 'text-lime' : 'text-black'} ${iso === calendarSelectedDate ? 'ring-2 ring-white' : isToday ? 'ring-2 ring-white/40' : ''}">${d}</button>`;
+        class="aspect-square rounded-xl flex items-center justify-center text-sm font-extrabold font-mono active:scale-95 transition text-black ${iso === calendarSelectedDate ? 'ring-2 ring-white' : isToday ? 'ring-2 ring-white/40' : ''}">${d}</button>`;
     } else {
       cells += `<div data-cal-day-empty="${iso}" class="aspect-square rounded-xl flex items-center justify-center text-sm font-bold font-mono bg-white/[0.03] ${future ? 'text-gray-700' : 'text-gray-500'} ${isToday ? 'ring-2 ring-white/40' : ''}">${d}</div>`;
     }
@@ -87,7 +87,6 @@ function renderCalendarView() {
 
     <div id="calendar-day-detail" class="mt-2.5"></div>
 
-    <div class="mt-2.5 text-[11px] text-gray-500 px-1">Чем ярче день, тем больше подходов. Нажмите на день, чтобы увидеть подходы и заметки. Смахните влево или вправо, чтобы сменить месяц.</div>
   `;
   renderCalendarDayDetail();
 }

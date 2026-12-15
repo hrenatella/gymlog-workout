@@ -595,7 +595,14 @@ function updateSlideIndicators() {
       `).join('');
 }
 
+// The card was switched: the keyboard of the field of the previous card closes
+function closeKeyboardOfSlide() {
+  const a = document.activeElement;
+  if (a && a.matches && a.matches('input, textarea') && a.closest('.swipe-slide')) a.blur();
+}
+
 function goToSlide(index) {
+  closeKeyboardOfSlide();
   const carousel = document.getElementById('exercise-carousel');
   currentSlideIndex = index;
   activePopoverKey = null;
@@ -611,6 +618,7 @@ document.getElementById('exercise-carousel').addEventListener('scroll', function
   if (newIndex !== currentSlideIndex) {
     currentSlideIndex = newIndex;
     activePopoverKey = null;
+    closeKeyboardOfSlide();
     updateSlideIndicators();
     updatePlanButtonUI();
   }
