@@ -169,7 +169,7 @@
   </style>
 
   <!-- Tailwind: собранный css (см. tailwind.config.js). Подключён после стилей выше, как раньше в рантайме -->
-  <link rel="stylesheet" href="css/app.css?v=39" />
+  <link rel="stylesheet" href="css/app.css?v=40" />
 </head>
 <body class="bg-oled text-white flex flex-col overflow-hidden">
 
@@ -267,7 +267,7 @@
   <!-- =====================================================================
        TAB 2: ГРАФИКИ (WORKING CHARTS SCREEN)
   ====================================================================== -->
-  <div id="tab-charts" class="hidden flex-1 min-h-0 flex flex-col h-full overflow-y-auto header-safe-top px-4 pb-28">
+  <div id="tab-charts" class="hidden flex-1 min-h-0 flex flex-col h-full overflow-y-auto header-safe-top px-4 pb-4">
     <!-- Mode: one exercise / weekly volume / workout calendar -->
     <div class="grid grid-cols-3 gap-1.5 bg-card p-1 rounded-2xl border border-white/10 mt-1 mb-1 shrink-0">
       <button onclick="setChartsMode('exercise')" id="charts-mode-exercise" class="py-2 rounded-xl text-xs font-bold bg-elevated text-white transition">Упражнение</button>
@@ -305,20 +305,6 @@
           class="py-2 rounded-xl text-xs font-bold text-gray-400 transition">1ПМ (расч.)</button>
       </div>
 
-      <!-- Period Filter Switcher -->
-      <div class="grid grid-cols-5 gap-1 bg-card/80 p-1 rounded-2xl border border-white/10 mb-2.5">
-        <button onclick="setChartPeriod('1m')" id="period-btn-1m"
-          class="py-1.5 rounded-xl text-[11px] font-bold text-gray-400 transition">1М</button>
-        <button onclick="setChartPeriod('3m')" id="period-btn-3m"
-          class="py-1.5 rounded-xl text-[11px] font-bold text-gray-400 transition">3М</button>
-        <button onclick="setChartPeriod('6m')" id="period-btn-6m"
-          class="py-1.5 rounded-xl text-[11px] font-bold text-gray-400 transition">6М</button>
-        <button onclick="setChartPeriod('1y')" id="period-btn-1y"
-          class="py-1.5 rounded-xl text-[11px] font-bold text-gray-400 transition">Год</button>
-        <button onclick="setChartPeriod('all')" id="period-btn-all"
-          class="py-1.5 rounded-xl text-[11px] font-bold bg-elevated text-white transition">Всё</button>
-      </div>
-
       <!-- Summary Metrics Cards -->
       <div class="grid grid-cols-3 gap-2 mb-2.5">
         <div class="bg-card border border-white/10 rounded-2xl p-2.5">
@@ -346,8 +332,22 @@
       </div>
     </div>
 
+    <!-- Period Filter Switcher -->
+    <div class="grid grid-cols-5 gap-1 bg-card/80 p-1 rounded-2xl border border-white/10 mt-2.5 shrink-0">
+      <button onclick="setChartPeriod('1m')" id="period-btn-1m"
+        class="py-1.5 rounded-xl text-[11px] font-bold text-gray-400 transition">1М</button>
+      <button onclick="setChartPeriod('3m')" id="period-btn-3m"
+        class="py-1.5 rounded-xl text-[11px] font-bold text-gray-400 transition">3М</button>
+      <button onclick="setChartPeriod('6m')" id="period-btn-6m"
+        class="py-1.5 rounded-xl text-[11px] font-bold text-gray-400 transition">6М</button>
+      <button onclick="setChartPeriod('1y')" id="period-btn-1y"
+        class="py-1.5 rounded-xl text-[11px] font-bold text-gray-400 transition">Год</button>
+      <button onclick="setChartPeriod('all')" id="period-btn-all"
+        class="py-1.5 rounded-xl text-[11px] font-bold bg-elevated text-white transition">Всё</button>
+    </div>
+
     <!-- Swipe zone under the chart: fills the rest of the screen down to the tab bar -->
-    <div id="charts-swipe-bottom" class="flex-1 min-h-[160px] touch-pan-y -mb-28 pb-28">
+    <div id="charts-swipe-bottom" class="flex-1 touch-pan-y -mb-4 pb-4">
     <!-- Selected Point Details Card (same look as the summary cards above) -->
     <div id="chart-point-details" class="hidden mt-2.5 bg-card border border-white/10 rounded-2xl p-2.5 shrink-0">
       <div class="flex items-end justify-between gap-2 mb-2">
@@ -369,20 +369,20 @@
     <!-- Weekly volume by muscle group (swipe left / right: another week) -->
     <div id="charts-view-volume" class="hidden flex-1 flex flex-col touch-pan-y">
       <div id="volume-content"></div>
-      <div class="flex-1 min-h-[120px]"></div>
+      <div class="flex-1"></div>
     </div>
 
     <!-- Workout calendar (swipe left / right: another month) -->
     <div id="charts-view-calendar" class="hidden flex-1 flex flex-col touch-pan-y">
       <div id="calendar-content"></div>
-      <div class="flex-1 min-h-[120px]"></div>
+      <div class="flex-1"></div>
     </div>
   </div>
 
   <!-- =====================================================================
        TAB 3: ПРОГРАММЫ И БАЗА УПРАЖНЕНИЙ
   ====================================================================== -->
-  <div id="tab-programs" class="hidden flex-1 min-h-0 flex flex-col h-full overflow-y-auto header-safe-top px-4 pb-28">
+  <div id="tab-programs" class="hidden flex-1 min-h-0 flex flex-col h-full overflow-y-auto header-safe-top px-4 pb-4">
     <div class="flex items-center justify-between gap-2 py-2.5">
       <button onclick="openProgramsSettingsModal()" aria-label="Настройки"
         class="bg-card hover:bg-elevated text-gray-200 w-9 h-9 rounded-xl border border-white/10 flex items-center justify-center active:scale-95 transition">
@@ -815,21 +815,21 @@
     window.__missingFiles = [];
     function reportMissingFile(name) { window.__missingFiles.push(name); }
   </script>
-  <script src="js/config.js?v=39" onerror="reportMissingFile('js/config.js')"></script>
-  <script src="js/utils.js?v=39" onerror="reportMissingFile('js/utils.js')"></script>
-  <script src="js/storage.js?v=39" onerror="reportMissingFile('js/storage.js')"></script>
-  <script src="js/logic.js?v=39" onerror="reportMissingFile('js/logic.js')"></script>
-  <script src="js/ui.js?v=39" onerror="reportMissingFile('js/ui.js')"></script>
-  <script src="js/timer.js?v=39" onerror="reportMissingFile('js/timer.js')"></script>
-  <script src="js/workout.js?v=39" onerror="reportMissingFile('js/workout.js')"></script>
-  <script src="js/keyboard.js?v=39" onerror="reportMissingFile('js/keyboard.js')"></script>
-  <script src="js/history.js?v=39" onerror="reportMissingFile('js/history.js')"></script>
-  <script src="js/charts.js?v=39" onerror="reportMissingFile('js/charts.js')"></script>
-  <script src="js/volume.js?v=39" onerror="reportMissingFile('js/volume.js')"></script>
-  <script src="js/calendar.js?v=39" onerror="reportMissingFile('js/calendar.js')"></script>
-  <script src="js/programs.js?v=39" onerror="reportMissingFile('js/programs.js')"></script>
-  <script src="js/settings.js?v=39" onerror="reportMissingFile('js/settings.js')"></script>
-  <script src="js/app.js?v=39" onerror="reportMissingFile('js/app.js')"></script>
+  <script src="js/config.js?v=40" onerror="reportMissingFile('js/config.js')"></script>
+  <script src="js/utils.js?v=40" onerror="reportMissingFile('js/utils.js')"></script>
+  <script src="js/storage.js?v=40" onerror="reportMissingFile('js/storage.js')"></script>
+  <script src="js/logic.js?v=40" onerror="reportMissingFile('js/logic.js')"></script>
+  <script src="js/ui.js?v=40" onerror="reportMissingFile('js/ui.js')"></script>
+  <script src="js/timer.js?v=40" onerror="reportMissingFile('js/timer.js')"></script>
+  <script src="js/workout.js?v=40" onerror="reportMissingFile('js/workout.js')"></script>
+  <script src="js/keyboard.js?v=40" onerror="reportMissingFile('js/keyboard.js')"></script>
+  <script src="js/history.js?v=40" onerror="reportMissingFile('js/history.js')"></script>
+  <script src="js/charts.js?v=40" onerror="reportMissingFile('js/charts.js')"></script>
+  <script src="js/volume.js?v=40" onerror="reportMissingFile('js/volume.js')"></script>
+  <script src="js/calendar.js?v=40" onerror="reportMissingFile('js/calendar.js')"></script>
+  <script src="js/programs.js?v=40" onerror="reportMissingFile('js/programs.js')"></script>
+  <script src="js/settings.js?v=40" onerror="reportMissingFile('js/settings.js')"></script>
+  <script src="js/app.js?v=40" onerror="reportMissingFile('js/app.js')"></script>
   <script>
     if (window.__missingFiles.length) {
       document.body.insertAdjacentHTML('afterbegin',

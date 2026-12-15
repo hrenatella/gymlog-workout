@@ -249,7 +249,7 @@ function isWorkSet(s) {
 function computeVolumeByMuscle(exercises, fromISO, toISO, metric) {
   const out = {};
   exercises.forEach(ex => {
-    const key = ex.muscle || '';
+    const key = normalizeMuscle(ex.muscle);
     (ex.history || []).forEach(h => {
       if (h.date < fromISO || h.date > toISO) return;
       const sets = (h.sets || []).filter(isWorkSet);

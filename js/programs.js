@@ -102,6 +102,7 @@ function renderProgramsScreen() {
             `;
       }).join('');
 
+      const splitIdx = appState.splits.indexOf(split);
       const header = editing
         ? `
               <div class="flex items-center gap-2">
@@ -109,6 +110,10 @@ function renderProgramsScreen() {
                   oninput="editingSplitName = this.value"
                   onkeydown="if (event.key === 'Enter') saveSplitEdit()"
                   class="flex-1 min-w-0 h-9 bg-elevated text-white text-base font-extrabold rounded-xl px-3 border border-white/10 focus:outline-none focus:border-lime" />
+                <button onclick="moveSplit('${split.id}', -1)" ${splitIdx === 0 ? 'disabled' : ''} aria-label="День выше"
+                  class="w-9 h-9 shrink-0 rounded-xl bg-elevated text-gray-300 disabled:opacity-30 flex items-center justify-center text-sm active:scale-95 transition">↑</button>
+                <button onclick="moveSplit('${split.id}', 1)" ${splitIdx === appState.splits.length - 1 ? 'disabled' : ''} aria-label="День ниже"
+                  class="w-9 h-9 shrink-0 rounded-xl bg-elevated text-gray-300 disabled:opacity-30 flex items-center justify-center text-sm active:scale-95 transition">↓</button>
                 <button onclick="saveSplitEdit()" aria-label="Сохранить"
                   class="w-9 h-9 shrink-0 rounded-xl bg-lime text-black flex items-center justify-center active:scale-95 transition">${CHECK_ICON_SVG}</button>
               </div>`
@@ -120,7 +125,7 @@ function renderProgramsScreen() {
               </div>`;
 
       return `
-            <div class="bg-card border border-white/10 rounded-3xl p-4 space-y-2.5">${header}
+            <div data-split-card="${split.id}" class="bg-card border border-white/10 rounded-3xl p-4 space-y-2.5">${header}
 
               <div class="space-y-2">
                 ${exRows || '<div class="text-xs text-gray-500 py-2 text-center">Список упражнений пуст</div>'}
@@ -206,6 +211,18 @@ function confirmDeleteSplit(splitId) {
     renderProgramsScreen();
     showToast('День удалён');
   });
+}
+
+// Training days swap places (only while the day is in the editing mode)
+function moveSplit(splitId, dir) {
+  const idx = appState.splits.findIndex(s => s.id === splitId);
+  const to = idx + dir;
+  if (idx < 0 || to < 0 || to >= appState.splits.length) return;
+  [appState.splits[idx], appState.splits[to]] = [appState.splits[to], appState.splits[idx]];
+  saveState();
+  renderProgramsScreen();
+  const card = document.querySelector(`[data-split-card="${splitId}"]`);
+  if (card) card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
 
 function moveExerciseInSplit(splitId, idx, dir) {
@@ -339,7 +356,7 @@ function openExerciseModal(exId = '', attachToSplitId = '') {
     repsMinInput.value = range.min || '';
     repsMaxInput.value = range.max || '';
     linkInput.value = ex.link || '';
-    muscleSel.value = ex.muscle || '';
+    muscleSel.value = normalizeMuscle(ex.muscle);
     document.getElementById('ex-modal-stepw').value = getStepW(ex);
   } else {
     document.getElementById('ex-modal-title').textContent = 'Новое упражнение в базу';

@@ -89,11 +89,15 @@ const MUSCLE_GROUPS = [
   { id: 'biceps', label: 'Бицепс' },
   { id: 'triceps', label: 'Трицепс' },
   { id: 'legs', label: 'Ноги' },
-  { id: 'glutes', label: 'Ягодицы' },
   { id: 'core', label: 'Пресс' },
   { id: 'other', label: 'Другое' }
 ];
 const NO_MUSCLE_LABEL = 'Без группы';
+
+// An unknown / removed group id counts as "no group"
+function normalizeMuscle(id) {
+  return MUSCLE_GROUPS.some(g => g.id === id) ? id : '';
+}
 
 function getMuscleLabel(id) {
   const m = MUSCLE_GROUPS.find(g => g.id === id);
