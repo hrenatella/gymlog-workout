@@ -11,7 +11,7 @@ const KEYBOARD_GUESS_PX = 355;    // iPhone keyboard incl. the arrows bar (tuned
 const KEYBOARD_MEASURED_TRIM_PX = 15;  // measured 370 on the iPhone - guess 355 (see getKeyboardHeight)
 const KEYBOARD_GAP_PX = 75;       // gap between the bottom of the field's row and the effort panel (room for one more row)
 const KEYBOARD_VISIBLE_MARGIN_PX = 8;
-const NOTE_KEYBOARD_GAP_PX = 30;   // the note of the day: gap between its container and the (raw, as iOS reports it) keyboard top
+const NOTE_KEYBOARD_GAP_PX = 10;   // the note of the day: gap between its container and the (raw, as iOS reports it) keyboard top
 const NOTE_GLIDE_MS = 260;         // the card glides up to the note instead of jumping
 const KEYBOARD_SETTLE_MS = 150;
 const KEYBOARD_SCROLL_MS = 450;   // how long a smooth scroll is considered to be running
@@ -248,7 +248,6 @@ function placeFieldAboveKeyboard(el, force = false, instant = false) {
   bottom = el.parentElement.getBoundingClientRect().bottom;   // the card may have been clamped by the new room
 
   const record = top => { keyboardPlaced = { el, slide, top: Math.max(0, Math.min(top, slide.scrollHeight - slide.clientHeight)) }; };
-  if (window.kbLogHook) window.kbLogHook(`  place: bottom${Math.round(bottom)} edge${Math.round(visibleEdge)} kb${Math.round(kb)} panelKb${Math.round(getPanelKeyboardHeight(el))} noteBox${noteBox ? Math.round(noteBox.offsetHeight) : '-'} inNote${inNote} slideBottom${Math.round(slide.getBoundingClientRect().bottom)} ch${slide.clientHeight}`);
   // The note field stands exactly at its line (the card may also move down: a bigger gap left by another field is not wanted)
   if (bottom > visibleEdge || (inNote && bottom < visibleEdge - 1.5)) {
     const before = slide.scrollTop;
