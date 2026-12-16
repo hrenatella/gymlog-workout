@@ -61,17 +61,28 @@ function getVisualPanOffset() {
 // arrows bar: 370 px on the user's iPhone, while the layout was tuned with KEYBOARD_GUESS_PX = 355. The difference is
 // subtracted, so that the gaps are the same before and after the measurement arrives.
 // The effort panel is pinned to the raw keyboard height (what iOS reports; the guess is brought to the same scale)
-function getPanelKeyboardHeight() {
+// `el` is the field the card is being placed for: on a tap it is not focused yet, so its keyboard (the text one for the note, the number one
+// for the rows) is taken from the memory, not from whatever keyboard is up right now
+function expectedKeyboard(el) {
+  const target = el || getFocusedSlideField();
+  const remembered = kbMemory[kbKindOf(target)];
+  if (!remembered) return 0;
   const k = getMeasuredKeyboardHeight();
-  const remembered = kbMemory[kbKindOf(getFocusedSlideField())];
-  // just after a focus change the reported height is still the one of the previous keyboard
-  if (remembered && (k < KEYBOARD_MIN_PX || performance.now() - kbFocusAt < 450)) return remembered;
+  const cur = getFocusedSlideField();
+  // nothing measured yet / just after a focus change / the field is of another kind than the keyboard that is up
+  if (k < KEYBOARD_MIN_PX || performance.now() - kbFocusAt < 450 || (cur && target && kbKindOf(cur) !== kbKindOf(target))) return remembered;
+  return 0;
+}
+function getPanelKeyboardHeight(el) {
+  const exp = expectedKeyboard(el);
+  if (exp) return exp;
+  const k = getMeasuredKeyboardHeight();
   return k >= KEYBOARD_MIN_PX ? k : KEYBOARD_GUESS_PX + KEYBOARD_MEASURED_TRIM_PX;
 }
-function getKeyboardHeight() {
+function getKeyboardHeight(el) {
+  const exp = expectedKeyboard(el);
+  if (exp) return exp - KEYBOARD_MEASURED_TRIM_PX;
   const k = getMeasuredKeyboardHeight();
-  const remembered = kbMemory[kbKindOf(getFocusedSlideField())];
-  if (remembered && (k < KEYBOARD_MIN_PX || performance.now() - kbFocusAt < 450)) return remembered - KEYBOARD_MEASURED_TRIM_PX;
   return k >= KEYBOARD_MIN_PX ? k - KEYBOARD_MEASURED_TRIM_PX : KEYBOARD_GUESS_PX;
 }
 
@@ -201,7 +212,7 @@ function placeFieldAboveKeyboard(el, force = false, instant = false) {
   }
   if (noteGlideUntil > performance.now() && keyboardPlaced && keyboardPlaced.el === el) return; // the note is gliding to its place
   const slide = el.closest('.swipe-slide');
-  const kb = getKeyboardHeight();
+  const kb = getKeyboardHeight(el);
   const pan = getVisualPanOffset();
   const baseLimit = window.innerHeight - kb - EFFORT_PANEL_BLOCK - KEYBOARD_GAP_PX + pan;   // the panel's place is always reserved
 
@@ -222,7 +233,7 @@ function placeFieldAboveKeyboard(el, force = false, instant = false) {
   // The note container is measured against the raw keyboard height (it has no gap of its own: iOS would nudge the screen)
   const inNote = !!el.closest('[data-day-note-box]');
   const visibleEdge = inNote
-    ? window.innerHeight - getPanelKeyboardHeight() - NOTE_KEYBOARD_GAP_PX + pan
+    ? window.innerHeight - getPanelKeyboardHeight(el) - NOTE_KEYBOARD_GAP_PX + pan
     : window.innerHeight - kb - KEYBOARD_VISIBLE_MARGIN_PX + pan;
   slide.classList.add('kb-scroll');
   let pad = Math.max(0, slide.getBoundingClientRect().bottom - (baseLimit + lastShift) - 20 - belowCard);
@@ -237,7 +248,7 @@ function placeFieldAboveKeyboard(el, force = false, instant = false) {
   bottom = el.parentElement.getBoundingClientRect().bottom;   // the card may have been clamped by the new room
 
   const record = top => { keyboardPlaced = { el, slide, top: Math.max(0, Math.min(top, slide.scrollHeight - slide.clientHeight)) }; };
-  if (window.kbLogHook) window.kbLogHook(`  place: bottom${Math.round(bottom)} edge${Math.round(visibleEdge)} kb${Math.round(kb)} panelKb${Math.round(getPanelKeyboardHeight())} noteBox${noteBox ? Math.round(noteBox.offsetHeight) : '-'} inNote${inNote} slideBottom${Math.round(slide.getBoundingClientRect().bottom)} ch${slide.clientHeight}`);
+  if (window.kbLogHook) window.kbLogHook(`  place: bottom${Math.round(bottom)} edge${Math.round(visibleEdge)} kb${Math.round(kb)} panelKb${Math.round(getPanelKeyboardHeight(el))} noteBox${noteBox ? Math.round(noteBox.offsetHeight) : '-'} inNote${inNote} slideBottom${Math.round(slide.getBoundingClientRect().bottom)} ch${slide.clientHeight}`);
   // The note field stands exactly at its line (the card may also move down: a bigger gap left by another field is not wanted)
   if (bottom > visibleEdge || (inNote && bottom < visibleEdge - 1.5)) {
     const before = slide.scrollTop;
