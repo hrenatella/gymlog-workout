@@ -222,6 +222,7 @@ function placeFieldAboveKeyboard(el, force = false, instant = false) {
   const visibleEdge = inNote
     ? window.innerHeight - getPanelKeyboardHeight() - NOTE_KEYBOARD_GAP_PX + pan
     : window.innerHeight - kb - KEYBOARD_VISIBLE_MARGIN_PX + pan;
+  if (window.kbLogHook) window.kbLogHook(`  place: bottom${Math.round(bottom)} edge${Math.round(visibleEdge)} kb${Math.round(kb)} panelKb${Math.round(getPanelKeyboardHeight())} noteBox${noteBox ? Math.round(noteBox.offsetHeight) : '-'} inNote${inNote} slideBottom${Math.round(slide.getBoundingClientRect().bottom)} ch${slide.clientHeight}`);
   // The note field stands exactly at its line (the card may also move down: a bigger gap left by another field is not wanted)
   if (bottom > visibleEdge || (inNote && bottom < visibleEdge - 1.5)) {
     const before = slide.scrollTop;
