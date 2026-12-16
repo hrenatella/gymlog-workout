@@ -27,6 +27,23 @@ let keyboardReleaseTimer = 0;
 let noteGlideUntil = 0;       // while the content glides (transform), nothing is measured or placed again
 let keyboardPlaced = null;   // where the card was put when the field got the focus: { el, slide, top }; typing returns to exactly that
 
+// The keyboard of a text field (the note) is not the one of a number field. The last measured height of each kind is remembered
+// (also between launches) and used as the expectation until the real one is reported, so the card is placed right at once.
+const KB_MEMORY_KEY = 'gymlog-kb-heights';
+let kbMemory = {};
+try { kbMemory = JSON.parse(localStorage.getItem(KB_MEMORY_KEY)) || {}; } catch (e) { kbMemory = {}; }
+let kbFocusAt = 0;
+function kbKindOf(el) { return el && el.tagName === 'TEXTAREA' ? 'text' : 'num'; }
+function rememberKeyboardHeight() {
+  const el = getFocusedSlideField();
+  const k = getMeasuredKeyboardHeight();
+  if (!el || k < KEYBOARD_MIN_PX || performance.now() - kbFocusAt < 500) return;
+  const kind = kbKindOf(el);
+  if (kbMemory[kind] === k) return;
+  kbMemory[kind] = k;
+  try { localStorage.setItem(KB_MEMORY_KEY, JSON.stringify(kbMemory)); } catch (e) { /* not important */ }
+}
+
 function getMeasuredKeyboardHeight() {
   const vv = window.visualViewport;
   if (!vv) return 0;
@@ -46,10 +63,15 @@ function getVisualPanOffset() {
 // The effort panel is pinned to the raw keyboard height (what iOS reports; the guess is brought to the same scale)
 function getPanelKeyboardHeight() {
   const k = getMeasuredKeyboardHeight();
+  const remembered = kbMemory[kbKindOf(getFocusedSlideField())];
+  // just after a focus change the reported height is still the one of the previous keyboard
+  if (remembered && (k < KEYBOARD_MIN_PX || performance.now() - kbFocusAt < 450)) return remembered;
   return k >= KEYBOARD_MIN_PX ? k : KEYBOARD_GUESS_PX + KEYBOARD_MEASURED_TRIM_PX;
 }
 function getKeyboardHeight() {
   const k = getMeasuredKeyboardHeight();
+  const remembered = kbMemory[kbKindOf(getFocusedSlideField())];
+  if (remembered && (k < KEYBOARD_MIN_PX || performance.now() - kbFocusAt < 450)) return remembered - KEYBOARD_MEASURED_TRIM_PX;
   return k >= KEYBOARD_MIN_PX ? k - KEYBOARD_MEASURED_TRIM_PX : KEYBOARD_GUESS_PX;
 }
 
@@ -167,7 +189,10 @@ function glideSlideContent(slide, distance) {
 // The last row needs no gap below it: it stands where the row before it would stand (so the gap is one row smaller).
 function placeFieldAboveKeyboard(el, force = false, instant = false) {
   if (keyboardReleaseTimer) { clearTimeout(keyboardReleaseTimer); keyboardReleaseTimer = 0; }
-  if (keyboardScrollAnim) return; // already moving
+  if (keyboardScrollAnim) {
+    if (keyboardPlaced && keyboardPlaced.el === el) return; // already moving to its place
+    cancelKeyboardScroll();                                 // another field got the focus: its own place counts
+  }
   if (noteGlideUntil > performance.now() && keyboardPlaced && keyboardPlaced.el === el) return; // the note is gliding to its place
   const slide = el.closest('.swipe-slide');
   const kb = getKeyboardHeight();
@@ -197,11 +222,12 @@ function placeFieldAboveKeyboard(el, force = false, instant = false) {
   const visibleEdge = inNote
     ? window.innerHeight - getPanelKeyboardHeight() - NOTE_KEYBOARD_GAP_PX + pan
     : window.innerHeight - kb - KEYBOARD_VISIBLE_MARGIN_PX + pan;
-  if (bottom > visibleEdge) {
+  // The note field stands exactly at its line (the card may also move down: a bigger gap left by another field is not wanted)
+  if (bottom > visibleEdge || (inNote && bottom < visibleEdge - 1.5)) {
     const before = slide.scrollTop;
     slide.scrollTop += bottom - visibleEdge;
     bottom = el.parentElement.getBoundingClientRect().bottom; // the real position (the card may not scroll that far)
-    if (inNote && slide.scrollTop > before) {
+    if (inNote && slide.scrollTop !== before) {
       record(slide.scrollTop);
       glideSlideContent(slide, slide.scrollTop - before);
     }
@@ -249,9 +275,11 @@ function syncKeyboardState() {
   if (!el) {
     const vv = window.visualViewport;
     if (!(vv && vv.height < keyboardBaseInner - KEYBOARD_MIN_PX)) keyboardBaseInner = window.innerHeight;
+    document.body.classList.remove('kb-open');
     releaseKeyboardSpace();
     return;
   }
+  document.body.classList.add('kb-open');
   placeFieldAboveKeyboard(el);
   refreshEffortPanel(el);
 }
@@ -268,6 +296,9 @@ function syncKeyboardState() {
   }
   document.addEventListener('focusin', () => {
     const el = getFocusedSlideField();
+    kbFocusAt = performance.now();
+    if (el) document.body.classList.add('kb-open');
+    setTimeout(rememberKeyboardHeight, 700);
     if (activePopoverKey) hideActivePopoverDOM(); // the +/- popover gives way to the keyboard panel
     if (el) { placeFieldAboveKeyboard(el); refreshEffortPanel(el); } // also when jumping between fields with the keyboard's arrows
     schedule();

@@ -83,6 +83,12 @@
       overflow-y: auto !important;
     }
 
+    /* While the keyboard is up the bottom bars are invisible (they would shine through the translucent keyboard); layout stays */
+    body.kb-open nav,
+    body.kb-open #workout-record-bar {
+      visibility: hidden;
+    }
+
     /* Prevent iOS Safari input auto-zoom (requires >=16px) */
     input, select, textarea {
       font-size: 16px !important;
@@ -169,7 +175,7 @@
   </style>
 
   <!-- Tailwind: собранный css (см. tailwind.config.js). Подключён после стилей выше, как раньше в рантайме -->
-  <link rel="stylesheet" href="css/app.css?v=40" />
+  <link rel="stylesheet" href="css/app.css?v=41" />
 </head>
 <body class="bg-oled text-white flex flex-col overflow-hidden">
 
@@ -815,21 +821,21 @@
     window.__missingFiles = [];
     function reportMissingFile(name) { window.__missingFiles.push(name); }
   </script>
-  <script src="js/config.js?v=40" onerror="reportMissingFile('js/config.js')"></script>
-  <script src="js/utils.js?v=40" onerror="reportMissingFile('js/utils.js')"></script>
-  <script src="js/storage.js?v=40" onerror="reportMissingFile('js/storage.js')"></script>
-  <script src="js/logic.js?v=40" onerror="reportMissingFile('js/logic.js')"></script>
-  <script src="js/ui.js?v=40" onerror="reportMissingFile('js/ui.js')"></script>
-  <script src="js/timer.js?v=40" onerror="reportMissingFile('js/timer.js')"></script>
-  <script src="js/workout.js?v=40" onerror="reportMissingFile('js/workout.js')"></script>
-  <script src="js/keyboard.js?v=40" onerror="reportMissingFile('js/keyboard.js')"></script>
-  <script src="js/history.js?v=40" onerror="reportMissingFile('js/history.js')"></script>
-  <script src="js/charts.js?v=40" onerror="reportMissingFile('js/charts.js')"></script>
-  <script src="js/volume.js?v=40" onerror="reportMissingFile('js/volume.js')"></script>
-  <script src="js/calendar.js?v=40" onerror="reportMissingFile('js/calendar.js')"></script>
-  <script src="js/programs.js?v=40" onerror="reportMissingFile('js/programs.js')"></script>
-  <script src="js/settings.js?v=40" onerror="reportMissingFile('js/settings.js')"></script>
-  <script src="js/app.js?v=40" onerror="reportMissingFile('js/app.js')"></script>
+  <script src="js/config.js?v=41" onerror="reportMissingFile('js/config.js')"></script>
+  <script src="js/utils.js?v=41" onerror="reportMissingFile('js/utils.js')"></script>
+  <script src="js/storage.js?v=41" onerror="reportMissingFile('js/storage.js')"></script>
+  <script src="js/logic.js?v=41" onerror="reportMissingFile('js/logic.js')"></script>
+  <script src="js/ui.js?v=41" onerror="reportMissingFile('js/ui.js')"></script>
+  <script src="js/timer.js?v=41" onerror="reportMissingFile('js/timer.js')"></script>
+  <script src="js/workout.js?v=41" onerror="reportMissingFile('js/workout.js')"></script>
+  <script src="js/keyboard.js?v=41" onerror="reportMissingFile('js/keyboard.js')"></script>
+  <script src="js/history.js?v=41" onerror="reportMissingFile('js/history.js')"></script>
+  <script src="js/charts.js?v=41" onerror="reportMissingFile('js/charts.js')"></script>
+  <script src="js/volume.js?v=41" onerror="reportMissingFile('js/volume.js')"></script>
+  <script src="js/calendar.js?v=41" onerror="reportMissingFile('js/calendar.js')"></script>
+  <script src="js/programs.js?v=41" onerror="reportMissingFile('js/programs.js')"></script>
+  <script src="js/settings.js?v=41" onerror="reportMissingFile('js/settings.js')"></script>
+  <script src="js/app.js?v=41" onerror="reportMissingFile('js/app.js')"></script>
   <script>
     if (window.__missingFiles.length) {
       document.body.insertAdjacentHTML('afterbegin',
