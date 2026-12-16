@@ -31,13 +31,13 @@
       fb: a && a.parentElement && a.matches && a.matches('input,textarea') ? a.parentElement.getBoundingClientRect().bottom : null,
     };
   }
-  const fmt = s => `${s.kind} kb${r(s.kb)} vv${r(s.vvh)}/${r(s.off)} ih${r(s.ih)} wy${r(s.wy)} st${r(s.st)} pad${r(s.pad)} sh${r(s.sh)} car${r(s.car)} de${r(s.de)} bt${r(s.bt)} slide${r(s.stop)}-${r(s.sbot)} note${r(s.nbb)} fld${r(s.fb)}`;
+  const fmt = s => `${s.kind} kb${r(s.kb)} vv${r(s.vvh)}/${r(s.off)} ih${r(s.ih)} wy${r(s.wy)} st${r(s.st)} pad${r(s.pad)} sh${r(s.sh)} note${r(s.nbb)} fld${r(s.fb)}`;
 
   let last = '';
   let sampling = 0;
   function sample() {
     const s = snap();
-    const key = [s.vvh, s.off, s.wy, s.st, s.pad, s.nbb, s.fb, s.car, s.de, s.bt, s.stop, s.sbot].map(r).join();
+    const key = [s.vvh, s.off, s.wy, s.st, s.pad, s.nbb, s.fb].map(r).join();
     if (key !== last) { last = key; log('~ ' + fmt(s)); }
     if (performance.now() - sampling < 1500) requestAnimationFrame(sample);
   }

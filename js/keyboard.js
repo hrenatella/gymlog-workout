@@ -211,17 +211,25 @@ function placeFieldAboveKeyboard(el, force = false, instant = false) {
   // when the note field itself is focused, the whole room is needed to lift it above the keyboard
   const noteBox = slide.querySelector('[data-day-note-box]');
   const belowCard = noteBox && !noteBox.contains(el) ? noteBox.offsetHeight + 10 : 0;
-  slide.classList.add('kb-scroll');
-  slide.style.paddingBottom = `${Math.max(0, slide.getBoundingClientRect().bottom - (baseLimit + lastShift) - 20 - belowCard)}px`;
-
-  const record = top => { keyboardPlaced = { el, slide, top: Math.max(0, Math.min(top, slide.scrollHeight - slide.clientHeight)) }; };
-  let bottom = el.parentElement.getBoundingClientRect().bottom;
+  let bottom = el.parentElement.getBoundingClientRect().bottom;   // measured first: the padding below may depend on it
   // A row that would sit under the keyboard makes iOS shift the screen: bring it into the visible zone at once first
   // The note container is measured against the raw keyboard height (it has no gap of its own: iOS would nudge the screen)
   const inNote = !!el.closest('[data-day-note-box]');
   const visibleEdge = inNote
     ? window.innerHeight - getPanelKeyboardHeight() - NOTE_KEYBOARD_GAP_PX + pan
     : window.innerHeight - kb - KEYBOARD_VISIBLE_MARGIN_PX + pan;
+  slide.classList.add('kb-scroll');
+  let pad = Math.max(0, slide.getBoundingClientRect().bottom - (baseLimit + lastShift) - 20 - belowCard);
+  if (inNote) {
+    // The note must be able to rise exactly to its line: the scroll room has to cover the way up (the usual room is meant for the rows)
+    const curPad = parseFloat(slide.style.paddingBottom) || 0;
+    const contentH = slide.scrollHeight - curPad;
+    pad = Math.max(pad, slide.scrollTop + (bottom - visibleEdge) + slide.clientHeight - contentH);
+  }
+  slide.style.paddingBottom = `${pad}px`;
+  bottom = el.parentElement.getBoundingClientRect().bottom;   // the card may have been clamped by the new room
+
+  const record = top => { keyboardPlaced = { el, slide, top: Math.max(0, Math.min(top, slide.scrollHeight - slide.clientHeight)) }; };
   if (window.kbLogHook) window.kbLogHook(`  place: bottom${Math.round(bottom)} edge${Math.round(visibleEdge)} kb${Math.round(kb)} panelKb${Math.round(getPanelKeyboardHeight())} noteBox${noteBox ? Math.round(noteBox.offsetHeight) : '-'} inNote${inNote} slideBottom${Math.round(slide.getBoundingClientRect().bottom)} ch${slide.clientHeight}`);
   // The note field stands exactly at its line (the card may also move down: a bigger gap left by another field is not wanted)
   if (bottom > visibleEdge || (inNote && bottom < visibleEdge - 1.5)) {
