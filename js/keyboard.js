@@ -178,6 +178,12 @@ function refreshEffortPanel(el) {
 // is moved back visually with a transform and glides to its place: the screen does not jump
 function glideSlideContent(slide, distance) {
   const kids = Array.from(slide.children);
+  // The native text caret does not follow a CSS transform (it would fly to the final place at once): hidden while gliding
+  const field = getFocusedSlideField();
+  if (field) {
+    field.style.caretColor = 'transparent';
+    setTimeout(() => { field.style.caretColor = ''; }, NOTE_GLIDE_MS + 40);
+  }
   kids.forEach(k => { k.style.transition = 'none'; k.style.transform = `translateY(${distance}px)`; });
   void slide.offsetHeight;
   kids.forEach(k => { k.style.transition = `transform ${NOTE_GLIDE_MS}ms cubic-bezier(0.2, 0.8, 0.2, 1)`; k.style.transform = ''; });
@@ -222,8 +228,9 @@ function placeFieldAboveKeyboard(el, force = false, instant = false) {
   let pad = Math.max(0, slide.getBoundingClientRect().bottom - (baseLimit + lastShift) - 20 - belowCard);
   if (inNote) {
     // The note must be able to rise exactly to its line: the scroll room has to cover the way up (the usual room is meant for the rows)
-    const curPad = parseFloat(slide.style.paddingBottom) || 0;
-    const contentH = slide.scrollHeight - curPad;
+    // the real height of the content (scrollHeight is never less than the visible height, so it cannot be used for a short card)
+    const lastKid = slide.lastElementChild;
+    const contentH = lastKid ? lastKid.getBoundingClientRect().bottom - slide.getBoundingClientRect().top + slide.scrollTop : 0;
     pad = Math.max(pad, slide.scrollTop + (bottom - visibleEdge) + slide.clientHeight - contentH);
   }
   slide.style.paddingBottom = `${pad}px`;
