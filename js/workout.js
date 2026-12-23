@@ -140,12 +140,12 @@ function renderExerciseSlideHTML(ex) {
             <div id="popover-${ex.id}-${setIdx}" data-reps-zone="${key}"
               ontouchstart="event.preventDefault()"
               onmousedown="event.preventDefault()"
-              class="${popoverOpen ? '' : 'hidden'} popover-enter absolute -top-12 left-0 right-0 w-full z-30 grid grid-cols-4 gap-1.5 bg-card/95 backdrop-blur-md border border-white/20 p-1.5 rounded-2xl shadow-2xl">
+              class="${popoverOpen ? '' : 'hidden'} popover-enter absolute -top-12 left-0 right-0 w-full z-30 grid grid-cols-5 gap-1.5 bg-card/95 backdrop-blur-md border border-white/20 p-1.5 rounded-2xl shadow-2xl">
               ${REP_MODIFIERS.map(m => `
                 <button type="button" data-mod-id="${m.id}"
                   ontouchstart="event.preventDefault(); selectRepModifier('${ex.id}', ${setIdx}, '${m.id}')"
                   onmousedown="event.preventDefault(); selectRepModifier('${ex.id}', ${setIdx}, '${m.id}')"
-                  class="mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition ${setObj.mod === m.id ? m.activeBg : m.idleBg} whitespace-nowrap">
+                  class="mod-choice-btn py-1.5 px-0.5 rounded-xl text-xs font-bold border text-center transition ${setObj.mod === m.id ? m.activeBg : m.idleBg} whitespace-nowrap">
                   ${m.label}
                 </button>
               `).join('')}
@@ -407,7 +407,7 @@ function renderWorkoutScreen() {
 
 // Draft -> the stored form, to compare today's fields with what is in the history table
 function recordSignature(sets, plan) {
-  const norm = x => ({ w: x.w === '' || x.w === undefined ? '' : Number(x.w), r: x.r === '' || x.r === undefined ? '' : Number(x.r), t: x.rText || '', m: x.mod || 'rir1' });
+  const norm = x => ({ w: x.w === '' || x.w === undefined ? '' : Number(x.w), r: x.r === '' || x.r === undefined ? '' : Number(x.r), t: x.rText || '', m: x.mod || DEFAULT_MODIFIER_ID });
   return JSON.stringify({
     sets: sets.map(norm),
     plan: plan ? [norm(plan).w, norm(plan).r, norm(plan).t] : null
@@ -517,7 +517,7 @@ function addDraftSet(exId) {
   ex.draftSets.push({
     w: '',   // the weight is filled in when reps are typed (see autofillWeightFromPrev)
     r: '',
-    mod: 'rir1'
+    mod: DEFAULT_MODIFIER_ID
   });
   ex.draftSetsCustom = ex.draftSets.length !== ex.setsCount;
   saveState();
@@ -820,9 +820,9 @@ function selectRepModifier(exId, setIdx, modId) {
       const btnMod = btn.dataset.modId;
       const meta = getModifierMeta(btnMod);
       if (btnMod === modId) {
-        btn.className = `mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition ${meta.activeBg} whitespace-nowrap`;
+        btn.className = `mod-choice-btn py-1.5 px-0.5 rounded-xl text-xs font-bold border text-center transition ${meta.activeBg} whitespace-nowrap`;
       } else {
-        btn.className = `mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition ${meta.idleBg} whitespace-nowrap`;
+        btn.className = `mod-choice-btn py-1.5 px-0.5 rounded-xl text-xs font-bold border text-center transition ${meta.idleBg} whitespace-nowrap`;
       }
     });
   }
@@ -920,7 +920,7 @@ function toRecordedSet(s) {
   const out = {
     w: s.w === '' ? '' : Number(s.w),
     r: reps.min,
-    mod: s.mod || 'rir1'
+    mod: s.mod || DEFAULT_MODIFIER_ID
   };
   if (reps.text) out.rText = reps.text;
   return out;
@@ -942,7 +942,7 @@ function commitWorkoutSession(exId, targetDate) {
   // Keep today's fields intact until the next day; save planned set if enabled
   ex.draftDate = targetDate;
   if (ex.planEnabled && ex.planSet && (ex.planSet.w !== '' || ex.planSet.r !== '')) {
-    ex.nextPlan = { ...toRecordedSet(ex.planSet), mod: 'rir1' };
+    ex.nextPlan = { ...toRecordedSet(ex.planSet), mod: DEFAULT_MODIFIER_ID };
   } else if (!ex.planEnabled) {
     ex.nextPlan = null;
   }

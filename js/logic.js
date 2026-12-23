@@ -18,7 +18,7 @@ function syncDraftSets(ex, activeDate = getActiveDateISO()) {
 
   if (!Array.isArray(ex.draftSets)) ex.draftSets = [];
   if (!ex.planSet || typeof ex.planSet !== 'object') {
-    ex.planSet = { w: '', r: '', mod: 'rir1' };
+    ex.planSet = { w: '', r: '', mod: DEFAULT_MODIFIER_ID };
   }
 
   const sorted = getSortedHistory(ex);
@@ -40,11 +40,11 @@ function syncDraftSets(ex, activeDate = getActiveDateISO()) {
       ex.draftSets.push({
         w: plan.w !== '' && plan.w !== undefined ? plan.w : '',
         r: plan.r !== '' && plan.r !== undefined ? repsDraftValue(plan.rText || plan.r) : '',
-        mod: plan.mod || 'rir1'
+        mod: plan.mod || DEFAULT_MODIFIER_ID
       });
       ex.nextPlan = null;
       ex.planEnabled = false;
-      ex.planSet = { w: '', r: '', mod: 'rir1' };
+      ex.planSet = { w: '', r: '', mod: DEFAULT_MODIFIER_ID };
     }
   } else if (!ex.draftDate) {
     ex.draftDate = activeDate;
@@ -52,7 +52,7 @@ function syncDraftSets(ex, activeDate = getActiveDateISO()) {
       ex.draftSets = lastSession.sets.map(s => ({
         w: s.w !== undefined ? s.w : '',
         r: s.r !== undefined ? repsDraftValue(s.rText || s.r) : '',
-        mod: s.mod || 'rir1'
+        mod: s.mod || DEFAULT_MODIFIER_ID
       }));
       ex.draftSetsCustom = ex.draftSets.length !== ex.setsCount;
     }
@@ -68,7 +68,7 @@ function syncDraftSets(ex, activeDate = getActiveDateISO()) {
     ex.draftSets.push({
       w: '',
       r: '',
-      mod: 'rir1'
+      mod: DEFAULT_MODIFIER_ID
     });
   }
   if (ex.draftSets.length > targetCount) {

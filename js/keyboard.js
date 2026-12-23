@@ -133,10 +133,10 @@ function ensureEffortPanel() {
   if (effortPanel) return effortPanel;
   effortPanel = document.createElement('div');
   effortPanel.id = 'effort-panel';
-  effortPanel.className = 'hidden grid grid-cols-4 gap-1.5 bg-card/95 backdrop-blur-md border border-white/20 p-1.5 rounded-2xl shadow-2xl';
+  effortPanel.className = 'hidden grid grid-cols-5 gap-1.5 bg-card/95 backdrop-blur-md border border-white/20 p-1.5 rounded-2xl shadow-2xl';
   effortPanel.style.cssText = `position:fixed;left:${EFFORT_PANEL_SIDE_PX}px;right:${EFFORT_PANEL_SIDE_PX}px;z-index:90`;
   effortPanel.innerHTML = REP_MODIFIERS.map(m =>
-    `<button type="button" data-mod-id="${m.id}" class="mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition whitespace-nowrap">${m.label}</button>`
+    `<button type="button" data-mod-id="${m.id}" class="mod-choice-btn py-1.5 px-0.5 rounded-xl text-xs font-bold border text-center transition whitespace-nowrap">${m.label}</button>`
   ).join('');
   // taps on the panel must not take the focus from the field (the keyboard stays)
   ['touchstart', 'mousedown'].forEach(evt => effortPanel.addEventListener(evt, e => {
@@ -164,7 +164,7 @@ function paintEffortPanel() {
   effortPanel.style.bottom = `${getPanelKeyboardHeight() + EFFORT_PANEL_MARGIN - getVisualPanOffset()}px`;
   effortPanel.querySelectorAll('button').forEach(btn => {
     const meta = getModifierMeta(btn.dataset.modId);
-    btn.className = `mod-choice-btn py-1.5 px-1 rounded-xl text-xs font-bold border text-center transition ${set.mod === btn.dataset.modId ? meta.activeBg : meta.idleBg} whitespace-nowrap`;
+    btn.className = `mod-choice-btn py-1.5 px-0.5 rounded-xl text-xs font-bold border text-center transition ${set.mod === btn.dataset.modId ? meta.activeBg : meta.idleBg} whitespace-nowrap`;
   });
 }
 

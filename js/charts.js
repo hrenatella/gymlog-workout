@@ -226,6 +226,52 @@ const chartScrubCrosshairPlugin = {
   }
 };
 
+// A vertical band at every point that has a note of the day; the note is written along it in ONE line (cut with "…" when it is longer)
+const NOTE_BAND_MAX_PX = 16;
+const NOTE_BAND_TEXT_MIN_PX = 10;   // narrower bands (very dense chart) get no text
+const chartNoteBandsPlugin = {
+  id: 'chartNoteBands',
+  beforeDatasetsDraw(chart) {
+    const meta = chart.getDatasetMeta(0);
+    const area = chart.chartArea;
+    if (!meta || !meta.data || !area) return;
+    const pts = meta.data;
+    let step = area.right - area.left;
+    for (let i = 1; i < pts.length; i++) step = Math.min(step, Math.abs(pts[i].x - pts[i - 1].x));
+    const bandW = Math.max(4, Math.min(NOTE_BAND_MAX_PX, step - 2));
+    const { ctx } = chart;
+    ctx.save();
+    pts.forEach((pt, i) => {
+      const session = chartSessionsData[i];
+      const text = session && session.note ? String(session.note).replace(/\s+/g, ' ').trim() : '';
+      if (!text) return;
+      const x0 = Math.min(Math.max(pt.x - bandW / 2, area.left), area.right - bandW);
+      ctx.fillStyle = 'rgba(204, 255, 0, 0.12)';
+      ctx.fillRect(x0, area.top, bandW, area.bottom - area.top);
+      if (bandW < NOTE_BAND_TEXT_MIN_PX) return;
+      const room = area.bottom - area.top - 12;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x0, area.top, bandW, area.bottom - area.top);
+      ctx.clip();
+      ctx.font = `600 ${Math.min(11, Math.floor(bandW - 4))}px Inter, -apple-system, sans-serif`;
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      let shown = text;
+      if (ctx.measureText(shown).width > room) {
+        while (shown.length > 1 && ctx.measureText(shown + '…').width > room) shown = shown.slice(0, -1);
+        shown = shown.trimEnd() + '…';
+      }
+      ctx.translate(x0 + bandW / 2, area.top + 6);
+      ctx.rotate(Math.PI / 2);           // reads from the top down
+      ctx.fillText(shown, 0, 0);
+      ctx.restore();
+    });
+    ctx.restore();
+  }
+};
+
 function renderChartView() {
   const exId = document.getElementById('chart-exercise-select').value;
   const ex = appState.exercises[exId];
@@ -308,7 +354,7 @@ function renderChartView() {
         tension: 0.3
       }]
     },
-    plugins: [chartScrubCrosshairPlugin],
+    plugins: [chartNoteBandsPlugin, chartScrubCrosshairPlugin],
     options: {
       locale: 'en-US', // dot as decimal separator on axes
       responsive: true,

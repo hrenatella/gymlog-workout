@@ -147,10 +147,10 @@ function openHistoryEditModal(exId, date) {
     sets: (session.sets || []).map(s => ({
       w: s.w === undefined || s.w === null ? '' : String(s.w),
       r: String(repsDraftValue(s.rText || s.r)),
-      mod: s.mod || 'rir1'
+      mod: s.mod || DEFAULT_MODIFIER_ID
     }))
   };
-  if (historyEdit.sets.length === 0) historyEdit.sets.push({ w: '', r: '', mod: 'rir1' });
+  if (historyEdit.sets.length === 0) historyEdit.sets.push({ w: '', r: '', mod: DEFAULT_MODIFIER_ID });
   document.getElementById('history-edit-date').textContent = `Изменить запись · ${formatShortDate(date)}`;
   document.getElementById('history-edit-title').textContent = ex.name;
   renderHistoryEditRows();
@@ -210,14 +210,14 @@ function historyEditCycleMod(i) {
 function historyEditAddSet() {
   if (!historyEdit || historyEdit.sets.length >= MAX_SETS) return;
   const last = historyEdit.sets[historyEdit.sets.length - 1];
-  historyEdit.sets.push({ w: last ? last.w : '', r: '', mod: 'rir1' });
+  historyEdit.sets.push({ w: last ? last.w : '', r: '', mod: DEFAULT_MODIFIER_ID });
   renderHistoryEditRows();
 }
 
 function historyEditRemoveSet(i) {
   if (!historyEdit) return;
   historyEdit.sets.splice(i, 1);
-  if (historyEdit.sets.length === 0) historyEdit.sets.push({ w: '', r: '', mod: 'rir1' });
+  if (historyEdit.sets.length === 0) historyEdit.sets.push({ w: '', r: '', mod: DEFAULT_MODIFIER_ID });
   renderHistoryEditRows();
 }
 

@@ -5,7 +5,9 @@ const STORAGE_KEY = 'gymlog_pwa_v2';
 
 const DEV_SETTINGS_KEY = 'gymlog_dev_settings_v1';
 
-// Rep Difficulty Modifiers (Swapped: Отказ = Red, Не дожал = Orange)
+// Effort modifiers, from the hardest to the easiest. The default is "0 запас" (orange).
+// Colours: failure red, 0 in reserve orange, "didn't finish" yellow, 1 in reserve yellow-green, 2+ in reserve deeper green.
+const DEFAULT_MODIFIER_ID = 'rir0';
 const REP_MODIFIERS = [
   {
     id: 'failure',
@@ -15,30 +17,37 @@ const REP_MODIFIERS = [
     activeBg: 'bg-red-500/35 text-red-200 border-red-400 ring-1 ring-red-400/50'
   },
   {
-    id: 'fail',
-    label: 'Не дожал',
+    id: 'rir0',
+    label: '0 запас',
     colorClass: 'text-orange-400',
     idleBg: 'bg-orange-500/15 text-orange-400 border-orange-500/30',
     activeBg: 'bg-orange-500/35 text-orange-200 border-orange-400 ring-1 ring-orange-400/50'
   },
   {
-    id: 'rir1',
-    label: '1 запас',
+    id: 'fail',
+    label: 'Не дожал',
     colorClass: 'text-yellow-400',
     idleBg: 'bg-yellow-500/15 text-yellow-400 border-yellow-500/30',
     activeBg: 'bg-yellow-500/35 text-yellow-200 border-yellow-400 ring-1 ring-yellow-400/50'
   },
   {
+    id: 'rir1',
+    label: '1 запас',
+    colorClass: 'text-[#a3e635]',
+    idleBg: 'bg-[#a3e635]/15 text-[#a3e635] border-[#a3e635]/30',
+    activeBg: 'bg-[#a3e635]/35 text-[#ecfccb] border-[#a3e635] ring-1 ring-[#a3e635]/50'
+  },
+  {
     id: 'rir2',
     label: '2+ запас',
-    colorClass: 'text-emerald-400',
-    idleBg: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
-    activeBg: 'bg-emerald-500/35 text-emerald-200 border-emerald-400 ring-1 ring-emerald-400/50'
+    colorClass: 'text-[#10b981]',
+    idleBg: 'bg-[#10b981]/15 text-[#10b981] border-[#10b981]/30',
+    activeBg: 'bg-[#10b981]/35 text-[#d1fae5] border-[#10b981] ring-1 ring-[#10b981]/50'
   }
 ];
 
 function getModifierMeta(modId) {
-  return REP_MODIFIERS.find(m => m.id === modId) || REP_MODIFIERS[2]; // default: 1 запас (yellow)
+  return REP_MODIFIERS.find(m => m.id === modId) || REP_MODIFIERS.find(m => m.id === DEFAULT_MODIFIER_ID);
 }
 
 function getDefaultDevSettings() {
