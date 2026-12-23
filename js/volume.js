@@ -3,7 +3,7 @@
 
 let volumeWeekOffset = 0;        // 0 = this week, -1 = the previous one, ...
 let volumeWindowEnd = 0;         // the last week of the 8-week chart (offset); the chart window follows the selected week
-let volumeMetric = 'sets';       // 'sets' | 'tonnage'
+let volumeMetric = 'sets';       // 'sets' | 'index' (the index is a placeholder for now)
 let volumeChartInstance = null;
 let volumeChartSig = '';         // labels + values the chart shows now: unchanged -> only the highlight moves (no redraw, no flicker)
 const VOLUME_CHART_WEEKS = 8;
@@ -124,13 +124,16 @@ function ensureVolumeSkeleton() {
 function renderVolumeView() {
   if (!document.getElementById('volume-content')) return;
   ensureVolumeSkeleton();
+  const isIndex = volumeMetric === 'index';
+  const chartCard = document.getElementById('volume-chart-card');
+  if (chartCard) chartCard.classList.toggle('hidden', isIndex);
 
   const exercises = getVolumeExercises();
   const start = getVolumeWeekStart();
   const end = addDaysISO(start, 6);
   const prevStart = addDaysISO(start, -7);
-  const cur = computeVolumeByMuscle(exercises, start, end, volumeMetric);
-  const prev = computeVolumeByMuscle(exercises, prevStart, addDaysISO(prevStart, 6), volumeMetric);
+  const cur = computeVolumeByMuscle(exercises, start, end, 'sets');
+  const prev = computeVolumeByMuscle(exercises, prevStart, addDaysISO(prevStart, 6), 'sets');
 
   // Every muscle group is always listed (even with 0); "Без группы" only when there is something in it.
   // Sorted by the sets of the shown week; "Другое" stays at the bottom while it is empty.
@@ -162,14 +165,25 @@ function renderVolumeView() {
         <h1 class="text-xl font-extrabold tracking-tight">Объём за неделю</h1>
         <div id="volume-week-name" class="text-xs font-semibold text-gray-400 mt-0.5">${volumeWeekLabel(volumeWeekOffset)}</div>
       </div>
-      <div id="volume-week-range" class="text-sm font-mono font-extrabold text-white">${formatShortDate(start)} – ${formatShortDate(end)}</div>`;
-  document.getElementById('volume-seg').innerHTML = `${seg('sets', 'Подходы')}${seg('tonnage', 'Тоннаж')}`;
-  const unitLabel = volumeMetric === 'tonnage' ? 'кг' : 'подх.';
+      <div class="flex flex-col items-end">
+        <div id="volume-week-range" class="text-sm font-mono font-extrabold text-white">${formatShortDate(start)} – ${formatShortDate(end)}</div>
+        <button id="volume-today-btn" onclick="selectVolumeWeek(0)" class="mt-1 px-2.5 py-1 rounded-full bg-elevated text-lime text-[11px] font-bold whitespace-nowrap ${volumeWeekOffset === 0 ? 'invisible' : ''}">К текущей неделе</button>
+      </div>`;
+  document.getElementById('volume-seg').innerHTML = `${seg('sets', 'Подходы')}${seg('index', 'Индекс')}`;
+  if (isIndex) {
+    document.getElementById('volume-stats').innerHTML = `
+      <div class="py-8 text-center">
+        <div class="text-lg font-extrabold text-white">Индекс</div>
+        <div class="text-xs text-gray-400 mt-1">Здесь скоро появится индекс по группам мышц</div>
+      </div>`;
+    return;
+  }
+  const unitLabel = 'подх.';
   document.getElementById('volume-stats').innerHTML = `
       <div class="flex items-end justify-between mb-3">
         <div>
           <div class="text-[11px] text-gray-400">Всего</div>
-          <div id="volume-total" class="text-xl font-extrabold text-lime font-mono mt-0.5 whitespace-nowrap">${formatVolumeValue(total)}${volumeMetric === 'tonnage' ? ' <span class="text-xs text-lime/70">кг</span>' : ''}</div>
+          <div id="volume-total" class="text-xl font-extrabold text-lime font-mono mt-0.5 whitespace-nowrap">${formatVolumeValue(total)}</div>
         </div>
         <div class="text-center">
           <div class="text-[11px] text-gray-400">Тренировок</div>
@@ -187,7 +201,7 @@ function renderVolumeView() {
         <div class="w-[56px] shrink-0 text-right">±</div>
       </div>
       <div class="space-y-2.5">${rows}</div>`;
-  document.getElementById('volume-chart-title').textContent = `${VOLUME_CHART_WEEKS} недель, ${volumeMetric === 'tonnage' ? 'тоннаж, кг' : 'подходы'}`;
+  document.getElementById('volume-chart-title').textContent = `${VOLUME_CHART_WEEKS} недель, подходы`;
 
   // The chart: 8 weeks of the window; the selected one is highlighted. The data are the same while the week changes
   // inside the window: then only the colours change (no redraw, no flicker)
@@ -198,7 +212,7 @@ function renderVolumeView() {
   for (let i = 0; i < VOLUME_CHART_WEEKS; i++) {
     const ws = getVolumeWeekStart(firstOffset + i);
     labels.push(formatShortDate(ws));
-    values.push(sumValues(computeVolumeByMuscle(exercises, ws, addDaysISO(ws, 6), volumeMetric)));
+    values.push(sumValues(computeVolumeByMuscle(exercises, ws, addDaysISO(ws, 6), 'sets')));
   }
   const selectedIdx = volumeWeekOffset - firstOffset;
   const ds = volumeChartInstance.data.datasets[0];

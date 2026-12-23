@@ -30,6 +30,9 @@ let chartUnit = 'кг';
 
 let chartSessionsData = [];
 
+// The text of the note band of every point: the notes of that day of ALL exercises
+let chartDayNotesData = [];
+
 let chartValuesData = [];
 
 let selectedChartPointIndex = -1;
@@ -91,17 +94,23 @@ function setChartMetric(metric) {
   renderChartView();
 }
 
-// Highlights the active metric; for a bodyweight exercise the buttons say "reps" and the third one is hidden
+// Highlights the active metric. Weighted exercise: Макс. вес | Индекс | 1ПМ | Подходы.
+// Bodyweight exercise: Макс. повторы | Всего повторов | Подходы (the weight metrics become reps, the index and 1RM need a weight).
 function updateMetricButtons(bodyweight) {
-  if (bodyweight && activeChartMetric === 'e1rm') activeChartMetric = 'maxWeight';
+  if (bodyweight && (activeChartMetric === 'e1rm' || activeChartMetric === 'index')) activeChartMetric = 'maxWeight';
+  if (!bodyweight && activeChartMetric === 'tonnage') activeChartMetric = 'index';
   const labels = bodyweight
-    ? { maxWeight: 'Макс. повторы', tonnage: 'Всего повторов', e1rm: '1ПМ (расч.)' }
-    : { maxWeight: 'Макс. вес', tonnage: 'Тоннаж', e1rm: '1ПМ (расч.)' };
-  ['maxWeight', 'tonnage', 'e1rm'].forEach(m => {
+    ? { maxWeight: 'Макс. повторы', tonnage: 'Всего повторов', sets: 'Подходы' }
+    : { maxWeight: 'Макс. вес', index: 'Индекс', e1rm: '1ПМ', sets: 'Подходы' };
+  let visible = 0;
+  ['maxWeight', 'index', 'tonnage', 'e1rm', 'sets'].forEach(m => {
     const btn = document.getElementById(`metric-btn-${m}`);
     if (!btn) return;
+    const shown = Object.prototype.hasOwnProperty.call(labels, m);
+    btn.classList.toggle('hidden', !shown);
+    if (!shown) return;
+    visible++;
     btn.textContent = labels[m];
-    btn.classList.toggle('hidden', bodyweight && m === 'e1rm');
     if (m === activeChartMetric) {
       btn.classList.add('bg-lime', 'text-black');
       btn.classList.remove('text-gray-400');
@@ -112,8 +121,8 @@ function updateMetricButtons(bodyweight) {
   });
   const wrap = document.getElementById('chart-metric-switcher');
   if (wrap) {
-    wrap.classList.toggle('grid-cols-2', bodyweight);
-    wrap.classList.toggle('grid-cols-3', !bodyweight);
+    wrap.classList.toggle('grid-cols-3', visible === 3);
+    wrap.classList.toggle('grid-cols-4', visible === 4);
   }
 }
 
@@ -157,7 +166,7 @@ function selectChartPoint(idx, triggerHaptic = false) {
   if (detailsCard && session) {
     detailsCard.classList.remove('hidden');
     dateBadge.textContent = formatShortDate(session.date);
-    const metricNames = { maxWeight: 'Макс. вес', tonnage: 'Тоннаж', e1rm: '1ПМ', maxReps: 'Макс. повторы', totalReps: 'Всего повторов' };
+    const metricNames = { maxWeight: 'Макс. вес', index: 'Индекс', tonnage: 'Тоннаж', e1rm: '1ПМ', maxReps: 'Макс. повторы', totalReps: 'Всего повторов', sets: 'Подходы' };
     metricNameEl.textContent = metricNames[chartEffectiveMetric] || '';
     metricValueEl.textContent = `${val} ${chartUnit}`;
 
@@ -175,8 +184,10 @@ function selectChartPoint(idx, triggerHaptic = false) {
     }).join('');
     const noteEl = document.getElementById('chart-detail-note');
     if (noteEl) {
-      noteEl.textContent = session.note || '';
-      noteEl.classList.toggle('hidden', !session.note);
+      // the notes of that day of all exercises: the own one as it is, the others with the name of the exercise
+      const notes = getDayNotes(session.date, document.getElementById('chart-exercise-select').value);
+      noteEl.textContent = notes.map(n => n.own ? n.text : `${n.name}: ${n.text}`).join('\n');
+      noteEl.classList.toggle('hidden', notes.length === 0);
     }
   }
 
@@ -242,8 +253,7 @@ const chartNoteBandsPlugin = {
     const { ctx } = chart;
     ctx.save();
     pts.forEach((pt, i) => {
-      const session = chartSessionsData[i];
-      const text = session && session.note ? String(session.note).replace(/\s+/g, ' ').trim() : '';
+      const text = chartDayNotesData[i] || '';
       if (!text) return;
       const x0 = Math.min(Math.max(pt.x - bandW / 2, area.left), area.right - bandW);
       ctx.fillStyle = 'rgba(204, 255, 0, 0.12)';
@@ -286,7 +296,7 @@ function renderChartView() {
   const bodyweight = isBodyweightExercise(ex);
   updateMetricButtons(bodyweight);
   chartEffectiveMetric = bodyweight ? BODYWEIGHT_METRIC[activeChartMetric] : activeChartMetric;
-  chartUnit = bodyweight ? 'повт' : 'кг';
+  chartUnit = chartEffectiveMetric === 'sets' ? 'подх.' : (bodyweight ? 'повт' : 'кг');
 
   if (!ex || !ex.history || ex.history.length === 0) {
     emptyMsg.textContent = 'Недостаточно записей для построения графика';
@@ -306,6 +316,7 @@ function renderChartView() {
   const values = data.points.map(p => p.val);
 
   chartSessionsData = data.points.map(p => p.session);
+  chartDayNotesData = chartSessionsData.map(sess => getDayNotes(sess.date, exId).map(n => n.text).join(' · '));
   chartValuesData = values;
 
   if (values.length === 0) {
@@ -379,7 +390,7 @@ function renderChartView() {
         },
         y: {
           grid: { color: 'rgba(255,255,255,0.06)' },
-          ticks: { color: '#9CA3AF', font: { size: 11, family: 'Inter' }, precision: chartUnit === 'повт' ? 0 : undefined }
+          ticks: { color: '#9CA3AF', font: { size: 11, family: 'Inter' }, precision: chartUnit === 'кг' ? undefined : 0 }
         }
       }
     }
