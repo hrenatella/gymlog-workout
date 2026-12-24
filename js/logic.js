@@ -116,28 +116,35 @@ function isBodyweightExercise(ex) {
   return sets.some(s => (parseInt(s.r, 10) || 0) > 0) && !sets.some(s => (parseFloat(s.w) || 0) > 0);
 }
 
-// Chart metric names for a bodyweight exercise: the same buttons, reps instead of kilograms (the index needs a weight: no button)
-const BODYWEIGHT_METRIC = { maxWeight: 'maxReps', index: 'maxReps', tonnage: 'totalReps', e1rm: 'maxReps', sets: 'sets' };
+// Chart metrics of a bodyweight exercise: the same buttons with reps instead of kilograms (the index, 1RM and "Повторы" need a weight)
+const BODYWEIGHT_METRIC = { maxWeight: 'maxReps', index: 'maxReps', tonnage: 'totalReps', e1rm: 'maxReps', reps: 'maxReps' };
 
-// Index of one set, kg: how well the weight was worked with. Within the target reps every rep above the minimum adds 2.5 %,
-// above the maximum only 1 % per rep. Below the minimum the weight counts for less. Without a range the default 8–12 is used.
-const INDEX_STEP_IN_RANGE = 0.025;
-const INDEX_STEP_ABOVE_RANGE = 0.01;
-function computeSetIndex(w, r, repRange) {
+// Index of one set, kg: the weight plus a share of the weight step for the reps above the minimum of the target range.
+// Inside the range the reps climb from 0 to one full step; above the maximum every rep adds only 30 % of a range-rep.
+// Below the minimum the weight counts for less. A fixed target ("7") has no span: one rep is taken as the span.
+const INDEX_ABOVE_RANGE_FACTOR = 0.3;
+function computeSetIndex(w, r, repRange, step) {
   let { min, max } = parseRepRange(repRange);
   if (!(min > 0)) { min = 8; max = 12; }
   if (max < min) max = min;
-  const factor = r <= max
-    ? 1 + (r - min) * INDEX_STEP_IN_RANGE
-    : 1 + (max - min) * INDEX_STEP_IN_RANGE + (r - max) * INDEX_STEP_ABOVE_RANGE;
-  return w * factor;
+  const span = Math.max(1, max - min);
+  return r <= max
+    ? w + step * (r - min) / span
+    : w + step + (r - max) * (step / span) * INDEX_ABOVE_RANGE_FACTOR;
+}
+
+// Weights of the sets of one session in the index: earlier sets count more (1: 1; 2: .55/.45; 3: .4/.35/.25).
+// From the 4th set on the weights keep falling by a factor (INDEX_TAIL_DECAY) and are scaled to sum 1.
+const INDEX_SET_WEIGHTS = { 1: [1], 2: [0.55, 0.45], 3: [0.4, 0.35, 0.25] };
+const INDEX_TAIL_DECAY = 0.8;
+function getIndexWeights(n) {
+  if (INDEX_SET_WEIGHTS[n]) return INDEX_SET_WEIGHTS[n];
+  const raw = Array.from({ length: n }, (_, i) => Math.pow(INDEX_TAIL_DECAY, i));
+  const sum = raw.reduce((a, b) => a + b, 0);
+  return raw.map(x => x / sum);
 }
 
 function computeSessionMetric(session, metric, ex) {
-  if (metric === 'sets') {
-    const n = getRepsChartSets(session).length;
-    return n > 0 ? n : null;
-  }
   if (metric === 'maxReps' || metric === 'totalReps') {
     const repSets = getRepsChartSets(session);
     if (repSets.length === 0) return null;
@@ -150,8 +157,10 @@ function computeSessionMetric(session, metric, ex) {
     return round2(validSets.reduce((acc, s) => acc + parseFloat(s.w) * parseInt(s.r, 10), 0));
   }
   if (metric === 'index') {
-    const range = ex && ex.repRange;
-    return Math.max(...validSets.map(s => Math.round(computeSetIndex(parseFloat(s.w), parseInt(s.r, 10), range) * 10) / 10));
+    const step = getStepW(ex);
+    const weights = getIndexWeights(validSets.length);
+    const total = validSets.reduce((acc, s, i) => acc + weights[i] * computeSetIndex(parseFloat(s.w), parseInt(s.r, 10), ex && ex.repRange, step), 0);
+    return Math.round(total * 10) / 10;
   }
   if (metric === 'e1rm') {
     return Math.max(...validSets.map(s => Math.round(parseFloat(s.w) * (1 + parseInt(s.r, 10) / 30) * 10) / 10));
@@ -183,28 +192,18 @@ function sortExercisesBySplitOrder(list, splits) {
   return result.concat(sortExercisesByName(list.filter(ex => !seen.has(ex.id))));
 }
 
-// The notes of one day of ALL exercises: the viewed exercise first. [{ name, text, own }], equal texts once.
-function getDayNotes(date, exId) {
-  const out = [];
-  const seen = new Set();
-  const add = (ex, own) => {
-    const entry = (ex.history || []).find(h => h.date === date);
-    const text = entry && entry.note ? String(entry.note).replace(/\s+/g, ' ').trim() : '';
-    if (!text || seen.has(text)) return;
-    seen.add(text);
-    out.push({ name: ex.name, text, own });
-  };
-  if (appState.exercises[exId]) add(appState.exercises[exId], true);
-  Object.values(appState.exercises).forEach(ex => { if (ex.id !== exId) add(ex, false); });
-  return out;
-}
-
 // pr: best value over the WHOLE history; points: only sessions inside the selected period
 function computeChartData(ex, metric, period) {
   const all = getSortedHistory(ex)
     .map(session => ({ session, val: computeSessionMetric(session, metric, ex) }))
     .filter(p => p.val !== null);
   const pr = all.length > 0 ? Math.max(...all.map(p => p.val)) : null;
+  // the mean of this and the two previous sessions (fewer at the very start of the history: avgN says how many)
+  all.forEach((p, i) => {
+    const part = all.slice(Math.max(0, i - 2), i + 1);
+    p.avgN = part.length;
+    p.avg3 = Math.round(part.reduce((acc, x) => acc + x.val, 0) / part.length * 10) / 10;
+  });
   const cutoff = getPeriodCutoffISO(period);
   const points = cutoff ? all.filter(p => p.session.date >= cutoff) : all;
   return { pr, points, hasAny: all.length > 0 };

@@ -30,8 +30,9 @@ let chartUnit = 'кг';
 
 let chartSessionsData = [];
 
-// The text of the note band of every point: the notes of that day of ALL exercises
-let chartDayNotesData = [];
+// Mean of the index over the 3 last sessions for every point of the chart [{ value, n }] (the bar chart under the index chart)
+let chartIndexAvgData = [];
+let indexAvgChartInstance = null;
 
 let chartValuesData = [];
 
@@ -94,16 +95,16 @@ function setChartMetric(metric) {
   renderChartView();
 }
 
-// Highlights the active metric. Weighted exercise: Макс. вес | Индекс | 1ПМ | Подходы.
-// Bodyweight exercise: Макс. повторы | Всего повторов | Подходы (the weight metrics become reps, the index and 1RM need a weight).
+// Highlights the active metric. Weighted exercise: Макс. вес | Индекс | 1ПМ | Повторы.
+// Bodyweight exercise: Макс. повторы | Всего повторов (the weight metrics become reps; index, 1RM and "Повторы" need a weight).
 function updateMetricButtons(bodyweight) {
-  if (bodyweight && (activeChartMetric === 'e1rm' || activeChartMetric === 'index')) activeChartMetric = 'maxWeight';
+  if (bodyweight && ['e1rm', 'index', 'reps'].includes(activeChartMetric)) activeChartMetric = 'maxWeight';
   if (!bodyweight && activeChartMetric === 'tonnage') activeChartMetric = 'index';
   const labels = bodyweight
-    ? { maxWeight: 'Макс. повторы', tonnage: 'Всего повторов', sets: 'Подходы' }
-    : { maxWeight: 'Макс. вес', index: 'Индекс', e1rm: '1ПМ', sets: 'Подходы' };
+    ? { maxWeight: 'Макс. повторы', tonnage: 'Всего повторов' }
+    : { maxWeight: 'Макс. вес', index: 'Индекс', e1rm: '1ПМ', reps: 'Повторы' };
   let visible = 0;
-  ['maxWeight', 'index', 'tonnage', 'e1rm', 'sets'].forEach(m => {
+  ['maxWeight', 'index', 'tonnage', 'e1rm', 'reps'].forEach(m => {
     const btn = document.getElementById(`metric-btn-${m}`);
     if (!btn) return;
     const shown = Object.prototype.hasOwnProperty.call(labels, m);
@@ -121,7 +122,7 @@ function updateMetricButtons(bodyweight) {
   });
   const wrap = document.getElementById('chart-metric-switcher');
   if (wrap) {
-    wrap.classList.toggle('grid-cols-3', visible === 3);
+    wrap.classList.toggle('grid-cols-2', visible === 2);
     wrap.classList.toggle('grid-cols-4', visible === 4);
   }
 }
@@ -166,7 +167,7 @@ function selectChartPoint(idx, triggerHaptic = false) {
   if (detailsCard && session) {
     detailsCard.classList.remove('hidden');
     dateBadge.textContent = formatShortDate(session.date);
-    const metricNames = { maxWeight: 'Макс. вес', index: 'Индекс', tonnage: 'Тоннаж', e1rm: '1ПМ', maxReps: 'Макс. повторы', totalReps: 'Всего повторов', sets: 'Подходы' };
+    const metricNames = { maxWeight: 'Макс. вес', index: 'Индекс', tonnage: 'Тоннаж', e1rm: '1ПМ', maxReps: 'Макс. повторы', totalReps: 'Всего повторов' };
     metricNameEl.textContent = metricNames[chartEffectiveMetric] || '';
     metricValueEl.textContent = `${val} ${chartUnit}`;
 
@@ -184,16 +185,15 @@ function selectChartPoint(idx, triggerHaptic = false) {
     }).join('');
     const noteEl = document.getElementById('chart-detail-note');
     if (noteEl) {
-      // the notes of that day of all exercises: the own one as it is, the others with the name of the exercise
-      const notes = getDayNotes(session.date, document.getElementById('chart-exercise-select').value);
-      noteEl.textContent = notes.map(n => n.own ? n.text : `${n.name}: ${n.text}`).join('\n');
-      noteEl.classList.toggle('hidden', notes.length === 0);
+      noteEl.textContent = session.note || '';
+      noteEl.classList.toggle('hidden', !session.note);
     }
   }
 
   if (chartInstance) {
     chartInstance.draw();
   }
+  updateIndexAvgHighlight();
 }
 
 // Custom Chart.js Crosshair & Active Point Highlight Plugin
@@ -253,7 +253,7 @@ const chartNoteBandsPlugin = {
     const { ctx } = chart;
     ctx.save();
     pts.forEach((pt, i) => {
-      const text = chartDayNotesData[i] || '';
+      const text = chartSessionsData[i] && chartSessionsData[i].note ? String(chartSessionsData[i].note).replace(/\s+/g, ' ').trim() : '';
       if (!text) return;
       const x0 = Math.min(Math.max(pt.x - bandW / 2, area.left), area.right - bandW);
       ctx.fillStyle = 'rgba(204, 255, 0, 0.12)';
@@ -282,6 +282,68 @@ const chartNoteBandsPlugin = {
   }
 };
 
+// ---- Index: bars with the mean of the 3 last sessions (one bar per point of the chart above) ----
+const INDEX_AVG_BAR = 'rgba(204,255,0,0.28)';
+const INDEX_AVG_BAR_SELECTED = '#CCFF00';
+
+function hideIndexAvgChart() {
+  const card = document.getElementById('chart-index-avg-card');
+  if (card) card.classList.add('hidden');
+  if (indexAvgChartInstance) { indexAvgChartInstance.destroy(); indexAvgChartInstance = null; }
+}
+
+function renderIndexAvgChart(labels) {
+  const card = document.getElementById('chart-index-avg-card');
+  if (!card) return;
+  if (chartEffectiveMetric !== 'index' || chartIndexAvgData.length === 0 || typeof Chart !== 'function') {
+    hideIndexAvgChart();
+    return;
+  }
+  card.classList.remove('hidden');
+  if (indexAvgChartInstance) indexAvgChartInstance.destroy();
+  // the bars do not start at zero: the index moves by single kilograms, from zero all bars would look the same
+  const vals = chartIndexAvgData.map(d => d.value);
+  const lo = Math.min(...vals);
+  const hi = Math.max(...vals);
+  const axisMin = Math.floor(lo - Math.max(1, (hi - lo) * 0.8));
+  indexAvgChartInstance = new Chart(document.getElementById('chart-index-avg').getContext('2d'), {
+    type: 'bar',
+    data: { labels, datasets: [{ data: chartIndexAvgData.map(d => d.value), borderRadius: 5, borderWidth: 1.5, borderSkipped: false }] },
+    options: {
+      locale: 'en-US',
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: { duration: 180 },
+      events: ['click'],
+      interaction: { mode: 'index', intersect: false },
+      onClick: (evt, _els, chart) => {
+        const hit = chart.getElementsAtEventForMode(evt, 'index', { intersect: false }, true);
+        if (hit.length) setTimeout(() => selectChartPoint(hit[0].index, true), 0);
+      },
+      plugins: { legend: { display: false }, tooltip: { enabled: false } },
+      scales: {
+        x: { grid: { display: false }, ticks: { color: '#9CA3AF', maxTicksLimit: 7, font: { size: 10, family: 'Inter' } } },
+        y: { min: axisMin, grid: { color: 'rgba(255,255,255,0.06)' }, ticks: { color: '#9CA3AF', maxTicksLimit: 4, font: { size: 10, family: 'Inter' } } }
+      }
+    }
+  });
+  updateIndexAvgHighlight();
+}
+
+// The selected bar is bright; a bar of fewer than 3 sessions has a dashed outline; the header says how many sessions the selected one has
+function updateIndexAvgHighlight() {
+  const chart = indexAvgChartInstance;
+  if (!chart) return;
+  const ds = chart.data.datasets[0];
+  ds.backgroundColor = chartIndexAvgData.map((_, i) => i === selectedChartPointIndex ? INDEX_AVG_BAR_SELECTED : INDEX_AVG_BAR);
+  ds.borderColor = chartIndexAvgData.map(d => d.n < 3 ? 'rgba(204,255,0,0.75)' : 'rgba(0,0,0,0)');
+  ds.borderDash = [3, 3];
+  chart.update('none');
+  const valEl = document.getElementById('chart-index-avg-value');
+  const cur = chartIndexAvgData[selectedChartPointIndex];
+  if (valEl) valEl.textContent = cur ? `${cur.value} кг${cur.n < 3 ? ` · по ${cur.n} из 3` : ''}` : '';
+}
+
 function renderChartView() {
   const exId = document.getElementById('chart-exercise-select').value;
   const ex = appState.exercises[exId];
@@ -295,13 +357,14 @@ function renderChartView() {
 
   const bodyweight = isBodyweightExercise(ex);
   updateMetricButtons(bodyweight);
-  chartEffectiveMetric = bodyweight ? BODYWEIGHT_METRIC[activeChartMetric] : activeChartMetric;
-  chartUnit = chartEffectiveMetric === 'sets' ? 'подх.' : (bodyweight ? 'повт' : 'кг');
+  chartEffectiveMetric = bodyweight ? BODYWEIGHT_METRIC[activeChartMetric] : (activeChartMetric === 'reps' ? 'maxReps' : activeChartMetric);
+  chartUnit = (chartEffectiveMetric === 'maxReps' || chartEffectiveMetric === 'totalReps') ? 'повт' : 'кг';
 
   if (!ex || !ex.history || ex.history.length === 0) {
     emptyMsg.textContent = 'Недостаточно записей для построения графика';
     emptyMsg.classList.remove('hidden');
     canvasWrap.classList.add('hidden');
+    hideIndexAvgChart();
     if (detailsCard) detailsCard.classList.add('hidden');
     chartSessionsData = [];
     chartValuesData = [];
@@ -316,7 +379,7 @@ function renderChartView() {
   const values = data.points.map(p => p.val);
 
   chartSessionsData = data.points.map(p => p.session);
-  chartDayNotesData = chartSessionsData.map(sess => getDayNotes(sess.date, exId).map(n => n.text).join(' · '));
+  chartIndexAvgData = data.points.map(p => ({ value: p.avg3, n: p.avgN }));
   chartValuesData = values;
 
   if (values.length === 0) {
@@ -325,6 +388,7 @@ function renderChartView() {
       : 'Недостаточно записей для построения графика';
     emptyMsg.classList.remove('hidden');
     canvasWrap.classList.add('hidden');
+    hideIndexAvgChart();
     if (detailsCard) detailsCard.classList.add('hidden');
     prEl.textContent = data.pr !== null ? `${data.pr} ${chartUnit}` : '—';
     lastEl.textContent = '—';
@@ -395,6 +459,8 @@ function renderChartView() {
       }
     }
   });
+
+  renderIndexAvgChart(labels);
 
   const defaultIdx = (selectedChartPointIndex >= 0 && selectedChartPointIndex < values.length)
     ? selectedChartPointIndex

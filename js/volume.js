@@ -3,7 +3,6 @@
 
 let volumeWeekOffset = 0;        // 0 = this week, -1 = the previous one, ...
 let volumeWindowEnd = 0;         // the last week of the 8-week chart (offset); the chart window follows the selected week
-let volumeMetric = 'sets';       // 'sets' | 'index' (the index is a placeholder for now)
 let volumeChartInstance = null;
 let volumeChartSig = '';         // labels + values the chart shows now: unchanged -> only the highlight moves (no redraw, no flicker)
 const VOLUME_CHART_WEEKS = 8;
@@ -51,11 +50,6 @@ function shiftVolumeWindow(dir) {
   renderVolumeView();
 }
 
-function setVolumeMetric(metric) {
-  volumeMetric = metric;
-  renderVolumeView();
-}
-
 function volumeWeekLabel(offset) {
   if (offset === 0) return 'Эта неделя';
   if (offset === -1) return 'Прошлая неделя';
@@ -83,7 +77,6 @@ function ensureVolumeSkeleton() {
   if (document.getElementById('volume-chart')) return true;
   host.innerHTML = `
     <div id="volume-head" class="flex items-end justify-between py-2"></div>
-    <div id="volume-seg" class="grid grid-cols-2 gap-1.5 bg-card p-1 rounded-2xl border border-white/10 mb-2.5"></div>
     <div id="volume-stats" class="bg-card border border-white/10 rounded-3xl p-3.5 mb-2.5"></div>
     <div id="volume-chart-card" class="bg-card border border-white/10 rounded-3xl p-3.5 h-[190px] flex flex-col">
       <div id="volume-chart-title" class="text-[11px] text-gray-400 mb-1"></div>
@@ -124,9 +117,6 @@ function ensureVolumeSkeleton() {
 function renderVolumeView() {
   if (!document.getElementById('volume-content')) return;
   ensureVolumeSkeleton();
-  const isIndex = volumeMetric === 'index';
-  const chartCard = document.getElementById('volume-chart-card');
-  if (chartCard) chartCard.classList.toggle('hidden', isIndex);
 
   const exercises = getVolumeExercises();
   const start = getVolumeWeekStart();
@@ -158,8 +148,6 @@ function renderVolumeView() {
       </div>`;
   }).join('');
 
-  const seg = (id, label) => `<button onclick="setVolumeMetric('${id}')" class="py-2 rounded-xl text-xs font-bold transition ${volumeMetric === id ? 'bg-lime text-black' : 'text-gray-400'}">${label}</button>`;
-
   document.getElementById('volume-head').innerHTML = `
       <div>
         <h1 class="text-xl font-extrabold tracking-tight">Объём за неделю</h1>
@@ -169,15 +157,6 @@ function renderVolumeView() {
         <div id="volume-week-range" class="text-sm font-mono font-extrabold text-white">${formatShortDate(start)} – ${formatShortDate(end)}</div>
         <button id="volume-today-btn" onclick="selectVolumeWeek(0)" class="mt-1 px-2.5 py-1 rounded-full bg-elevated text-lime text-[11px] font-bold whitespace-nowrap ${volumeWeekOffset === 0 ? 'invisible' : ''}">К текущей неделе</button>
       </div>`;
-  document.getElementById('volume-seg').innerHTML = `${seg('sets', 'Подходы')}${seg('index', 'Индекс')}`;
-  if (isIndex) {
-    document.getElementById('volume-stats').innerHTML = `
-      <div class="py-8 text-center">
-        <div class="text-lg font-extrabold text-white">Индекс</div>
-        <div class="text-xs text-gray-400 mt-1">Здесь скоро появится индекс по группам мышц</div>
-      </div>`;
-    return;
-  }
   const unitLabel = 'подх.';
   document.getElementById('volume-stats').innerHTML = `
       <div class="flex items-end justify-between mb-3">
