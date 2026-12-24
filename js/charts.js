@@ -95,16 +95,16 @@ function setChartMetric(metric) {
   renderChartView();
 }
 
-// Highlights the active metric. Weighted exercise: Макс. вес | Индекс | 1ПМ | Повторы.
+// Highlights the active metric. Weighted exercise: Макс. вес | Макс. повт | Индекс | 1ПМ.
 // Bodyweight exercise: Макс. повторы | Всего повторов (the weight metrics become reps; index, 1RM and "Повторы" need a weight).
 function updateMetricButtons(bodyweight) {
   if (bodyweight && ['e1rm', 'index', 'reps'].includes(activeChartMetric)) activeChartMetric = 'maxWeight';
   if (!bodyweight && activeChartMetric === 'tonnage') activeChartMetric = 'index';
   const labels = bodyweight
     ? { maxWeight: 'Макс. повторы', tonnage: 'Всего повторов' }
-    : { maxWeight: 'Макс. вес', index: 'Индекс', e1rm: '1ПМ', reps: 'Повторы' };
+    : { maxWeight: 'Макс. вес', reps: 'Макс. повт', index: 'Индекс', e1rm: '1ПМ' };
   let visible = 0;
-  ['maxWeight', 'index', 'tonnage', 'e1rm', 'reps'].forEach(m => {
+  ['maxWeight', 'reps', 'index', 'tonnage', 'e1rm'].forEach(m => {
     const btn = document.getElementById(`metric-btn-${m}`);
     if (!btn) return;
     const shown = Object.prototype.hasOwnProperty.call(labels, m);
@@ -237,7 +237,7 @@ const chartScrubCrosshairPlugin = {
   }
 };
 
-// A vertical band at every point that has a note of the day; the note is written along it in ONE line (cut with "…" when it is longer)
+// A vertical band at every point whose note has a global line (starts with "!"); that line is written along it in ONE line (cut with "…" when it is longer)
 const NOTE_BAND_MAX_PX = 16;
 const NOTE_BAND_TEXT_MIN_PX = 10;   // narrower bands (very dense chart) get no text
 const chartNoteBandsPlugin = {
@@ -253,7 +253,7 @@ const chartNoteBandsPlugin = {
     const { ctx } = chart;
     ctx.save();
     pts.forEach((pt, i) => {
-      const text = chartSessionsData[i] && chartSessionsData[i].note ? String(chartSessionsData[i].note).replace(/\s+/g, ' ').trim() : '';
+      const text = chartSessionsData[i] ? splitDayNote(chartSessionsData[i].note).global : '';
       if (!text) return;
       const x0 = Math.min(Math.max(pt.x - bandW / 2, area.left), area.right - bandW);
       ctx.fillStyle = 'rgba(204, 255, 0, 0.12)';
@@ -282,9 +282,23 @@ const chartNoteBandsPlugin = {
   }
 };
 
-// ---- Index: bars with the mean of the 3 last sessions (one bar per point of the chart above) ----
+// ---- Index: bars with the mean of the sessions in groups of 3, counted from the LAST session back to the first ----
+// (the bars are 3 times fewer than the points; the earliest group may hold 1–2 sessions)
 const INDEX_AVG_BAR = 'rgba(204,255,0,0.28)';
 const INDEX_AVG_BAR_SELECTED = '#CCFF00';
+
+function buildIndexAvgGroups(values, dates) {
+  const groups = [];
+  for (let end = values.length; end > 0; end -= 3) {
+    const from = Math.max(0, end - 3);
+    const part = values.slice(from, end);
+    groups.unshift({
+      value: Math.round(part.reduce((a, b) => a + b, 0) / part.length * 10) / 10,
+      n: part.length, from, to: end - 1, label: formatShortDate(dates[end - 1])
+    });
+  }
+  return groups;
+}
 
 function hideIndexAvgChart() {
   const card = document.getElementById('chart-index-avg-card');
@@ -292,7 +306,7 @@ function hideIndexAvgChart() {
   if (indexAvgChartInstance) { indexAvgChartInstance.destroy(); indexAvgChartInstance = null; }
 }
 
-function renderIndexAvgChart(labels) {
+function renderIndexAvgChart() {
   const card = document.getElementById('chart-index-avg-card');
   if (!card) return;
   if (chartEffectiveMetric !== 'index' || chartIndexAvgData.length === 0 || typeof Chart !== 'function') {
@@ -308,7 +322,7 @@ function renderIndexAvgChart(labels) {
   const axisMin = Math.floor(lo - Math.max(1, (hi - lo) * 0.8));
   indexAvgChartInstance = new Chart(document.getElementById('chart-index-avg').getContext('2d'), {
     type: 'bar',
-    data: { labels, datasets: [{ data: chartIndexAvgData.map(d => d.value), borderRadius: 5, borderWidth: 1.5, borderSkipped: false }] },
+    data: { labels: chartIndexAvgData.map(d => d.label), datasets: [{ data: chartIndexAvgData.map(d => d.value), borderRadius: 5, borderWidth: 1.5, borderSkipped: false }] },
     options: {
       locale: 'en-US',
       responsive: true,
@@ -318,7 +332,7 @@ function renderIndexAvgChart(labels) {
       interaction: { mode: 'index', intersect: false },
       onClick: (evt, _els, chart) => {
         const hit = chart.getElementsAtEventForMode(evt, 'index', { intersect: false }, true);
-        if (hit.length) setTimeout(() => selectChartPoint(hit[0].index, true), 0);
+        if (hit.length) setTimeout(() => selectChartPoint(chartIndexAvgData[hit[0].index].to, true), 0);   // the last session of the group
       },
       plugins: { legend: { display: false }, tooltip: { enabled: false } },
       scales: {
@@ -335,12 +349,13 @@ function updateIndexAvgHighlight() {
   const chart = indexAvgChartInstance;
   if (!chart) return;
   const ds = chart.data.datasets[0];
-  ds.backgroundColor = chartIndexAvgData.map((_, i) => i === selectedChartPointIndex ? INDEX_AVG_BAR_SELECTED : INDEX_AVG_BAR);
+  const sel = chartIndexAvgData.findIndex(d => selectedChartPointIndex >= d.from && selectedChartPointIndex <= d.to);
+  ds.backgroundColor = chartIndexAvgData.map((_, i) => i === sel ? INDEX_AVG_BAR_SELECTED : INDEX_AVG_BAR);
   ds.borderColor = chartIndexAvgData.map(d => d.n < 3 ? 'rgba(204,255,0,0.75)' : 'rgba(0,0,0,0)');
   ds.borderDash = [3, 3];
   chart.update('none');
   const valEl = document.getElementById('chart-index-avg-value');
-  const cur = chartIndexAvgData[selectedChartPointIndex];
+  const cur = chartIndexAvgData[sel];
   if (valEl) valEl.textContent = cur ? `${cur.value} кг${cur.n < 3 ? ` · по ${cur.n} из 3` : ''}` : '';
 }
 
@@ -379,7 +394,7 @@ function renderChartView() {
   const values = data.points.map(p => p.val);
 
   chartSessionsData = data.points.map(p => p.session);
-  chartIndexAvgData = data.points.map(p => ({ value: p.avg3, n: p.avgN }));
+  chartIndexAvgData = buildIndexAvgGroups(data.points.map(p => p.val), chartSessionsData.map(x => x.date));
   chartValuesData = values;
 
   if (values.length === 0) {
@@ -460,7 +475,7 @@ function renderChartView() {
     }
   });
 
-  renderIndexAvgChart(labels);
+  renderIndexAvgChart();
 
   const defaultIdx = (selectedChartPointIndex >= 0 && selectedChartPointIndex < values.length)
     ? selectedChartPointIndex

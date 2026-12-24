@@ -192,18 +192,23 @@ function sortExercisesBySplitOrder(list, splits) {
   return result.concat(sortExercisesByName(list.filter(ex => !seen.has(ex.id))));
 }
 
+// A day note may carry a global line: the first line that starts with "!" (the text after the mark, to the end of the line).
+// It is for the chart (the band); the rest of the note is the local note and stays as it is.
+function splitDayNote(note) {
+  const lines = String(note || '').split('\n');
+  const idx = lines.findIndex(l => l.trimStart().startsWith('!'));
+  if (idx < 0) return { global: '', local: String(note || '').trim() };
+  const global = lines[idx].trimStart().slice(1).trim();
+  const local = lines.filter((_, i) => i !== idx).join('\n').trim();
+  return { global, local };
+}
+
 // pr: best value over the WHOLE history; points: only sessions inside the selected period
 function computeChartData(ex, metric, period) {
   const all = getSortedHistory(ex)
     .map(session => ({ session, val: computeSessionMetric(session, metric, ex) }))
     .filter(p => p.val !== null);
   const pr = all.length > 0 ? Math.max(...all.map(p => p.val)) : null;
-  // the mean of this and the two previous sessions (fewer at the very start of the history: avgN says how many)
-  all.forEach((p, i) => {
-    const part = all.slice(Math.max(0, i - 2), i + 1);
-    p.avgN = part.length;
-    p.avg3 = Math.round(part.reduce((acc, x) => acc + x.val, 0) / part.length * 10) / 10;
-  });
   const cutoff = getPeriodCutoffISO(period);
   const points = cutoff ? all.filter(p => p.session.date >= cutoff) : all;
   return { pr, points, hasAny: all.length > 0 };

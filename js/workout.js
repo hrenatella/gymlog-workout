@@ -227,11 +227,12 @@ function renderExerciseSlideHTML(ex) {
 
   // Note of the previous workout (accent colour; swipe it left / right to dismiss)
   const prevSession = [...sortedHistory].reverse().find(h => h.date !== getActiveDateISO());
-  const pastNoteHTML = prevSession && prevSession.note && ex.noteDismissed !== prevSession.date ? `
+  const prevLocalNote = prevSession ? splitDayNote(prevSession.note).local : '';
+  const pastNoteHTML = prevSession && prevLocalNote && ex.noteDismissed !== prevSession.date ? `
               <div data-past-note="${ex.id}" data-note-date="${prevSession.date}" style="touch-action: pan-y; user-select: none; -webkit-user-select: none"
                 class="mt-2.5 rounded-2xl border border-dashed border-lime/40 bg-lime/[0.06] px-3 py-2">
                 <div class="text-[10px] font-bold uppercase tracking-wider text-lime/80">Прошлая тренировка · ${formatShortDate(prevSession.date)}</div>
-                <div style="font-size: var(--ui-note-size)" class="mt-0.5 text-lime/90 leading-normal whitespace-pre-wrap break-words">${escapeHTML(prevSession.note)}</div>
+                <div style="font-size: var(--ui-note-size)" class="mt-0.5 text-lime/90 leading-normal whitespace-pre-wrap break-words">${escapeHTML(prevLocalNote)}</div>
               </div>` : '';
 
   return `
