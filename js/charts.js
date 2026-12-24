@@ -32,6 +32,8 @@ let chartSessionsData = [];
 
 // Mean of the index over the 3 last sessions for every point of the chart [{ value, n }] (the bar chart under the index chart)
 let chartIndexAvgData = [];
+// Text of the band of every point: the global ("!") lines of that day of ALL exercises
+let chartBandTexts = [];
 let indexAvgChartInstance = null;
 
 let chartValuesData = [];
@@ -237,7 +239,7 @@ const chartScrubCrosshairPlugin = {
   }
 };
 
-// A vertical band at every point whose note has a global line (starts with "!"); that line is written along it in ONE line (cut with "…" when it is longer)
+// A vertical band at every point of a day that has a global line (a note line starting with "!", in ANY exercise); the line is written along the band in ONE line (cut with "…" when it is longer)
 const NOTE_BAND_MAX_PX = 16;
 const NOTE_BAND_TEXT_MIN_PX = 10;   // narrower bands (very dense chart) get no text
 const chartNoteBandsPlugin = {
@@ -253,7 +255,7 @@ const chartNoteBandsPlugin = {
     const { ctx } = chart;
     ctx.save();
     pts.forEach((pt, i) => {
-      const text = chartSessionsData[i] ? splitDayNote(chartSessionsData[i].note).global : '';
+      const text = chartBandTexts[i] || '';
       if (!text) return;
       const x0 = Math.min(Math.max(pt.x - bandW / 2, area.left), area.right - bandW);
       ctx.fillStyle = 'rgba(204, 255, 0, 0.12)';
@@ -300,21 +302,47 @@ function buildIndexAvgGroups(values, dates) {
   return groups;
 }
 
+// Index only: a switch inside the chart card: the line over the trainings or the bars "mean of 3"
+let indexChartView = 'line';   // 'line' | 'bars'
+
+function setIndexChartView(view) {
+  indexChartView = view;
+  renderIndexAvgChart();
+}
+
 function hideIndexAvgChart() {
-  const card = document.getElementById('chart-index-avg-card');
-  if (card) card.classList.add('hidden');
+  ['chart-index-view-tabs', 'chart-index-avg-container'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.classList.add('hidden');
+  });
   if (indexAvgChartInstance) { indexAvgChartInstance.destroy(); indexAvgChartInstance = null; }
 }
 
 function renderIndexAvgChart() {
-  const card = document.getElementById('chart-index-avg-card');
-  if (!card) return;
+  const tabs = document.getElementById('chart-index-view-tabs');
+  const wrap = document.getElementById('chart-index-avg-container');
+  const lineWrap = document.getElementById('chart-canvas-container');
+  if (!tabs || !wrap || !lineWrap) return;
   if (chartEffectiveMetric !== 'index' || chartIndexAvgData.length === 0 || typeof Chart !== 'function') {
     hideIndexAvgChart();
     return;
   }
-  card.classList.remove('hidden');
-  if (indexAvgChartInstance) indexAvgChartInstance.destroy();
+  tabs.classList.remove('hidden');
+  [['line', 'index-view-line'], ['bars', 'index-view-bars']].forEach(([v, id]) => {
+    const b = document.getElementById(id);
+    b.classList.toggle('bg-elevated', v === indexChartView);
+    b.classList.toggle('text-white', v === indexChartView);
+    b.classList.toggle('text-gray-400', v !== indexChartView);
+  });
+  if (indexAvgChartInstance) { indexAvgChartInstance.destroy(); indexAvgChartInstance = null; }
+  if (indexChartView !== 'bars') {
+    wrap.classList.add('hidden');
+    lineWrap.classList.remove('hidden');
+    if (chartInstance) chartInstance.resize();
+    return;
+  }
+  lineWrap.classList.add('hidden');
+  wrap.classList.remove('hidden');
   // the bars do not start at zero: the index moves by single kilograms, from zero all bars would look the same
   const vals = chartIndexAvgData.map(d => d.value);
   const lo = Math.min(...vals);
@@ -394,6 +422,7 @@ function renderChartView() {
   const values = data.points.map(p => p.val);
 
   chartSessionsData = data.points.map(p => p.session);
+  chartBandTexts = chartSessionsData.map(x => getDayGlobalNotes(x.date, exId).join(' · '));
   chartIndexAvgData = buildIndexAvgGroups(data.points.map(p => p.val), chartSessionsData.map(x => x.date));
   chartValuesData = values;
 

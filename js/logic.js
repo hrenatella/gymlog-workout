@@ -203,6 +203,19 @@ function splitDayNote(note) {
   return { global, local };
 }
 
+// The global lines of one day from ALL exercises (the band of the chart): the viewed exercise first, equal texts once
+function getDayGlobalNotes(date, exId) {
+  const out = [];
+  const add = ex => {
+    const entry = ex && (ex.history || []).find(h => h.date === date);
+    const text = entry ? splitDayNote(entry.note).global.replace(/\s+/g, ' ') : '';
+    if (text && !out.includes(text)) out.push(text);
+  };
+  add(appState.exercises[exId]);
+  Object.values(appState.exercises).forEach(ex => { if (ex.id !== exId) add(ex); });
+  return out;
+}
+
 // pr: best value over the WHOLE history; points: only sessions inside the selected period
 function computeChartData(ex, metric, period) {
   const all = getSortedHistory(ex)

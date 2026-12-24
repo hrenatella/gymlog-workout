@@ -175,7 +175,7 @@
   </style>
 
   <!-- Tailwind: собранный css (см. tailwind.config.js). Подключён после стилей выше, как раньше в рантайме -->
-  <link rel="stylesheet" href="css/app.css?v=53" />
+  <link rel="stylesheet" href="css/app.css?v=54" />
 </head>
 <body class="bg-oled text-white flex flex-col overflow-hidden">
 
@@ -340,6 +340,18 @@
       <div id="chart-canvas-container" class="relative flex-1 w-full h-full touch-none">
         <canvas id="progress-chart"></canvas>
       </div>
+      <!-- Index only: the same card shows the bars "mean of 3 sessions" instead of the line -->
+      <div id="chart-index-avg-container" class="hidden flex-1 min-h-0 flex flex-col">
+        <div class="flex items-baseline justify-between gap-2 mb-1">
+          <div class="text-[11px] text-gray-400">Среднее индекса по 3 тренировкам</div>
+          <div id="chart-index-avg-value" class="text-[11px] font-mono font-bold text-lime whitespace-nowrap"></div>
+        </div>
+        <div class="relative flex-1 min-h-0"><canvas id="chart-index-avg"></canvas></div>
+      </div>
+      <div id="chart-index-view-tabs" class="hidden grid grid-cols-2 gap-1 bg-oled p-0.5 rounded-xl mt-2 shrink-0">
+        <button onclick="setIndexChartView('line')" id="index-view-line" class="py-1 rounded-lg text-[11px] font-bold transition">Тренировки</button>
+        <button onclick="setIndexChartView('bars')" id="index-view-bars" class="py-1 rounded-lg text-[11px] font-bold transition">По 3</button>
+      </div>
     </div>
 
     <!-- Period Filter Switcher -->
@@ -354,15 +366,6 @@
         class="py-1.5 rounded-xl text-[11px] font-bold text-gray-400 transition">Год</button>
       <button onclick="setChartPeriod('all')" id="period-btn-all"
         class="py-1.5 rounded-xl text-[11px] font-bold bg-elevated text-white transition">Всё</button>
-    </div>
-
-    <!-- Index: the mean of the 3 last sessions, one bar per session (shown only for the "Индекс" metric) -->
-    <div id="chart-index-avg-card" class="hidden bg-card border border-white/10 rounded-3xl p-3.5 mt-2.5 h-[190px] flex flex-col shrink-0">
-      <div class="flex items-baseline justify-between gap-2 mb-1">
-        <div class="text-[11px] text-gray-400">Среднее индекса по 3 тренировкам</div>
-        <div id="chart-index-avg-value" class="text-[11px] font-mono font-bold text-lime whitespace-nowrap"></div>
-      </div>
-      <div class="relative flex-1 min-h-0"><canvas id="chart-index-avg"></canvas></div>
     </div>
 
     <!-- Swipe zone under the chart: fills the rest of the screen down to the tab bar -->
@@ -834,21 +837,21 @@
     window.__missingFiles = [];
     function reportMissingFile(name) { window.__missingFiles.push(name); }
   </script>
-  <script src="js/config.js?v=53" onerror="reportMissingFile('js/config.js')"></script>
-  <script src="js/utils.js?v=53" onerror="reportMissingFile('js/utils.js')"></script>
-  <script src="js/storage.js?v=53" onerror="reportMissingFile('js/storage.js')"></script>
-  <script src="js/logic.js?v=53" onerror="reportMissingFile('js/logic.js')"></script>
-  <script src="js/ui.js?v=53" onerror="reportMissingFile('js/ui.js')"></script>
-  <script src="js/timer.js?v=53" onerror="reportMissingFile('js/timer.js')"></script>
-  <script src="js/workout.js?v=53" onerror="reportMissingFile('js/workout.js')"></script>
-  <script src="js/keyboard.js?v=53" onerror="reportMissingFile('js/keyboard.js')"></script>
-  <script src="js/history.js?v=53" onerror="reportMissingFile('js/history.js')"></script>
-  <script src="js/charts.js?v=53" onerror="reportMissingFile('js/charts.js')"></script>
-  <script src="js/volume.js?v=53" onerror="reportMissingFile('js/volume.js')"></script>
-  <script src="js/calendar.js?v=53" onerror="reportMissingFile('js/calendar.js')"></script>
-  <script src="js/programs.js?v=53" onerror="reportMissingFile('js/programs.js')"></script>
-  <script src="js/settings.js?v=53" onerror="reportMissingFile('js/settings.js')"></script>
-  <script src="js/app.js?v=53" onerror="reportMissingFile('js/app.js')"></script>
+  <script src="js/config.js?v=54" onerror="reportMissingFile('js/config.js')"></script>
+  <script src="js/utils.js?v=54" onerror="reportMissingFile('js/utils.js')"></script>
+  <script src="js/storage.js?v=54" onerror="reportMissingFile('js/storage.js')"></script>
+  <script src="js/logic.js?v=54" onerror="reportMissingFile('js/logic.js')"></script>
+  <script src="js/ui.js?v=54" onerror="reportMissingFile('js/ui.js')"></script>
+  <script src="js/timer.js?v=54" onerror="reportMissingFile('js/timer.js')"></script>
+  <script src="js/workout.js?v=54" onerror="reportMissingFile('js/workout.js')"></script>
+  <script src="js/keyboard.js?v=54" onerror="reportMissingFile('js/keyboard.js')"></script>
+  <script src="js/history.js?v=54" onerror="reportMissingFile('js/history.js')"></script>
+  <script src="js/charts.js?v=54" onerror="reportMissingFile('js/charts.js')"></script>
+  <script src="js/volume.js?v=54" onerror="reportMissingFile('js/volume.js')"></script>
+  <script src="js/calendar.js?v=54" onerror="reportMissingFile('js/calendar.js')"></script>
+  <script src="js/programs.js?v=54" onerror="reportMissingFile('js/programs.js')"></script>
+  <script src="js/settings.js?v=54" onerror="reportMissingFile('js/settings.js')"></script>
+  <script src="js/app.js?v=54" onerror="reportMissingFile('js/app.js')"></script>
   <script>
     if (window.__missingFiles.length) {
       document.body.insertAdjacentHTML('afterbegin',
